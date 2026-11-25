@@ -278,6 +278,87 @@ struct DeskDesignTests {
         #expect(DeskDesignLook.read(d).glow == false)
     }
 
+    // MARK: - The message color follows the ink (2.49)
+
+    private func messageLook(ink: String = "ffffff", message: String = "9ad7ff") -> DeskDesignLook {
+        var l = look()
+        l.ink = ink
+        l.messageColor = message
+        return l
+    }
+
+    @Test func inkDesignSetsMessageColor() throws {
+        let design = try #require(glowDesign(##"{"ink":["#7cfc9a"]}"##).design)
+        let next = DeskDesignApply.merged(messageLook(), design)
+        #expect(next.ink == "7cfc9a")
+        #expect(next.messageColor == "7cfc9a")
+        let gradient = try #require(glowDesign(##"{"ink":["#ff7e5f","#ffd08a"]}"##).design)
+        #expect(DeskDesignApply.merged(messageLook(), gradient).messageColor == "ff7e5f,ffd08a")
+        let noInk = try #require(glowDesign(#"{"plate":true}"#).design)
+        #expect(DeskDesignApply.merged(messageLook(message: "ffd08a"), noInk).messageColor == "ffd08a")
+    }
+
+    @Test func messageColorChangeLine() throws {
+        let design = try #require(glowDesign(##"{"ink":["#7cfc9a"]}"##).design)
+        let lines = DeskDesignApply.changes(from: messageLook(), to: DeskDesignApply.merged(messageLook(), design))
+        #expect(lines == ["Ink: #ffffff to #7cfc9a", "Message color: #9ad7ff to #7cfc9a"])
+        let two = try #require(glowDesign(##"{"ink":["#ff7e5f","#ffd08a"]}"##).design)
+        let gradient = DeskDesignApply.changes(from: messageLook(), to: DeskDesignApply.merged(messageLook(), two))
+        #expect(gradient.last == "Message color: #9ad7ff to #ff7e5f, #ffd08a")
+        // A message already in that color has nothing to say.
+        let same = DeskDesignApply.changes(from: messageLook(message: "7cfc9a"), to: DeskDesignApply.merged(messageLook(message: "7cfc9a"), design))
+        #expect(same == ["Ink: #ffffff to #7cfc9a"])
+    }
+
+    @Test func messageColorInSnapshot() throws {
+        let d = glowSuite()
+        let before = DeskDesignLook.read(d)
+        #expect(before.messageColor == "9ad7ff", "absent reads as the default")
+        let design = try #require(glowDesign(##"{"ink":["#7cfc9a"]}"##).design)
+        let after = DeskDesignApply.merged(before, design)
+        #expect(DeskDesignApply.changedKeys(after, over: before) == [DeskLook.inkKey, DeskLook.messageColorKey])
+        DeskDesignApply.recordBefore(after, over: before, name: "Mint", now: Self.now, in: d)
+        DeskDesignApply.write(after, over: before, to: d)
+        #expect(d.object(forKey: "messageColor") as? String == "7cfc9a")
+        try #require(DeskDesignApply.Undo.read(d)).putBack(in: d)
+        #expect(d.object(forKey: "messageColor") == nil, "absent stays absent")
+        #expect(d.object(forKey: "inkColor") == nil)
+
+        d.set("ffd08a", forKey: "messageColor")
+        let was = DeskDesignLook.read(d)
+        let next = DeskDesignApply.merged(was, design)
+        DeskDesignApply.recordBefore(next, over: was, name: "Mint", now: Self.now, in: d)
+        DeskDesignApply.write(next, over: was, to: d)
+        #expect(d.object(forKey: "messageColor") as? String == "7cfc9a")
+        try #require(DeskDesignApply.Undo.read(d)).putBack(in: d)
+        #expect(d.object(forKey: "messageColor") as? String == "ffd08a")
+    }
+
+    @Test func noInkNoMessageWrite() throws {
+        let d = glowSuite()
+        let design = try #require(glowDesign(#"{"plate":true,"layout":{"clock":{"anchor":"tr"}}}"#).design)
+        let before = DeskDesignLook.read(d)
+        let after = DeskDesignApply.merged(before, design)
+        #expect(!DeskDesignApply.changedKeys(after, over: before).contains(DeskLook.messageColorKey))
+        DeskDesignApply.write(after, over: before, to: d)
+        #expect(d.object(forKey: "messageColor") == nil, "absent stays absent")
+        d.set("ffd08a", forKey: "messageColor")
+        let was = DeskDesignLook.read(d)
+        DeskDesignApply.write(DeskDesignApply.merged(was, design), over: was, to: d)
+        #expect(d.object(forKey: "messageColor") as? String == "ffd08a", "byte-identical")
+        // An ink that is already the message color writes nothing either, and a default-colored message stays absent.
+        let mint = try #require(glowDesign(##"{"ink":["#9ad7ff"]}"##).design)
+        let fresh = glowSuite()
+        let f = DeskDesignLook.read(fresh)
+        DeskDesignApply.write(DeskDesignApply.merged(f, mint), over: f, to: fresh)
+        #expect(fresh.object(forKey: "messageColor") == nil)
+    }
+
+    @Test func theMessageColorKeyIsTheDeskKeyAndStaysOutOfMatchDesk() {
+        #expect(DeskLook.messageColorKey == "messageColor")
+        #expect(!DeskLook.keys.contains(DeskLook.messageColorKey))
+    }
+
     @Test func theGlowRoundTripsThroughItsOwnJson() throws {
         for json in [#"{"glow":false}"#, #"{"glow":true}"#, #"{"glow":0.8}"#] {
             let first = try #require(DeskDesign.validate(TJ.parse(json)).design)

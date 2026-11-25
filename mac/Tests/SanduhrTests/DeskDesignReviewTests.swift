@@ -121,6 +121,7 @@ struct DeskDesignReviewTests {
             "Claude meters (bars): shown at bottom left",
             "Font: EsteFont Pro to Menlo",
             "Ink: #ffffff to #ff7e5f, #ffd08a",
+            "Message color: #9ad7ff to #ff7e5f, #ffd08a",
             "Plate behind the text: on",
             "Drop shadow under the text: off",
         ])
@@ -238,6 +239,44 @@ struct DeskDesignReviewTests {
         #expect(ink.resolved(saved: "ffffff") == "ffffff")
     }
 
+    @Test func deskDesignPreviewLeavesNotchText() throws {
+        let preview = DeskDesignPreview(), ink = DeskInkPreview()
+        let host = DeskDesignDeskHost(preview: preview, ink: ink)
+        #expect(ink.notchFollows, "true at rest")
+        host.show(DeskDesignPreviewState(layout: nil, font: nil, ink: "ff7e5f,ffd08a", plate: nil, shadow: nil))
+        #expect(ink.notchFollows == false)
+        #expect(ink.resolved(saved: "123456") == "ff7e5f,ffd08a", "the message still follows the preview")
+        #expect(ink.notchResolved(saved: "123456") == "123456", "the notch text keeps its saved color")
+        host.end()
+        #expect(ink.notchFollows)
+        #expect(ink.notchResolved(saved: "123456") == "123456")
+        // A widget proposal's preview keeps recoloring the notch, and a Desk design before it does not leak.
+        host.show(DeskDesignPreviewState(layout: nil, font: nil, ink: "ff7e5f", plate: nil, shadow: nil))
+        ink.showWidgetPalette("5b8cff,a86bff")
+        #expect(ink.notchFollows)
+        #expect(ink.notchResolved(saved: "123456") == "5b8cff,a86bff")
+        ink.clear()
+        #expect(ink.spec == nil && ink.notchFollows)
+    }
+
+    @Test func applyColorsTheMessageAsThePreviewDidAndPutBackReturnsIt() throws {
+        let w = World()
+        w.defaults.set("ffd08a", forKey: "messageColor")
+        w.send("m1", ##"{"name":"Mint","ink":["#7cfc9a"]}"##)
+        w.handoff.apply()
+        #expect(try w.status() == "applied")
+        #expect(w.defaults.string(forKey: "messageColor") == "7cfc9a")
+        let lines = try #require(TJ.get(try w.result(), ["result", "changes"])?.array).compactMap { $0.string }
+        #expect(lines.contains("Message color: #ffd08a to #7cfc9a"))
+        try #require(DeskDesignApply.Undo.read(w.defaults)).putBack(in: w.defaults)
+        #expect(w.defaults.string(forKey: "messageColor") == "ffd08a")
+        // A layout-only design leaves the message color alone, absent included.
+        let v = World()
+        v.send("m2", #"{"plate":true}"#)
+        v.handoff.apply()
+        #expect(v.defaults.object(forKey: "messageColor") == nil)
+    }
+
     @Test func endingThePreviewGivesTheDeskBackAndKeepsTheDesign() throws {
         let w = World()
         w.send("e2", Self.dusk)
@@ -281,7 +320,7 @@ struct DeskDesignReviewTests {
         #expect(w.defaults.object(forKey: "inkShadow") as? Bool == false)
         #expect(w.defaults.double(forKey: "left") == 52 && w.defaults.double(forKey: "timeSize") == 112, "margins and sizes are not a design's")
         let lines = try #require(TJ.get(try w.result(), ["result", "changes"])?.array)
-        #expect(lines.count == 9)
+        #expect(lines.count == 10, "the nine as before, and the message color that follows the ink")
         #expect(w.decided == ["a1"])
     }
 
