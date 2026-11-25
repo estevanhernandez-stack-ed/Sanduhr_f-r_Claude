@@ -19,6 +19,7 @@ struct DeskLayoutSection: View {
         let arranging = DeskController.shared.model.arrange.active
         let showsDisplays = DeskDisplayChoices.shows(DeskArrangement(layout), screens: screens)
         Form {
+            DeskLooksSection()
             DeskDesignSuggestionSection()
             DeskDesignUndoSection()
             Section {
