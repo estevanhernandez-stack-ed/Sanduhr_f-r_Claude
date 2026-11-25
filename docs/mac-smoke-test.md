@@ -3266,3 +3266,31 @@ Afterwards: quit the dev build; clear Sanduhr's notifications in Notification Ce
 `~/.gemini/antigravity-cli` only if you made it; take the throwaway hooks out of `~/.claude-smoketest/settings.json` (or Remove the Claude Code hook there); restore
 `~/Library/Application Support/Sanduhr` from the backup (`rm -r` it, then copy `support-backup` back) and the preferences per section 45 (this puts back the glow switches step 17 wrote); relaunch
 `/Applications/Sanduhr.app`.
+
+## 82. Ready-made Desk looks (2.49.0)
+
+Use a dev build (signed out, file store) after the section 45 backup, with the debug hooks on (`smoke/smoke enable`) and the Desk on. Per CLAUDE.md,
+quit `/Applications/Sanduhr.app` and back up `~/Library/Application Support/Sanduhr` first; never sign in or remove an account in the dev build. Have a
+dark wallpaper and a light one to hand (System Settings, Wallpaper), kept outside Desktop, Documents, Downloads and iCloud Drive. `smoke do look <id>`
+applies a look as its card does (`fold`, `terminal`, `editorial`, `marquee`, `quiet-corner`), `smoke do look put-back` presses Put my Desk back, and
+`smoke state` reports `desk.look`, `desk.look_line`, `desk.glow` and `desk.glow_strength`.
+
+1. Settings, Desk Layout, Looks: five cards, each a miniature of your own Desk with the look's name in the clock's box and one fit note under it.
+2. Dark wallpaper, then each look in turn: the Desk reads clearly, each look's ink is its own, and `desk.look_line` says what was fitted.
+3. Light wallpaper, then each look again: dark ink where a light one would wash out, the plate where no ink holds (Terminal has a mid-gray band where
+   neither ink passes). Editorial on a white wallpaper takes its light-wallpaper ink.
+4. Two displays of opposite brightness, if you have them: the look falls back to the plate rather than picking one display's ink.
+5. Flip all five looks in a row, then **Put my Desk back**: the Desk is exactly as it was before the first look, glow and message color included. Press it
+   again: it says the Desk is already as it was.
+6. Apply a look, then move a piece by hand: `desk.look` goes null. Apply another look and Put my Desk back: it returns the Desk from before the first look,
+   hand change included in that "before".
+7. Neon glow, in Desk Look: with the switch on, the slider at 20 percent is a faint halo and at 100 percent a strong one, and neither moves a piece or
+   changes where a click lands. Turning the glow on turns the drop shadow off, and the reverse. Marquee arrives with the glow on at 60 percent.
+8. A Claude design: `propose_desk` with `ink` and Apply colors the message as the preview did; Preview leaves the notch's text and outline alone. `glow: 0.4` previews
+   and applies a glow; `glow: true` with `shadow: true` is refused with a reason.
+9. Set up Sanduhr with a look picked under **Start with a look**: Continue shows "Fold is on your Desk." (or the picked look's name) in the result pane, and
+   a refusal is never silent. With the desktop choice off, no look is applied. No look picked closes as before.
+10. Reduce Motion on: the glow and the cards hold still. VoiceOver reads the status line when a look applies.
+
+Afterwards press Put my Desk back, quit the dev build, restore `~/Library/Application Support/Sanduhr` from the backup, put the wallpaper back, and restore
+the preferences per section 45.
