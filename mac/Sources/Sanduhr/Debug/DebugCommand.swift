@@ -80,6 +80,11 @@ enum DebugAction: Equatable {
     case cameraLight(Bool)
     /// The notch glow for one kind of event, whatever its switch says.
     case glow(NotchGlowEvent.Kind)
+    /// A ready-made Desk look (2.49) applied by id as its card applies it, through `DeskLookApplier.shared`; the
+    /// status line it answers is state.yaml `desk.look_line`. An id that is no look is the action's error.
+    case look(String)
+    /// Put my Desk back, as Settings, Desk Layout's button: the snapshot written back and cleared. None: nothing.
+    case lookPutBack
     /// The widget's theme by id, picked as the Theme menu and the gallery pick it.
     case theme(String)
     /// Demo data for screenshots (DemoMode): made-up meetings and a pinned message on the Desk,
@@ -161,7 +166,7 @@ enum DebugAction: Equatable {
 
     static let names = ["show-widget", "hide-widget", "settings", "settings-link", "settings-search", "close-settings", "refresh",
                         "test-alert", "pulse", "tool", "desk", "notch", "notch-pill", "just-the-desk", "setup", "sources", "notify", "drawers", "camera-light", "glow",
-                        "theme", "account", "usage", "whats-new", "close-whats-new",
+                        "look", "theme", "account", "usage", "whats-new", "close-whats-new",
                         "tour", "tour-step", "close-tour", "watch-test", "av-test", "message-editor",
                         "desk-arrange", "hot-key", "reset", "mods-config", "widget-from-file", "widget-remove"]
 }
@@ -287,6 +292,12 @@ enum DebugLink {
                 return bad("glow needs arg=alert, meeting, camera, claude-waiting or claude-done")
             }
             return .success(.glow(kind))
+        case "look":
+            guard let arg, !arg.isEmpty, arg.count <= 40,
+                  arg.allSatisfy({ ($0.isASCII && ($0.isLetter || $0.isNumber)) || $0 == "-" }) else {
+                return bad("look needs arg=<look id> (one of \(DeskReadyLooks.all.map(\.id).joined(separator: ", "))) or put-back")
+            }
+            return .success(arg.lowercased() == "put-back" ? .lookPutBack : .look(arg.lowercased()))
         case "theme":
             guard let arg else { return bad("theme needs arg=<theme id>") }
             return .success(.theme(arg.lowercased()))

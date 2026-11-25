@@ -181,14 +181,47 @@ enum DeskDesignApply {
         return keys
     }
 
+    /// The snapshot's `from` value when a ready-made look (2.49) took it; an agent design's snapshot has no `from`.
+    static let fromLookWord = "look"
+
     /// Saves the stored values of the keys a design is about to change (an absent key is recorded as absent), with the
     /// design's name and the time. Replaces an earlier snapshot; a design that changes nothing leaves it alone.
-    static func recordBefore(_ next: DeskDesignLook, over current: DeskDesignLook, name: String?, now: Date, in store: DefaultsStore) {
+    /// `fromLook` marks a snapshot a ready-made look took (`from: "look"`), so its caption names the look.
+    static func recordBefore(_ next: DeskDesignLook, over current: DeskDesignLook, name: String?, now: Date, in store: DefaultsStore,
+                             fromLook: Bool = false) {
         let keys = changedKeys(next, over: current)
         guard !keys.isEmpty else { return }
         var values: [String: Any] = [:]
         for k in keys { values[k] = store.object(forKey: k) ?? NSNull() }
-        let root: [String: Any] = ["name": name ?? "", "at": ISO8601.stamp(now), "keys": values]
+        var root: [String: Any] = ["name": name ?? "", "at": ISO8601.stamp(now), "keys": values]
+        if fromLook { root["from"] = fromLookWord }
+        writeBefore(root, to: store)
+    }
+
+    /// Adds to the snapshot in `store` every key `next` changes over `current` that it does not hold yet, with the
+    /// value stored now (absent recorded as absent); keys it holds keep their value, and its name, time and `from`
+    /// stay. Used while the Desk is an untouched look, whose stored values are still the user's for any key no look
+    /// wrote. With no readable snapshot nothing is written and the answer is false.
+    @discardableResult
+    static func extendBefore(_ next: DeskDesignLook, over current: DeskDesignLook, in store: DefaultsStore) -> Bool {
+        guard var root = beforeRoot(store), var values = root["keys"] as? [String: Any] else { return false }
+        let missing = changedKeys(next, over: current).filter { values[$0] == nil }
+        guard !missing.isEmpty else { return true }
+        for k in missing { values[k] = store.object(forKey: k) ?? NSNull() }
+        root["keys"] = values
+        writeBefore(root, to: store)
+        return true
+    }
+
+    /// The snapshot's JSON object, nil with none or one that cannot be read.
+    private static func beforeRoot(_ store: DefaultsStore) -> [String: Any]? {
+        guard let text = store.object(forKey: beforeKey) as? String,
+              let obj = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+              obj["keys"] is [String: Any] else { return nil }
+        return obj
+    }
+
+    private static func writeBefore(_ root: [String: Any], to store: DefaultsStore) {
         guard let data = try? JSONSerialization.data(withJSONObject: root, options: [.sortedKeys]) else { return }
         store.set(String(decoding: data, as: UTF8.self), forKey: beforeKey)
     }
@@ -197,16 +230,20 @@ enum DeskDesignApply {
     struct Undo {
         let name: String?
         let at: Date?
+        /// A ready-made look took the snapshot (`from: "look"`): its name is the first look applied since.
+        var fromLook = false
         fileprivate let values: [String: Any]
 
         /// The snapshot in `store`, nil with none (or one that cannot be read).
         static func read(_ store: DefaultsStore) -> Undo? {
-            guard let text = store.object(forKey: DeskDesignApply.beforeKey) as? String,
-                  let obj = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
-                  let keys = obj["keys"] as? [String: Any] else { return nil }
+            guard let obj = DeskDesignApply.beforeRoot(store), let keys = obj["keys"] as? [String: Any] else { return nil }
             let name = (obj["name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-            return Undo(name: name, at: (obj["at"] as? String).flatMap(ISO8601.parse), values: keys)
+            return Undo(name: name, at: (obj["at"] as? String).flatMap(ISO8601.parse),
+                        fromLook: obj["from"] as? String == DeskDesignApply.fromLookWord, values: keys)
         }
+
+        /// The keys the snapshot holds (a test seam: what Put my Desk back would write).
+        var keys: Set<String> { Set(values.keys) }
 
         /// Writes the saved values back (removing keys that were absent) and clears the snapshot; nothing else.
         func putBack(in store: DefaultsStore) {
@@ -218,6 +255,7 @@ enum DeskDesignApply {
 
         /// The caption under the button.
         func caption(now: Date = Date()) -> String {
+            if fromLook { return "Put back your Desk from before \(name ?? "the look")." }
             let f = RelativeDateTimeFormatter()
             f.unitsStyle = .full
             let when = at.map { f.localizedString(for: $0, relativeTo: now) } ?? "earlier"
