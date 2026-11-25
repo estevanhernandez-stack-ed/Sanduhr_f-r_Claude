@@ -4,7 +4,7 @@ import Foundation
 /// `desk-state.json` (spec 8, ledger D2): what `get_desk` reads. The Desk's settings live in the
 /// `com.626labs.sanduhr.desk` defaults suite, which the MCP server cannot read without racing cfprefsd, so the
 /// app keeps this small owner-only file current instead. It holds only the schema version, the layout words
-/// (anchor, size, tilt, style and display per piece), the connected displays (id, name and geometry), the Desk ink, plate and shadow, the font names, the weather nickname, which pieces show,
+/// (anchor, size, tilt, style and display per piece), the connected displays (id, name and geometry), the Desk ink, plate, shadow and glow, the font names, the weather nickname, which pieces show,
 /// the message and notch text colors, the limits a design must keep, and each sprite made here (id, name, frame size and
 /// cell count, for `propose_sprite_motion`; never an image). No usage numbers, no message text,
 /// no paths, no account names.
@@ -69,6 +69,8 @@ enum DeskStateExport {
             "ink": inkJson(d.string(forKey: "inkColor") ?? "ffffff"),
             "plate": d.object(forKey: DeskPlate.key) as? Bool ?? DeskPlate.defaultOn,
             "shadow": d.object(forKey: "inkShadow") as? Bool ?? true,
+            "glow": d.object(forKey: DeskLook.glowKey) as? Bool ?? false,
+            "glow_strength": d.object(forKey: DeskLook.glowStrengthKey) as? Double ?? DeskGlow.defaultStrength,
             // The weather piece's nickname ("" is the place's own name); the place and unit stay on this Mac.
             "weather": ["nickname": DeskWeatherSettings.load(d).nickname],
         ]

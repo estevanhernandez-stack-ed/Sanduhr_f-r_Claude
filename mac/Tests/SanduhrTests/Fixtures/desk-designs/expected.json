@@ -96,6 +96,60 @@
       ],
       "fonts": []
     },
+    "glow-off.json": {
+      "status": "ok",
+      "reasons": [],
+      "fonts": [],
+      "design": {
+        "glow": false
+      }
+    },
+    "glow-on.json": {
+      "status": "ok",
+      "reasons": [],
+      "fonts": [],
+      "design": {
+        "glow": true
+      }
+    },
+    "glow-out-of-range.json": {
+      "status": "rejected",
+      "reasons": [
+        {
+          "field": "glow",
+          "message": "must be true, false, or a number from 0.2 to 1.0"
+        }
+      ],
+      "fonts": []
+    },
+    "glow-strength.json": {
+      "status": "ok",
+      "reasons": [],
+      "fonts": [],
+      "design": {
+        "glow": 0.8
+      }
+    },
+    "glow-with-shadow.json": {
+      "status": "rejected",
+      "reasons": [
+        {
+          "field": "glow",
+          "message": "is on while shadow is true; the neon glow and the drop shadow are never on together, so send one of them"
+        }
+      ],
+      "fonts": []
+    },
+    "glow-wrong-type.json": {
+      "status": "rejected",
+      "reasons": [
+        {
+          "field": "glow",
+          "message": "must be true, false, or a number from 0.2 to 1.0"
+        }
+      ],
+      "fonts": []
+    },
     "hidden-clears.json": {
       "status": "ok",
       "reasons": [],
@@ -417,7 +471,7 @@
       "reasons": [
         {
           "field": "design",
-          "message": "unknown field(s): command, plat. The fields are name, note, layout, weather, font, ink, plate, shadow."
+          "message": "unknown field(s): command, plat. The fields are name, note, layout, weather, font, ink, plate, shadow, glow."
         }
       ],
       "fonts": []
