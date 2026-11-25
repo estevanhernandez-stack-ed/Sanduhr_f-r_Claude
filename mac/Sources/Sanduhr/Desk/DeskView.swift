@@ -320,6 +320,11 @@ struct DeskPiece: View {
     private var messageSize: Double { savedMessageSize * scale }
     @AppStorage("messageColor", store: .desk) private var messageColor = "9ad7ff"
     @AppStorage(DeskMessageLook.glowKey, store: .desk) private var messageGlow = true
+    @AppStorage(DeskLook.glowKey, store: .desk) private var savedNeon = false
+    /// The message glows as if its switch were on while Neon glow is (saved or previewed); its own switch is not written.
+    private var messageGlows: Bool {
+        DeskGlowStyle.messageGlows(stored: messageGlow, neonOn: DeskDesignPreview.shared.glow ?? savedNeon)
+    }
     @AppStorage("inkColor", store: .desk) private var savedInk = "ffffff"
     @AppStorage(OledCare.key, store: .desk) private var oled = OledCare.defaultOn
     /// The ink as drawn: with OLED care on, never pure white (OledInk).
@@ -618,7 +623,7 @@ struct DeskPiece: View {
 
     private func line(_ text: String, size: Double, paused: Bool? = nil) -> some View {
         DeskMessageLine(raw: text, font: DeskFont.resolveMessage(saved: messageFont, desk: font), baseSize: size,
-                        inkSpec: messageColor, globalGlow: messageGlow, alignment: alignment,
+                        inkSpec: messageColor, globalGlow: messageGlows, alignment: alignment,
                         paused: paused ?? model.motionPaused, sweepFirst: sweepFirst,
                         previewInk: DeskInkPreview.shared.spec)
     }
@@ -767,14 +772,20 @@ private struct DeskInk: ViewModifier {
     @AppStorage("inkShadow", store: .desk) private var savedShadow = true
     /// The saved shadow, or the one a Desk design is previewing (DeskDesignPreview).
     private var shadow: Bool { DeskDesignPreview.shared.shadow ?? savedShadow }
+    @AppStorage(DeskLook.glowKey, store: .desk) private var savedGlow = false
+    @AppStorage(DeskLook.glowStrengthKey, store: .desk) private var savedGlowStrength = DeskGlow.defaultStrength
+    /// The neon glow (2.49), saved or previewed: it takes the place of the drop shadow.
+    private var glow: Bool { DeskDesignPreview.shared.glow ?? savedGlow }
+    private var glowStrength: Double { DeskDesignPreview.shared.glowStrength ?? savedGlowStrength }
     @AppStorage(OledCare.key, store: .desk) private var oled = OledCare.defaultOn
     /// The saved ink, or the palette a widget proposal is previewing with (DeskInkPreview).
     private var inkSpec: String { DeskInkPreview.shared.resolved(saved: savedInk) }
     func body(content: Content) -> some View {
         content
             .foregroundStyle(LinearGradient.ink(oled ? OledInk.capWhite(inkSpec) : inkSpec))
+            .deskGlowBehind(on: glow, strength: glowStrength)
             .opacity(0.92)
-            .shadow(color: .black.opacity(shadow ? 0.45 : 0), radius: 10, x: 0, y: 2)
+            .shadow(color: .black.opacity(shadow && !glow ? 0.45 : 0), radius: 10, x: 0, y: 2)
     }
 }
 

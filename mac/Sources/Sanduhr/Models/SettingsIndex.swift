@@ -213,7 +213,7 @@ enum SettingsAnchor {
         SettingsEntry(title: "Sizes", page: .deskLook, anchor: sizes, synonyms: ["clock size", "message size"]),
         SettingsEntry(title: "Colors", page: .deskLook, anchor: colors,
                       synonyms: ["color", "gradient", "preset", "Glow around the message", DeskInkShadow.title,
-                                 DeskPlate.title]),
+                                 DeskPlate.title, DeskGlowSwitches.title, DeskGlowSwitches.strengthTitle, "neon", "glow"]),
         SettingsEntry(title: "Hex colors", page: .deskLook, anchor: hex, synonyms: ["hex", "custom color"], advanced: true),
         SettingsEntry(title: "Add Line", page: .message, anchor: editor,
                       synonyms: ["new line", "List", "Text", "Save", "Revert", "messages.txt"]),
