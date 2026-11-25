@@ -71,6 +71,9 @@ struct DeskDesignPreviewState: Equatable {
     var plate: Bool?
     var shadow: Bool?
     var weatherNickname: String?
+    /// The neon glow and its strength (2.49): a design that sets either, or turns the glow off through `shadow: true`.
+    var glow: Bool?
+    var glowStrength: Double?
 }
 
 /// The Desk side of a review, behind a seam so the review's tests need no Desk window.
@@ -310,6 +313,11 @@ final class DeskDesignProposalHandoff {
         if p.design.ink != nil { state.ink = next.ink }
         if p.design.plate != nil { state.plate = next.plate }
         if p.design.shadow != nil { state.shadow = next.shadow }
+        // The shadow and the glow are one or the other, so either field can move the glow.
+        if p.design.glow != nil || p.design.shadow != nil {
+            state.glow = next.glow
+            if p.design.glow != nil { state.glowStrength = next.glowStrength }
+        }
         if p.design.weatherNickname != nil { state.weatherNickname = next.weatherNickname }
         return state
     }
@@ -395,6 +403,8 @@ final class DeskDesignDeskHost: DeskDesignPreviewHost {
         preview.font = state.font
         preview.plate = state.plate
         preview.shadow = state.shadow
+        preview.glow = state.glow
+        preview.glowStrength = state.glowStrength
         preview.weatherNickname = state.weatherNickname
         ink.showDeskDesignInk(state.ink)
     }

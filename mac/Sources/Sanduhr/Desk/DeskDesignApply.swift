@@ -337,10 +337,16 @@ final class DeskDesignPreview {
     var font: String?
     var plate: Bool?
     var shadow: Bool?
+    /// The neon glow and its strength to draw (2.49).
+    var glow: Bool?
+    var glowStrength: Double?
     /// The weather nickname to draw ("" is the place's own name).
     var weatherNickname: String?
 
-    var isShowing: Bool { layout != nil || font != nil || plate != nil || shadow != nil || weatherNickname != nil }
+    var isShowing: Bool {
+        layout != nil || font != nil || plate != nil || shadow != nil || glow != nil || glowStrength != nil
+            || weatherNickname != nil
+    }
 
     /// The layout string to draw from: the preview's, else `saved`.
     func layoutString(saved: String) -> String { layout?.string ?? saved }
@@ -350,6 +356,8 @@ final class DeskDesignPreview {
         if font != nil { font = nil }
         if plate != nil { plate = nil }
         if shadow != nil { shadow = nil }
+        if glow != nil { glow = nil }
+        if glowStrength != nil { glowStrength = nil }
         if weatherNickname != nil { weatherNickname = nil }
     }
 }
