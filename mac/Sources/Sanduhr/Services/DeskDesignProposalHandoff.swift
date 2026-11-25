@@ -98,7 +98,7 @@ protocol DeskDesignPreviewHost: AnyObject {
 ///   the app is asked). The banner on Settings, Desk offers **Preview on the Desk**, **Apply** and **Dismiss**. Nothing is
 ///   drawn on the Desk until the user presses Preview.
 /// - **Preview on the Desk** draws the design from memory: the layout, font, plate and shadow through
-///   `DeskDesignPreview`, the ink through `DeskInkPreview` (so the notch text and the message follow). No saved setting is
+///   `DeskDesignPreview`, the ink through `DeskInkPreview` (so the message follows; the notch text does not). No saved setting is
 ///   written. Dismiss, Apply and a newer request take it down.
 /// - **Apply** writes the design into the saved Desk settings (`DeskDesignApply.write`) and answers `applied`; it waits
 ///   while a font the design names is missing. **Dismiss** answers `rejected`, `dismissed`.
@@ -370,7 +370,7 @@ final class DeskDesignProposalHandoff {
 }
 
 /// The running app's side: the layout, font, plate and shadow go to `DeskDesignPreview`, the ink to `DeskInkPreview`
-/// (the notch text and the message follow it, as in 2.36.0). The previews are the app's shared ones; tests pass their own.
+/// (the message follows it; the notch text does not, since 2.49.0). The previews are the app's shared ones; tests pass their own.
 @MainActor
 final class DeskDesignDeskHost: DeskDesignPreviewHost {
     private let controllerOverride: DeskController?
@@ -396,12 +396,12 @@ final class DeskDesignDeskHost: DeskDesignPreviewHost {
         preview.plate = state.plate
         preview.shadow = state.shadow
         preview.weatherNickname = state.weatherNickname
-        ink.spec = state.ink
+        ink.showDeskDesignInk(state.ink)
     }
 
     func end() {
         preview.clear()
-        ink.spec = nil
+        ink.clear()
     }
 }
 

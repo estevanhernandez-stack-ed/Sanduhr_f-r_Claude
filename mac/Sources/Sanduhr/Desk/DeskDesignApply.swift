@@ -18,8 +18,12 @@ struct DeskDesignLook: Equatable {
     /// The neon glow (2.49) and its strength, 0.2 to 1.0. The strength is kept while the glow is off.
     var glow = false
     var glowStrength = DeskGlow.defaultStrength
+    /// The saved `messageColor` (Desk suite): one to four colors without the `#`, comma separated. A design that
+    /// carries `ink` sets it to that ink, as its preview paints the message; absent in the suite reads as the default.
+    var messageColor = defaultMessageColor
 
     static let defaultInk = "ffffff"
+    static let defaultMessageColor = "9ad7ff"
 
     /// The look the Desk has in `defaults` (the values it draws from when nothing is previewed).
     static func read(_ defaults: DefaultsStore) -> DeskDesignLook {
@@ -30,7 +34,8 @@ struct DeskDesignLook: Equatable {
                  shadow: defaults.object(forKey: DeskLook.shadowKey) as? Bool ?? true,
                  weatherNickname: DeskWeatherSettings.decode(defaults.object(forKey: DeskWeatherSettings.key) as? [String: Any]).nickname,
                  glow: defaults.object(forKey: DeskLook.glowKey) as? Bool ?? false,
-                 glowStrength: defaults.object(forKey: DeskLook.glowStrengthKey) as? Double ?? DeskGlow.defaultStrength)
+                 glowStrength: defaults.object(forKey: DeskLook.glowStrengthKey) as? Double ?? DeskGlow.defaultStrength,
+                 messageColor: defaults.object(forKey: DeskLook.messageColorKey) as? String ?? defaultMessageColor)
     }
 
     /// The family the Desk draws in for this look (EsteFont Pro for a font never chosen or no longer installed).
@@ -39,9 +44,14 @@ struct DeskDesignLook: Equatable {
     }
 
     /// The ink as stops with `#`, for the review's lines and the state file's shape: unreadable is white.
-    var inkWords: [String] {
-        let stops = ink.split(separator: ",").compactMap { DeskDesign.hex(String($0)) }.prefix(4)
-        return (stops.isEmpty ? [Self.defaultInk] : Array(stops)).map { "#" + $0 }
+    var inkWords: [String] { Self.words(ink, fallback: Self.defaultInk) }
+
+    /// The message color as stops with `#`, the way the Ink line shows a gradient: unreadable is the default.
+    var messageColorWords: [String] { Self.words(messageColor, fallback: Self.defaultMessageColor) }
+
+    private static func words(_ spec: String, fallback: String) -> [String] {
+        let stops = spec.split(separator: ",").compactMap { DeskDesign.hex(String($0)) }.prefix(4)
+        return (stops.isEmpty ? [fallback] : Array(stops)).map { "#" + $0 }
     }
 }
 
@@ -53,7 +63,11 @@ enum DeskDesignApply {
         var next = current
         if let layout = design.layout { next.arrangement = mergeLayout(current.arrangement, layout, screens: screens) }
         if let font = design.font { next.font = fontSetting(font) }
-        if let ink = design.ink, !ink.isEmpty { next.ink = ink.compactMap { DeskDesign.hex($0) }.prefix(4).joined(separator: ",") }
+        if let ink = design.ink, !ink.isEmpty {
+            next.ink = ink.compactMap { DeskDesign.hex($0) }.prefix(4).joined(separator: ",")
+            // The preview paints the message in the design's ink, so Apply saves it as the message color too.
+            if !next.ink.isEmpty { next.messageColor = next.ink }
+        }
         if let plate = design.plate { next.plate = plate }
         if let shadow = design.shadow {
             next.shadow = shadow
@@ -135,6 +149,7 @@ enum DeskDesignApply {
         if next.shadow != current.shadow { defaults.set(next.shadow, forKey: DeskLook.shadowKey) }
         if next.glow != current.glow { defaults.set(next.glow, forKey: DeskLook.glowKey) }
         if next.glowStrength != current.glowStrength { defaults.set(next.glowStrength, forKey: DeskLook.glowStrengthKey) }
+        if next.messageColor != current.messageColor { defaults.set(next.messageColor, forKey: DeskLook.messageColorKey) }
         if next.weatherNickname != current.weatherNickname { writeNickname(next.weatherNickname, to: defaults) }
     }
 
@@ -161,6 +176,7 @@ enum DeskDesignApply {
         if next.shadow != current.shadow { keys.append(DeskLook.shadowKey) }
         if next.glow != current.glow { keys.append(DeskLook.glowKey) }
         if next.glowStrength != current.glowStrength { keys.append(DeskLook.glowStrengthKey) }
+        if next.messageColor != current.messageColor { keys.append(DeskLook.messageColorKey) }
         if next.weatherNickname != current.weatherNickname { keys.append(DeskWeatherSettings.key) }
         return keys
     }
@@ -195,7 +211,7 @@ enum DeskDesignApply {
         /// Writes the saved values back (removing keys that were absent) and clears the snapshot; nothing else.
         func putBack(in store: DefaultsStore) {
             let known = [DeskArrangeMode.layoutKey, DeskFont.key, DeskLook.inkKey, DeskPlate.key, DeskLook.shadowKey,
-                         DeskLook.glowKey, DeskLook.glowStrengthKey, DeskWeatherSettings.key]
+                         DeskLook.glowKey, DeskLook.glowStrengthKey, DeskLook.messageColorKey, DeskWeatherSettings.key]
             for (k, v) in values where known.contains(k) { store.set(v is NSNull ? nil : v, forKey: k) }
             store.set(nil, forKey: DeskDesignApply.beforeKey)
         }
@@ -265,6 +281,9 @@ enum DeskDesignApply {
             lines.append("Font: \(fontName(fa)) to \(fontName(asked))")
         }
         if a.inkWords != b.inkWords { lines.append("Ink: \(a.inkWords.joined(separator: ", ")) to \(b.inkWords.joined(separator: ", "))") }
+        if a.messageColorWords != b.messageColorWords {
+            lines.append("Message color: \(a.messageColorWords.joined(separator: ", ")) to \(b.messageColorWords.joined(separator: ", "))")
+        }
         if a.plate != b.plate { lines.append("\(DeskPlate.title): \(b.plate ? "on" : "off")") }
         if a.shadow != b.shadow { lines.append("\(DeskInkShadow.title): \(b.shadow ? "on" : "off")") }
         if a.glow != b.glow { lines.append("\(glowTitle): \(a.glow ? "on" : "off") to \(b.glow ? "on" : "off")") }

@@ -71,9 +71,33 @@ protocol WidgetPreviewHost: AnyObject {
 final class DeskInkPreview {
     static let shared = DeskInkPreview()
     var spec: String?
+    /// Whether the notch's text follows `spec`. A widget proposal's palette recolors it; a Desk design's ink does
+    /// not (the notch is its own surface, and Apply never writes the notch color). The message follows either way.
+    var notchFollows = true
 
     /// The ink to draw: the preview's, else the saved one.
     func resolved(saved: String) -> String { spec ?? saved }
+
+    /// A widget proposal's palette: the message and the notch text both follow it.
+    func showWidgetPalette(_ palette: String?) {
+        spec = palette
+        notchFollows = true
+    }
+
+    /// A Desk design's ink: the message follows it, the notch text stays as saved.
+    func showDeskDesignInk(_ ink: String?) {
+        spec = ink
+        notchFollows = false
+    }
+
+    /// Back to rest: nothing previewed, the notch following again.
+    func clear() {
+        spec = nil
+        notchFollows = true
+    }
+
+    /// The notch text's ink: the preview's only while the notch follows it, else the saved one.
+    func notchResolved(saved: String) -> String { notchFollows ? resolved(saved: saved) : saved }
 }
 
 /// The running app's side: the sprite goes to the Desk model's companion driver (placed for the preview when the
@@ -93,11 +117,11 @@ final class DeskWidgetPreviewHost: WidgetPreviewHost {
         DeskDesignProposalHandoff.shared.endPreview()
         let model = controller.model
         model.setWidgetPreview(companion: preview.companion)
-        DeskInkPreview.shared.spec = preview.ink
+        DeskInkPreview.shared.showWidgetPalette(preview.ink)
     }
 
     func end() {
         controller.model.setWidgetPreview(companion: nil)
-        DeskInkPreview.shared.spec = nil
+        DeskInkPreview.shared.clear()
     }
 }
