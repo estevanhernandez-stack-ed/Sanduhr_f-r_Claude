@@ -11,7 +11,18 @@ final class SetupViewModel {
     /// what is on now, and the dismiss button says Cancel.
     let firstRun: Bool
 
-    var desktop: Bool { didSet { if desktop != oldValue { refresh() } } }
+    var desktop: Bool {
+        didSet {
+            guard desktop != oldValue else { return }
+            // A look is a way to start the desktop: with the desktop off there is nothing to start.
+            if !desktop { look = nil }
+            refresh()
+        }
+    }
+    /// The picked ready-made look (a `DeskReadyLooks` id), nil for none. Only Continue applies it.
+    private(set) var look: String?
+    /// The looks row is live only while "A nicer desktop" is on.
+    var lookEnabled: Bool { desktop }
     var drawers: Bool { didSet { if drawers != oldValue { refresh() } } }
     var claudeUsage: Bool {
         didSet {
@@ -49,15 +60,20 @@ final class SetupViewModel {
 
     private let service: SetupService
     private let hasAccount: () -> Bool
+    /// Applies a look by id and answers its status line (nil while Reset runs). A seam for tests.
+    private let applyLook: @MainActor (String) -> String?
     private var usageTouched = false
     private var settingUsage = false
 
     /// `hasAccount`: an account added while the screen was up (a first run) means usage is wanted,
     /// so it is ticked when the window opens, and again at Continue if that tick was never touched.
     /// `codexInstalled`: whether a Codex folder exists (`CodexInstall.isInstalled`).
+    /// `applyLook`: the look applier, called once by Continue with a pick, after the choices are applied.
     init(service: SetupService, firstRun: Bool, hasAccount: @escaping () -> Bool = { false },
-         codexInstalled: Bool = false) {
+         codexInstalled: Bool = false,
+         applyLook: @escaping @MainActor (String) -> String? = { DeskLookApplier.shared.apply(id: $0) }) {
         self.service = service
+        self.applyLook = applyLook
         self.hasAccount = hasAccount
         self.firstRun = firstRun
         self.codexInstalled = codexInstalled
@@ -71,7 +87,15 @@ final class SetupViewModel {
 
     var dismissLabel: String { firstRun ? SetupCopy.notNow : SetupCopy.cancel }
     var canContinue: Bool { blocked == nil && !said }
-    var choices: SetupChoices { SetupChoices(desktop: desktop, drawers: drawers, claudeUsage: claudeUsage, codexUsage: codexUsage) }
+    var choices: SetupChoices {
+        SetupChoices(desktop: desktop, drawers: drawers, claudeUsage: claudeUsage, codexUsage: codexUsage, look: look)
+    }
+
+    /// A click on a look's card marks it; a click on the marked one clears it. Nothing changes on the Desk until Continue.
+    func pickLook(_ id: String) {
+        guard lookEnabled else { return }
+        look = look == id ? nil : id
+    }
 
     /// The trademark line shows whenever Claude is named on the screen: usage ticked, or a change
     /// line that says Claude (the add-ons line names Claude Code with usage unticked).
@@ -98,8 +122,13 @@ final class SetupViewModel {
             return
         }
         saved = true
+        // After the choices: the desktop choice has switched the Desk on, so the applier finds it on and
+        // does not run setup again.
+        var lookLine: String?
+        if let id = choices.look, result.now.desktop { lookLine = applyLook(id) }
         onApplied(result)
-        let notes = result.lines.filter { $0 != SetupCopy.drawersFirstOnLine }
+        var notes = result.lines.filter { $0 != SetupCopy.drawersFirstOnLine }
+        if let lookLine { notes.append(lookLine) }
         if notes.isEmpty {
             onClose()
         } else {
