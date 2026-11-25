@@ -88,11 +88,19 @@ enum DeskLookFit {
     /// An unreadable color is 0.
     static func relativeLuminance(hex: String) -> Double {
         guard let h = DeskDesign.hex(hex), let v = UInt32(h, radix: 16) else { return 0 }
-        func linear(_ shift: UInt32) -> Double {
-            let c = Double((v >> shift) & 0xff) / 255
-            return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+        return relativeLuminance(red: Double((v >> 16) & 0xff) / 255, green: Double((v >> 8) & 0xff) / 255,
+                                 blue: Double(v & 0xff) / 255)
+    }
+
+    /// WCAG relative luminance of an sRGB color given as 0 to 1 channels: linearized, weighted 0.2126, 0.7152, 0.0722.
+    /// The wallpaper reader weighs pixels with the same math.
+    static func relativeLuminance(red: Double, green: Double, blue: Double) -> Double {
+        0.2126 * linearized(red) + 0.7152 * linearized(green) + 0.0722 * linearized(blue)
+    }
+
+    /// One sRGB channel (0 to 1) to linear light.
+    static func linearized(_ c: Double) -> Double {
+        c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
     }
 
     /// WCAG contrast ratio of two relative luminances, 1 to 21, whichever order they come in.
