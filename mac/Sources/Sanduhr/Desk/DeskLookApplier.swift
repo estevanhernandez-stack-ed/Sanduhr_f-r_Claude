@@ -83,6 +83,12 @@ final class DeskLookApplier {
         return DeskLookCopy.applied(look.name) + (switchDeskOn() ? DeskLookCopy.switchedOn : "")
     }
 
+    /// The fit of `look` as an apply would make it right now: this Mac's wallpaper, displays, fonts and the Desk as it
+    /// stands. The gallery's cards show exactly this.
+    func fit(_ look: DeskReadyLook) -> DeskLookFit.Result {
+        DeskLookFit.fit(look, current: DeskDesignLook.read(defaults), reading: reading(), screens: screens(), installed: installed)
+    }
+
     /// The id of the ready-made look the Desk is untouched in, nil when it is none of them.
     func currentLookID() -> String? {
         let current = DeskDesignLook.read(defaults)

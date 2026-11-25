@@ -15,6 +15,11 @@ struct DeskLayoutMap: View {
     let dockReach: CGFloat
     /// The camera notch in screen points from the top left, nil on a screen without one.
     var notch: CGRect? = nil
+    /// A look's card (2.49): the map of a ready-made look in its fitted ink, over a wallpaper crop. Nil is the
+    /// Settings preview, drawn from the saved layout exactly as before.
+    var fitted: Fitted? = nil
+    /// The map's height; `height` for the Settings preview, smaller on a look's card. Labels shrink with it.
+    var mapHeight: CGFloat = DeskLayoutMap.height
 
     @AppStorage("layout", store: .desk) private var layout = DeskLayout.standard
     @AppStorage("left", store: .desk) private var left = 52.0
@@ -36,19 +41,35 @@ struct DeskLayoutMap: View {
         var scale: Double
     }
 
+    /// A ready-made look as a card draws it: the look's own layout string, its fitted ink, and the look's name
+    /// standing where its clock stands, in its fitted font. The piece boxes are drawn in the ink, with the plate and
+    /// the glow when the fit has them, and no screen chrome: the wallpaper crop under the map is the screen.
+    struct Fitted: Equatable {
+        var layout: String
+        var ink: [Color]
+        var clockName: String
+        /// The fitted family; "" is the system font.
+        var family: String
+        var plate = false
+        /// The glow's strength, nil when the look has none.
+        var glow: Double? = nil
+    }
+
     var body: some View {
-        let scale = Self.height / max(1, screen.height)
+        let scale = mapHeight / max(1, screen.height)
         let width = screen.width * scale
-        let anchors = Self.anchors(layout: layout, showMeetings: showMeetings, showClaude: true)
+        let anchors = Self.anchors(layout: fitted?.layout ?? layout, showMeetings: showMeetings, showClaude: true)
         let insets = Self.insets(left: left, right: right, top: top + menuBar, bottom: bottom,
                                  dock: dock.side, reach: dockReach, scale: scale)
         let notchBottom = DeskAnchorGeometry.notchBottom(notch: notch, island: island, chin: chin)
         let drop = DeskAnchorGeometry.centerDrop(contentTop: CGFloat(top) + menuBar, notchBottom: notchBottom) * scale
         ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.06))
-            Rectangle().fill(Color.white.opacity(0.18)).frame(height: max(2, menuBar * scale))
-            notchShape(bottom: notchBottom, scale: scale)
-            dockBand(width: width, scale: scale)
+            if fitted == nil {
+                RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.06))
+                Rectangle().fill(Color.white.opacity(0.18)).frame(height: max(2, menuBar * scale))
+                notchShape(bottom: notchBottom, scale: scale)
+                dockBand(width: width, scale: scale)
+            }
             HStack(alignment: .top, spacing: 0) {
                 column(anchors, .left, alignment: .leading)
                 Spacer(minLength: 8)
@@ -57,8 +78,10 @@ struct DeskLayoutMap: View {
             .overlay { centerColumn(anchors, drop: drop) }
             .padding(insets)
         }
-        .frame(width: width, height: Self.height)
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.white.opacity(0.5), lineWidth: 1))
+        .frame(width: width, height: mapHeight)
+        .overlay {
+            if fitted == nil { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.white.opacity(0.5), lineWidth: 1) }
+        }
     }
 
     @ViewBuilder
@@ -96,7 +119,16 @@ struct DeskLayoutMap: View {
         ForEach(pieces, id: \.name) { piece($0) }
     }
 
+    @ViewBuilder
     private func piece(_ p: Piece) -> some View {
+        if let fitted {
+            DeskLayoutMapFittedPiece(piece: p, fitted: fitted, labelScale: mapHeight / Self.height)
+        } else {
+            plainPiece(p)
+        }
+    }
+
+    private func plainPiece(_ p: Piece) -> some View {
         Text(p.name)
             .font(.system(size: Self.labelSize * CGFloat(p.scale), weight: .medium))
             .foregroundStyle(.white.opacity(0.9))
@@ -129,10 +161,10 @@ struct DeskLayoutMap: View {
             band.frame(width: width * 0.5, height: thick)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         case .left:
-            band.frame(width: thick, height: Self.height * 0.5)
+            band.frame(width: thick, height: mapHeight * 0.5)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         case .right:
-            band.frame(width: thick, height: Self.height * 0.5)
+            band.frame(width: thick, height: mapHeight * 0.5)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
         }
     }
@@ -169,6 +201,55 @@ struct DeskLayoutPreview: View {
         SettingsPreviewCard(kind: .layout, label: "A map of the screen with each Desk piece at its place, in its order and at its size, the menu bar and the notch at the top and the Dock on its edge.",
                             maximum: 1.2) {
             DeskLayoutMap(screen: frame, menuBar: menuBar, dock: prefs, dockReach: reach, notch: live.notchRect)
+        }
+    }
+}
+
+/// One piece box on a look's card: the piece's name in the fitted ink, the clock's replaced by the look's name in the
+/// look's font. Plate behind and glow around it when the fit has them (the message keeps its own glow, so none).
+private struct DeskLayoutMapFittedPiece: View {
+    let piece: DeskLayoutMap.Piece
+    let fitted: DeskLayoutMap.Fitted
+    /// The map's height over the Settings preview's: labels and padding shrink with the card.
+    let labelScale: CGFloat
+
+    /// Pieces are named as Settings names them, so the clock and the message are found by that name.
+    private static func name(of key: String) -> String { DeskLayout.widgets.first { $0.key == key }?.name ?? key }
+    private var isClock: Bool { piece.name == Self.name(of: "clock") }
+    private var isMessage: Bool { piece.name == Self.name(of: "message") }
+    private var size: CGFloat {
+        DeskLayoutMap.labelSize * CGFloat(piece.scale) * labelScale * (isClock ? 1.3 : 1)
+    }
+    private var ink: LinearGradient {
+        LinearGradient(colors: fitted.ink.count == 1 ? fitted.ink + fitted.ink : fitted.ink,
+                       startPoint: .leading, endPoint: .trailing)
+    }
+
+    var body: some View {
+        label
+            .foregroundStyle(ink)
+            .deskGlowBehind(on: fitted.glow != nil && !isMessage, strength: fitted.glow ?? 0)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 5 * CGFloat(piece.scale) * labelScale)
+            .padding(.vertical, 2 * CGFloat(piece.scale) * labelScale)
+            .background { box }
+    }
+
+    private var label: some View {
+        Text(isClock ? fitted.clockName : piece.name).font(font)
+    }
+
+    private var font: Font {
+        fitted.family.isEmpty
+            ? .system(size: size, weight: isClock ? .bold : .medium)
+            : .custom(BundledFonts.face(fitted.family, bold: isClock), size: size)
+    }
+
+    private var box: some View {
+        ZStack {
+            if fitted.plate { RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.35)) }
+            RoundedRectangle(cornerRadius: 3).strokeBorder(ink, lineWidth: 0.75).opacity(0.7)
         }
     }
 }
