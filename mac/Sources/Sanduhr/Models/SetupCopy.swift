@@ -21,6 +21,9 @@ enum SetupCopy {
     static let cancel = "Cancel"
     static let done = "Done"
     static let designButton = "Design it with an AI chat"
+    static let startWithLook = "Start with a look"
+    /// Spoken after a picked card's label in the strip.
+    static let lookPicked = "Picked."
     static let designCaption = "Copy a prompt into any AI chat, then paste its answer back here."
     static let menuItem = "Set up Sanduhr…"
     static let pickOne = "Pick at least one, or Sanduhr has nothing to show."
@@ -111,7 +114,7 @@ enum SetupCopy {
     /// For the copy tests.
     static var all: [String] {
         [title, intro, desktopTitle, desktopBody, drawersTitle, drawersBody, usageTitle, usageBody,
-         claudeSource, codexSource, codexNotInstalled, codexTrademark, codexOffLine, continueTitle, notNow, cancel, done, designButton, designCaption, menuItem, pickOne, saveFailed, desktopOffLine,
+         claudeSource, codexSource, codexNotInstalled, codexTrademark, codexOffLine, continueTitle, notNow, cancel, done, designButton, startWithLook, lookPicked, designCaption, menuItem, pickOne, saveFailed, desktopOffLine,
          usageOffLine, addOnsStayLine, whatChanges, whatHappened, usageOffSettingsLine,
          arrangeNeedsDesktop, deskHiddenLine, designDesktopOffNote, drawersFirstOnLine, nothingToSort, drawersOffLine(1), drawersOffLine(2)]
     }

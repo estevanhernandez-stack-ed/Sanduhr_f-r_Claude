@@ -59,6 +59,9 @@ struct SetupChoices: Equatable {
     var drawers: Bool
     var claudeUsage: Bool
     var codexUsage: Bool = false
+    /// The ready-made Desk look picked under "A nicer desktop" (a `DeskReadyLooks` id), applied by Continue after the
+    /// Desk is on. Never stored in the setup: nil means no pick, and a choice with none equals 2.48's.
+    var look: String? = nil
 
     /// A first run's ticks: the desktop and drawers, no usage.
     static let firstRun = SetupChoices(desktop: true, drawers: true, claudeUsage: false)
