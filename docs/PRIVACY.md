@@ -21,6 +21,8 @@ On the Mac from 2.35.0, **Settings ▸ Widgets** does the same and nothing more:
 
 On the Mac from 2.36.0, **Claude-made widgets** and **Use my own art** add no network request. With the MCP server installed, Claude can hand Sanduhr a pixel-art sprite, a palette or effects presets as text; nothing is installed until you press Apply, and a picture you choose yourself, for **Use my own art** or **New sprite from an image**, is copied into the widget's folder on this Mac and never sent anywhere or shown to Claude. From 2.39.0 Claude can also propose a sprite's motion, as text, which waits for Apply. The files and the temporary folder involved are listed under On the Mac below.
 
+On the Mac from 2.49.0, **ready-made Desk looks** add no network request. To fit a ready-made look and draw its card, Sanduhr reads your wallpaper's brightness in memory; nothing is stored or sent, and pictures in Desktop, Documents, Downloads and iCloud Drive are never read.
+
 On the Mac from 2.43.0, **New sprite from an image…** also reads an animated GIF, or an Aseprite sheet's JSON and the one sheet image it names beside it, and **Export…** saves a widget made here as a zip. These add no network request. A GIF, or an Aseprite JSON and its sheet, is read on this Mac only, after you choose it, and is never sent anywhere and never shown to Claude. **Export…** writes a zip only where you choose to save it and uploads nothing.
 
 On the Mac from 2.42.0, **Install widget from file** adds no network request. The zip you pick is read once, its pack is copied into the widget's folder on this Mac, and it is never sent anywhere or shown to Claude.
