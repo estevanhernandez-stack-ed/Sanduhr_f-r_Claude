@@ -43,6 +43,10 @@ class FakeApp
     YAML.safe_load(File.read(File.join(snapshot(dir, screens: false), 'state.yaml')))
   end
 
+  # The ready-made looks (DeskReadyLooks), id to name.
+  LOOK_NAMES = { 'fold' => 'Fold', 'terminal' => 'Terminal', 'editorial' => 'Editorial', 'marquee' => 'Marquee',
+                 'quiet-corner' => 'Quiet corner' }.freeze
+
   # The Desk's widget keys in Settings' order (DeskLayout.widgets), for Arrange mode's Hidden strip.
   ARRANGE_KNOWN = %w[message clock claude meters nowPlaying watchers meetings].freeze
 
@@ -68,6 +72,24 @@ class FakeApp
       s['just_the_desk'] = (arg == 'on')
       s['desk_enabled'] = s['desk_running'] = true if arg == 'on'
     when 'camera-light' then s['camera_light'] = (arg == 'on')
+    when 'look'
+      # 2.49: a ready-made look through the applier; put-back is Put my Desk back (the look before the first one).
+      d = (s['desk'] ||= { 'glow' => false, 'glow_strength' => 0.6, 'look' => nil, 'look_line' => nil })
+      if arg == 'put-back'
+        d.merge!(@look_before) if @look_before
+        @look_before = nil
+      else
+        name = LOOK_NAMES.fetch(arg) { raise Smoke::Failure, "look: unknown look #{arg}" }
+        line = d['look'] == arg ? "#{name} is your Desk already." : "#{name} is on your Desk."
+        @look_before ||= { 'glow' => d['glow'], 'glow_strength' => d['glow_strength'], 'look' => d['look'] }
+        d.merge!('glow' => arg == 'marquee', 'look' => arg)
+        d['glow_strength'] = 0.6 if arg == 'marquee'
+        unless s['desk_enabled']
+          s['desk_enabled'] = s['desk_running'] = true
+          line += ' The Desk was switched on.'
+        end
+        d['look_line'] = line
+      end
     when 'glow', 'pulse'
       s['glow_count'] = s['glow_count'].to_i + 1
       s['glow_shape'] = s['desk_running'] && s['notch'] ? 'island' : 'plain'
@@ -339,6 +361,18 @@ eq('plate off in the fixture', state['desk_plate'], false)
 eq('under icons off in the fixture', state['desk_under_icons'], false)
 # "OLED care": off in the fixture, what an absent key reads as.
 eq('oled care off in the fixture', state['oled_care'], false)
+# 2.49: the glow off at its default strength and no ready-made look in the fixture.
+eq('desk look in the fixture', state['desk'], { 'glow' => false, 'glow_strength' => 0.6, 'look' => nil, 'look_line' => nil })
+eq('dotted desk.look lookup', State.dig(state, 'desk.look'), [true, nil])
+look_app = FakeApp.new('desk_enabled' => false, 'desk_running' => false)
+look_app.action('look', 'marquee')
+eq('a look applied', look_app.state_now['desk'], { 'glow' => true, 'glow_strength' => 0.6, 'look' => 'marquee',
+                                                  'look_line' => 'Marquee is on your Desk. The Desk was switched on.' })
+look_app.action('look', 'marquee')
+eq('the same look again', look_app.state_now['desk']['look_line'], 'Marquee is your Desk already.')
+look_app.action('look', 'put-back')
+eq('put my desk back', look_app.state_now['desk'].values_at('glow', 'look'), [false, nil])
+check('an unknown look is refused', begin; look_app.action('look', 'disco'); false; rescue Smoke::Failure; true; end)
 # Issue #119: the top-center pill is off, not forced and not up in the fixture; its frame is null
 # until it is. The `on` key is quoted in the fixture, so it reads as a key and not as true.
 eq('pill off in the fixture', state['notch_pill'], { 'on' => false, 'forced' => false, 'shown' => false, 'frame' => nil })
@@ -842,7 +876,7 @@ Dir[File.join(Smoke::SCENARIOS, '*.yaml')].sort.each do |f|
     kinds = s.is_a?(Hash) ? s.keys & Runner::STEP_KINDS : []
     check("#{name}: step #{i + 1} has one known kind", kinds.length == 1)
     next unless kinds == ['do']
-    known = %w[show-widget hide-widget settings settings-link settings-search close-settings refresh test-alert pulse tool desk notch notch-pill just-the-desk setup sources notify drawers camera-light glow theme demo account usage whats-new close-whats-new tour tour-step close-tour watch-test av-test message-editor desk-arrange hot-key reset mods-config widget-from-file widget-remove]
+    known = %w[show-widget hide-widget settings settings-link settings-search close-settings refresh test-alert pulse tool desk notch notch-pill just-the-desk setup sources notify drawers camera-light glow look theme demo account usage whats-new close-whats-new tour tour-step close-tour watch-test av-test message-editor desk-arrange hot-key reset mods-config widget-from-file widget-remove]
     check("#{name}: step #{i + 1} action #{s['do']}", known.include?(s['do']))
   end
 end

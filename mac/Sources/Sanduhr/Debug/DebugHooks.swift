@@ -59,6 +59,8 @@ enum DebugHooks {
         case .action(.hotKey(let s, let combo, _), _)
             where SanduhrHotKeys.check(combo ?? s.defaultCombo, for: s) != nil:
             finish(dir, error: "hot-key refused: \(SanduhrHotKeys.check(combo ?? s.defaultCombo, for: s)!.note)")
+        case .action(.look(let id), _) where DeskReadyLooks.look(id) == nil:
+            finish(dir, error: "look: unknown look \(id) (one of \(DeskReadyLooks.all.map(\.id).joined(separator: ", ")))")
         case .action(.widgetRemove(let id), _) where !removable(id):
             finish(dir, error: "widget-remove: \(id) is not an installed made-here pack")
         case .action(.sources(let steps), _):
@@ -77,6 +79,9 @@ enum DebugHooks {
     private static func removable(_ id: String) -> Bool {
         SettingsWindowController.shared.widgetsPage.installed.contains { $0.id == id && $0.madeHere }
     }
+
+    /// The status line the last `look` answered, for state.yaml's `desk.look_line` (nil until one ran, or during Reset).
+    private static var lookLine: String?
 
     /// The last `reset --dry-run` plan, for state.yaml's `reset_dry_run` (nil until one ran).
     private static var resetDryRun: Reset.Report?
@@ -166,6 +171,8 @@ enum DebugHooks {
             }
         case .cameraLight(let on): CameraLightController.shared.setManual(on)
         case .glow: NotchGlowController.shared.fire()
+        case .look(let id): lookLine = DeskLookApplier.shared.apply(id: id, now: Date())
+        case .lookPutBack: DeskDesignApply.Undo.read(UserDefaults.desk)?.putBack(in: UserDefaults.desk)
         case .demo(let on):
             DeskController.shared.model.setDemo(on)
             // The widget, the menu bar, both Claude meters pieces, Usage and Accounts (slice 4).
@@ -504,6 +511,9 @@ enum DebugHooks {
         s.deskPieceClicks = DeskPieceClicks.isOn(in: UserDefaults.desk)
         s.deskPlate = DeskPlate.isOn(in: UserDefaults.desk)
         s.deskUnderIcons = DeskLayer.isOn(in: UserDefaults.desk)
+        let deskLook = DeskDesignLook.read(UserDefaults.desk)
+        s.deskLook = DeskLookDebug(glow: deskLook.glow, glowStrength: deskLook.glowStrength,
+                                   look: DeskLookApplier.shared.currentLookID(), lookLine: lookLine)
         s.oledCare = OledCare.isOn(in: UserDefaults.desk)
         if desk.running, let size = desk.windowSize {
             s.deskFrames = desk.model.elements()

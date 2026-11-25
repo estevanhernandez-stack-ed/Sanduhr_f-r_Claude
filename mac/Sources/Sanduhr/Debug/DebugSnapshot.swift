@@ -111,6 +111,8 @@ struct DebugStateInput {
     /// "Keep the Desk under desktop icons" (DeskLayer, desk suite key "underIcons"), Settings,
     /// Desk, Clicks: off when the key is absent.
     var deskUnderIcons = DeskLayer.defaultOn
+    /// `desk:` (2.49): the neon glow, its strength, and the ready-made look the Desk is untouched in.
+    var deskLook = DeskLookDebug()
     /// "OLED care" (OledCare, desk suite key "deskOledCare"), Settings, Desk: off when the key is absent.
     var oledCare = OledCare.defaultOn
     /// The Dock as the Desk sees it (item 56): its side, auto-hide, and the inset applied now.
@@ -188,6 +190,22 @@ struct DebugStateInput {
     var hotKeys = HotKeysDebug()
     var version = ""
     var build = ""
+}
+
+/// state.yaml's `desk:` (2.49): the saved neon glow (`inkGlow`, `inkGlowStrength`), the id of the ready-made look
+/// the Desk is untouched in (null when none), and the status line the last `look` hook answered (null until one ran).
+/// Read from the saved settings, never a preview.
+struct DeskLookDebug: Equatable {
+    var glow = false
+    var glowStrength = DeskGlow.defaultStrength
+    var look: String?
+    var lookLine: String?
+
+    static func yaml(_ d: DeskLookDebug) -> YAMLNode {
+        .map([YAMLPair("glow", .bool(d.glow)), YAMLPair("glow_strength", .double(d.glowStrength)),
+              YAMLPair("look", d.look.map(YAMLNode.string) ?? .null),
+              YAMLPair("look_line", d.lookLine.map(YAMLNode.string) ?? .null)])
+    }
 }
 
 /// state.yaml's `desk_arrange:` (item 60). `working` is a layout string, never anything typed.
@@ -649,6 +667,7 @@ enum DebugState {
         pairs.append(("companion", CompanionDebug.yaml(s.companion)))
         pairs.append(("widgets", WidgetsDebug.yaml(s.widgets)))
         pairs.append(("desk_arrange", deskArrangeYAML(s.deskArrange)))
+        pairs.append(("desk", DeskLookDebug.yaml(s.deskLook)))
         pairs.append(("notch", .bool(s.notch)))
         pairs.append(("has_notch", .bool(s.hasNotch)))
         pairs.append(("notch_pill", notchPillYAML(s.notchPill)))
