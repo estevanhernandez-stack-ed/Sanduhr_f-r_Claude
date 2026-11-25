@@ -65,6 +65,7 @@ enum SetupPrompt {
         line("  Sanduhr refuses a color that would be hard to read on my wallpaper.")
         line("- font: a font family name that comes with macOS, up to \(DeskDesign.fontFamilyMax) characters, letters, digits and spaces. Leave it out if unsure.")
         line("- plate: true or false, a soft panel behind each stack of pieces. shadow: true or false.")
+        line("- glow: true, false, or 0.2 to 1.0 (a neon glow in the ink's colors; not with shadow: true).")
         line("- weather: { nickname }, a name of up to \(DeskDesign.weatherNicknameMax) characters shown in place of the city's name.")
         line()
         line("\"drawers\" starts with rules, never file moves: you cannot see my files and you never name one. Each rule sends the")

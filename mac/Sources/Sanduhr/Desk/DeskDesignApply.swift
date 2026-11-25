@@ -15,6 +15,9 @@ struct DeskDesignLook: Equatable {
     var shadow: Bool
     /// The weather piece's nickname ("" is the place's own name), kept in the `desk_weather` member of the suite.
     var weatherNickname = ""
+    /// The neon glow (2.49) and its strength, 0.2 to 1.0. The strength is kept while the glow is off.
+    var glow = false
+    var glowStrength = DeskGlow.defaultStrength
 
     static let defaultInk = "ffffff"
 
@@ -25,7 +28,9 @@ struct DeskDesignLook: Equatable {
                  ink: defaults.object(forKey: DeskLook.inkKey) as? String ?? defaultInk,
                  plate: defaults.object(forKey: DeskPlate.key) as? Bool ?? DeskPlate.defaultOn,
                  shadow: defaults.object(forKey: DeskLook.shadowKey) as? Bool ?? true,
-                 weatherNickname: DeskWeatherSettings.decode(defaults.object(forKey: DeskWeatherSettings.key) as? [String: Any]).nickname)
+                 weatherNickname: DeskWeatherSettings.decode(defaults.object(forKey: DeskWeatherSettings.key) as? [String: Any]).nickname,
+                 glow: defaults.object(forKey: DeskLook.glowKey) as? Bool ?? false,
+                 glowStrength: defaults.object(forKey: DeskLook.glowStrengthKey) as? Double ?? DeskGlow.defaultStrength)
     }
 
     /// The family the Desk draws in for this look (EsteFont Pro for a font never chosen or no longer installed).
@@ -50,9 +55,24 @@ enum DeskDesignApply {
         if let font = design.font { next.font = fontSetting(font) }
         if let ink = design.ink, !ink.isEmpty { next.ink = ink.compactMap { DeskDesign.hex($0) }.prefix(4).joined(separator: ",") }
         if let plate = design.plate { next.plate = plate }
-        if let shadow = design.shadow { next.shadow = shadow }
+        if let shadow = design.shadow {
+            next.shadow = shadow
+            if shadow { next.glow = false }
+        }
+        mergeGlow(design.glow, into: &next)
         if let nick = design.weatherNickname { next.weatherNickname = Weather.normalizeNickname(nick) }
         return next
+    }
+
+    /// The glow over `look`: on turns the shadow off (they are one or the other), a number sets the strength, `true`
+    /// keeps the strength already set, off keeps it too so the user's value returns.
+    private static func mergeGlow(_ glow: DeskGlow?, into look: inout DeskDesignLook) {
+        switch glow {
+        case nil: return
+        case .off?: look.glow = false
+        case .on?: look.glow = true; look.shadow = false
+        case .strength(let s)?: look.glow = true; look.shadow = false; look.glowStrength = s
+        }
     }
 
     /// The layout merged piece by piece (Windows' `MergeLayout`): a hidden piece goes; an anchor places the piece
@@ -113,6 +133,8 @@ enum DeskDesignApply {
         if next.ink != current.ink { defaults.set(next.ink, forKey: DeskLook.inkKey) }
         if next.plate != current.plate { defaults.set(next.plate, forKey: DeskPlate.key) }
         if next.shadow != current.shadow { defaults.set(next.shadow, forKey: DeskLook.shadowKey) }
+        if next.glow != current.glow { defaults.set(next.glow, forKey: DeskLook.glowKey) }
+        if next.glowStrength != current.glowStrength { defaults.set(next.glowStrength, forKey: DeskLook.glowStrengthKey) }
         if next.weatherNickname != current.weatherNickname { writeNickname(next.weatherNickname, to: defaults) }
     }
 
@@ -137,6 +159,8 @@ enum DeskDesignApply {
         if next.ink != current.ink { keys.append(DeskLook.inkKey) }
         if next.plate != current.plate { keys.append(DeskPlate.key) }
         if next.shadow != current.shadow { keys.append(DeskLook.shadowKey) }
+        if next.glow != current.glow { keys.append(DeskLook.glowKey) }
+        if next.glowStrength != current.glowStrength { keys.append(DeskLook.glowStrengthKey) }
         if next.weatherNickname != current.weatherNickname { keys.append(DeskWeatherSettings.key) }
         return keys
     }
@@ -171,7 +195,7 @@ enum DeskDesignApply {
         /// Writes the saved values back (removing keys that were absent) and clears the snapshot; nothing else.
         func putBack(in store: DefaultsStore) {
             let known = [DeskArrangeMode.layoutKey, DeskFont.key, DeskLook.inkKey, DeskPlate.key, DeskLook.shadowKey,
-                         DeskWeatherSettings.key]
+                         DeskLook.glowKey, DeskLook.glowStrengthKey, DeskWeatherSettings.key]
             for (k, v) in values where known.contains(k) { store.set(v is NSNull ? nil : v, forKey: k) }
             store.set(nil, forKey: DeskDesignApply.beforeKey)
         }
@@ -243,8 +267,16 @@ enum DeskDesignApply {
         if a.inkWords != b.inkWords { lines.append("Ink: \(a.inkWords.joined(separator: ", ")) to \(b.inkWords.joined(separator: ", "))") }
         if a.plate != b.plate { lines.append("\(DeskPlate.title): \(b.plate ? "on" : "off")") }
         if a.shadow != b.shadow { lines.append("\(DeskInkShadow.title): \(b.shadow ? "on" : "off")") }
+        if a.glow != b.glow { lines.append("\(glowTitle): \(a.glow ? "on" : "off") to \(b.glow ? "on" : "off")") }
+        // A strength nobody can see (the glow is off after the change) is not a change worth a line.
+        if b.glow, abs(a.glowStrength - b.glowStrength) > 1e-9 {
+            lines.append("Glow strength: \(percent(a.glowStrength)) to \(percent(b.glowStrength))")
+        }
         return lines
     }
+
+    /// The Neon glow switch's name, as the what-changed lines say it.
+    static let glowTitle = "Neon glow"
 
     private static func percent(_ scale: Double) -> String { "\(Int((scale * 100).rounded()))%" }
 

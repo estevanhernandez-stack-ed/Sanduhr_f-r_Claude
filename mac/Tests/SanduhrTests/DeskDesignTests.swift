@@ -84,7 +84,7 @@ struct DeskDesignTests {
         #expect(DeskDesignHandoff.maxAge == 600)
         #expect(DeskDesign.maxJsonBytes == 128 * 1024)
         #expect(DeskAnswer.statuses == ["previewing", "applied", "rejected", "needs_font"])
-        #expect(DeskDesign.fields == ["name", "note", "layout", "weather", "font", "ink", "plate", "shadow"])
+        #expect(DeskDesign.fields == ["name", "note", "layout", "weather", "font", "ink", "plate", "shadow", "glow"])
     }
 
     @Test func aGoodRequestIsAProposal() {
@@ -161,6 +161,133 @@ struct DeskDesignTests {
         #expect(first.ink == ["#9ad7ff", "#ffffff"])
     }
 
+    // MARK: - glow (2.49.0)
+
+    private func glowDesign(_ json: String) -> (design: DeskDesign?, reasons: [DeskReason]) {
+        DeskDesign.parse(TJ.parse(json))
+    }
+
+    private func glowSuite() -> UserDefaults {
+        let name = "sanduhr.tests.deskglow.\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: name)!
+        d.removePersistentDomain(forName: name)
+        return d
+    }
+
+    private func look(shadow: Bool = true, glow: Bool = false, strength: Double = 0.6) -> DeskDesignLook {
+        DeskDesignLook(arrangement: DeskArrangement(DeskLayout.standard), font: nil, ink: "ffffff", plate: false,
+                       shadow: shadow, glow: glow, glowStrength: strength)
+    }
+
+    @Test func glowParsesEachForm() {
+        #expect(glowDesign(#"{"glow":false}"#).design?.glow == DeskGlow.off)
+        #expect(glowDesign(#"{"glow":true}"#).design?.glow == DeskGlow.on)
+        #expect(glowDesign(#"{"glow":0.8}"#).design?.glow == DeskGlow.strength(0.8))
+        #expect(glowDesign(#"{"glow":0.2}"#).design?.glow == DeskGlow.strength(0.2))
+        #expect(glowDesign(#"{"glow":1}"#).design?.glow == DeskGlow.strength(1))
+        #expect(glowDesign(#"{}"#).design?.glow == nil)
+        #expect(DeskGlow.range == 0.2...1.0)
+        #expect(DeskGlow.defaultStrength == 0.6)
+    }
+
+    @Test func glowRefusesOutOfRangeAndWrongType() {
+        for bad in ["0.1", "1.2", "0", "-1", #""on""#, "[]", #"{"a":1}"#] {
+            let r = glowDesign(#"{"glow":\#(bad)}"#)
+            #expect(r.design == nil, "glow \(bad)")
+            #expect(r.reasons.map(\.field) == ["glow"], "glow \(bad)")
+        }
+    }
+
+    @Test func glowWithShadowIsRefused() {
+        let r = glowDesign(#"{"glow":true,"shadow":true}"#)
+        #expect(r.design == nil)
+        #expect(r.reasons.count == 1)
+        #expect(r.reasons[0].field == "glow")
+        #expect(r.reasons[0].message.contains("shadow"))
+        #expect(glowDesign(#"{"glow":0.5,"shadow":true}"#).design == nil)
+        // Not a clash: glow off with a shadow, glow on with the shadow off.
+        #expect(glowDesign(#"{"glow":false,"shadow":true}"#).design != nil)
+        #expect(glowDesign(#"{"glow":true,"shadow":false}"#).design != nil)
+    }
+
+    @Test func glowMergeTurnsShadowOff() throws {
+        let on = try #require(glowDesign(#"{"glow":true}"#).design)
+        let merged = DeskDesignApply.merged(look(shadow: true), on)
+        #expect(merged.glow == true)
+        #expect(merged.shadow == false)
+        let shadowOn = try #require(glowDesign(#"{"shadow":true}"#).design)
+        let back = DeskDesignApply.merged(look(shadow: false, glow: true), shadowOn)
+        #expect(back.glow == false)
+        #expect(back.shadow == true)
+        // Off with no word about the shadow leaves the shadow alone; a design without glow changes neither.
+        let off = try #require(glowDesign(#"{"glow":false}"#).design)
+        let offMerged = DeskDesignApply.merged(look(shadow: false, glow: true), off)
+        #expect(offMerged.glow == false)
+        #expect(offMerged.shadow == false)
+        let plain = try #require(glowDesign(#"{"plate":true}"#).design)
+        #expect(DeskDesignApply.merged(look(shadow: false, glow: true), plain).glow == true)
+        #expect(DeskDesignApply.merged(look(shadow: true), plain).shadow == true)
+    }
+
+    @Test func glowStrengthMergeKeepsStrengthForTrue() throws {
+        let on = try #require(glowDesign(#"{"glow":true}"#).design)
+        #expect(DeskDesignApply.merged(look(strength: 0.45), on).glowStrength == 0.45)
+        let strong = try #require(glowDesign(#"{"glow":0.8}"#).design)
+        let m = DeskDesignApply.merged(look(strength: 0.45), strong)
+        #expect(m.glow == true)
+        #expect(m.glowStrength == 0.8)
+        let off = try #require(glowDesign(#"{"glow":false}"#).design)
+        #expect(DeskDesignApply.merged(look(glow: true, strength: 0.45), off).glowStrength == 0.45)
+    }
+
+    @Test func glowChangeLines() {
+        let a = look(shadow: false)
+        #expect(DeskDesignApply.changes(from: a, to: look(shadow: false, glow: true)) == ["Neon glow: off to on"])
+        #expect(DeskDesignApply.changes(from: look(shadow: false, glow: true), to: a) == ["Neon glow: on to off"])
+        #expect(DeskDesignApply.changes(from: look(shadow: false, glow: true), to: look(shadow: false, glow: true, strength: 0.8))
+                == ["Glow strength: 60% to 80%"])
+        // The glow arriving at a new strength says both; a strength nobody can see (glow off) says nothing.
+        #expect(DeskDesignApply.changes(from: a, to: look(shadow: false, glow: true, strength: 0.8))
+                == ["Neon glow: off to on", "Glow strength: 60% to 80%"])
+        #expect(DeskDesignApply.changes(from: a, to: look(shadow: false, strength: 0.8)).isEmpty)
+        // Glow on from a shadowed Desk: the shadow line follows from the merge.
+        #expect(DeskDesignApply.changes(from: look(shadow: true), to: look(shadow: false, glow: true))
+                == ["Drop shadow under the text: off", "Neon glow: off to on"])
+    }
+
+    @Test func glowWritesAndPutsBack() {
+        let d = glowSuite()
+        let before = look(shadow: true)
+        let after = look(shadow: false, glow: true, strength: 0.8)
+        #expect(DeskDesignLook.read(d).glow == false)
+        #expect(DeskDesignLook.read(d).glowStrength == 0.6)
+        #expect(DeskDesignApply.changedKeys(after, over: before) == [DeskLook.shadowKey, DeskLook.glowKey, DeskLook.glowStrengthKey])
+        #expect(DeskDesignApply.changedKeys(before, over: before).isEmpty)
+        DeskDesignApply.recordBefore(after, over: before, name: "Neon", now: Self.now, in: d)
+        DeskDesignApply.write(after, over: before, to: d)
+        #expect(d.object(forKey: "inkGlow") as? Bool == true)
+        #expect(d.object(forKey: "inkGlowStrength") as? Double == 0.8)
+        #expect(DeskDesignLook.read(d).glow == true)
+        #expect(DeskDesignLook.read(d).glowStrength == 0.8)
+        #expect(DeskLook.keys.contains("inkGlow") && DeskLook.keys.contains("inkGlowStrength"))
+        let undo = DeskDesignApply.Undo.read(d)
+        #expect(undo != nil)
+        undo?.putBack(in: d)
+        #expect(d.object(forKey: "inkGlow") == nil)
+        #expect(d.object(forKey: "inkGlowStrength") == nil)
+        #expect(DeskDesignLook.read(d).glow == false)
+    }
+
+    @Test func theGlowRoundTripsThroughItsOwnJson() throws {
+        for json in [#"{"glow":false}"#, #"{"glow":true}"#, #"{"glow":0.8}"#] {
+            let first = try #require(DeskDesign.validate(TJ.parse(json)).design)
+            let again = try #require(DeskDesign.validate(.object(first.toJson())).design)
+            #expect(again == first)
+        }
+        let text = WidgetJson.compact(.object(try #require(glowDesign(#"{"shadow":false,"glow":true,"plate":true}"#).design).toJson()))
+        #expect(text.range(of: "\"shadow\"")!.lowerBound < text.range(of: "\"glow\"")!.lowerBound)
+    }
+
     @Test(arguments: ["https://example.com", "https://example.com:8443/a?b#c", "HTTPS://Example.com/x"])
     func goodLinksPass(link: String) {
         #expect(DeskDesign.linkProblem(link) == nil)
@@ -203,6 +330,8 @@ struct DeskStateExportTests {
         #expect(design["ink"] as? String == "#ffffff")
         #expect(design["plate"] as? Bool == false)
         #expect(design["shadow"] as? Bool == true)
+        #expect(design["glow"] as? Bool == false)
+        #expect(design["glow_strength"] as? Double == 0.6)
         let layout = try #require(design["layout"] as? [String: [String: Any]])
         #expect(layout["clock"]?["anchor"] as? String == "bl")
         #expect(layout["claude"]?["style"] as? String == "bar")
@@ -218,6 +347,8 @@ struct DeskStateExportTests {
         d.set("8f5bd6,3a63e0,33FDFF", forKey: "inkColor")
         d.set(true, forKey: "plate")
         d.set(false, forKey: "inkShadow")
+        d.set(true, forKey: "inkGlow")
+        d.set(0.8, forKey: "inkGlowStrength")
         d.set("Caveat", forKey: "font")
         d.set("Marker Felt", forKey: "messageFont")
         d.set("ffd08a", forKey: "messageColor")
@@ -232,6 +363,8 @@ struct DeskStateExportTests {
         #expect(design["ink"] as? [String] == ["#8f5bd6", "#3a63e0", "#33fdff"])
         #expect(design["plate"] as? Bool == true)
         #expect(design["shadow"] as? Bool == false)
+        #expect(design["glow"] as? Bool == true)
+        #expect(design["glow_strength"] as? Double == 0.8)
         #expect(design["font"] as? String == "Caveat")
         let fonts = try #require(s["fonts"] as? [String: Any])
         #expect(fonts["message"] as? String == "Marker Felt")

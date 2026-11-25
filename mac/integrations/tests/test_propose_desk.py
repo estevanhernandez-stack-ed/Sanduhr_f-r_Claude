@@ -345,6 +345,56 @@ class ProposeSource(Base):
         self.assertIn("source", next(t for t in mcp.TOOLS if t["name"] == "get_desk")["description"])
 
 
+class ProposeGlow(Base):
+    """The neon glow (2.49): a top-level design field, false, true or 0.2 to 1.0, never with shadow: true."""
+
+    def test_each_form_is_accepted_and_queued_as_sent(self):
+        for glow in (False, True, 0.2, 0.8, 1.0):
+            with self.subTest(glow=glow):
+                self.assertEqual(self.propose({"glow": glow})["status"], "queued")
+                self.assertEqual(self.request()["design"], {"glow": mcp.design_out(glow)})
+
+    def test_out_of_range_and_wrong_types_are_refused_on_the_glow_field(self):
+        for glow in (0.1, 1.2, 0, -1, "on", [], {"a": 1}):
+            with self.subTest(glow=glow):
+                r = self.propose({"glow": glow})
+                self.assertEqual(r["status"], "rejected")
+                self.assertEqual([x["field"] for x in r["reasons"]], ["glow"])
+                self.assertEqual(r["reasons"][0]["message"], "must be true, false, or a number from 0.2 to 1.0")
+                self.assert_no_request()
+
+    def test_glow_with_a_shadow_is_refused_naming_both_fields(self):
+        for glow in (True, 0.5):
+            with self.subTest(glow=glow):
+                r = self.propose({"glow": glow, "shadow": True})
+                self.assertEqual(r["status"], "rejected")
+                self.assertEqual(len(r["reasons"]), 1)
+                self.assertEqual(r["reasons"][0]["field"], "glow")
+                self.assertIn("shadow", r["reasons"][0]["message"])
+                self.assert_no_request()
+        self.assertEqual(self.propose({"glow": False, "shadow": True})["status"], "queued")
+        self.assertEqual(self.propose({"glow": True, "shadow": False})["status"], "queued")
+
+    def test_the_fields_the_schema_and_the_windows_piece_refusal(self):
+        self.assertEqual(mcp.DESIGN_FIELDS[-1], "glow")
+        tool = next(t for t in mcp.TOOLS if t["name"] == "propose_desk")
+        glow = tool["inputSchema"]["properties"]["design"]["properties"]["glow"]
+        self.assertEqual(glow["type"], ["boolean", "number"])
+        self.assertEqual((glow["minimum"], glow["maximum"]), (0.2, 1.0))
+        r = self.propose({"layout": {"glow": {}}})
+        self.assertIn("no glow piece", [x for x in r["reasons"] if x["field"] == "layout.glow"][0]["message"])
+
+    def test_get_desk_passes_the_glow_through(self):
+        def edit(doc):
+            doc["design"]["glow"] = True
+            doc["design"]["glow_strength"] = 0.8
+        self.write_state(edit)
+        r = mcp.build_get_desk(now=NOW, paths=self.paths)
+        self.assertEqual(r["design"]["glow"], True)
+        self.assertEqual(r["design"]["glow_strength"], 0.8)
+        self.assertIn("glow", next(t for t in mcp.TOOLS if t["name"] == "get_desk")["description"])
+
+
 class ProposeWeather(Base):
     def test_telemetry_and_weather_pieces_are_accepted(self):
         r = self.propose({"layout": {"telemetry": {"anchor": "tr", "style": "ring"}, "weather": {"anchor": "mr"}}})

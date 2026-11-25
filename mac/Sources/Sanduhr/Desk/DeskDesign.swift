@@ -7,6 +7,16 @@ struct DeskFontChoice: Equatable {
     var link: String?
 }
 
+/// The neon glow a design asks for (2.49): `false` is off, `true` is on at the strength already set, a number from 0.2
+/// to 1.0 is on at that strength.
+enum DeskGlow: Equatable {
+    case off, on
+    case strength(Double)
+
+    static let range = 0.2...1.0
+    static let defaultStrength = 0.6
+}
+
 /// One piece's part of a design's layout. Every member but `piece` is optional: absent leaves the current
 /// value alone. A hidden piece has no anchor, size, tilt, style, source or monitor. `tilt` is the fold (whole degrees, -20 to
 /// 20) and belongs to the piece's stack; `style` is the meter style, only on `DeskMeterStyles.pieces`; `monitor` is
@@ -74,7 +84,7 @@ struct DeskValidation {
 /// A Desk design (spec 8): a PARTIAL set of changes to the Desk; a nil field leaves the current value alone.
 /// The Mac subset of Windows' `DeskDesign`: `name`, `note`, `layout` ({piece: {anchor, size, hidden, monitor,
 /// tilt, style}}), `font` (a family, or {family, link}), `ink` (one `#rrggbb`, or two to four for a gradient),
-/// `plate`, `shadow` and `weather` ({nickname}); a layout piece's `monitor` is "main", "all" or a display id.
+/// `plate`, `shadow`, `glow` (false, true or 0.2 to 1.0) and `weather` ({nickname}); a layout piece's `monitor` is "main", "all" or a display id.
 /// What only Windows has is refused with a reason, never dropped: the launcher and glow pieces, the launcher,
 /// messages, looks and theme fields, and the auto, light, dark and theme ink words.
 ///
@@ -89,6 +99,8 @@ struct DeskDesign: Equatable {
     var ink: [String]?
     var plate: Bool?
     var shadow: Bool?
+    /// The neon glow (2.49): nil leaves it alone. Never on in a design that also sets `shadow: true`.
+    var glow: DeskGlow?
     /// The weather piece's nickname (Windows' `weather.nickname`): nil leaves it alone, "" goes back to the
     /// place's own name.
     var weatherNickname: String?
@@ -103,7 +115,7 @@ struct DeskDesign: Equatable {
     /// The whole design is far below this by construction; the cap is a belt against a runaway request.
     static let maxJsonBytes = 128 * 1024
 
-    static let fields = ["name", "note", "layout", "weather", "font", "ink", "plate", "shadow"]
+    static let fields = ["name", "note", "layout", "weather", "font", "ink", "plate", "shadow", "glow"]
     static let layoutMembers = ["anchor", "size", "hidden", "monitor", "tilt", "style", "source"]
     static let inkWords = ["auto", "light", "dark", "theme"]
 
@@ -142,12 +154,13 @@ struct DeskDesign: Equatable {
         let ink = parseInk(present(o["ink"]), &r)
         let plate = bool(o, "plate", &r)
         let shadow = bool(o, "shadow", &r)
+        let glow = parseGlow(present(o["glow"]), shadow: shadow, &r)
         for (field, reason) in windowsOnlyFields where present(o[field]) != nil {
             r.append(DeskReason(field, reason))
         }
         if !r.isEmpty { return (nil, Array(r.prefix(40))) }
         return (DeskDesign(name: name, note: note, layout: layout, font: font, ink: ink, plate: plate, shadow: shadow,
-                           weatherNickname: weatherNickname), [])
+                           glow: glow, weatherNickname: weatherNickname), [])
     }
 
     /// A key's value, nil when it is absent or a JSON null (System.Text.Json reads a null as no node).
@@ -185,6 +198,26 @@ struct DeskDesign: Equatable {
         if let b = n.bool { return b }
         r.append(DeskReason(key, "must be true or false"))
         return nil
+    }
+
+    /// `glow`: false, true, or a number from 0.2 to 1.0. On (true or a number) with `shadow: true` in the same design
+    /// is refused, naming both fields.
+    private static func parseGlow(_ node: PackValue?, shadow: Bool?, _ r: inout [DeskReason]) -> DeskGlow? {
+        guard let node else { return nil }
+        let glow: DeskGlow
+        if let b = node.bool {
+            glow = b ? .on : .off
+        } else if let n = number(node), n >= DeskGlow.range.lowerBound - 1e-9, n <= DeskGlow.range.upperBound + 1e-9 {
+            glow = .strength(min(max(n, DeskGlow.range.lowerBound), DeskGlow.range.upperBound))
+        } else {
+            r.append(DeskReason("glow", "must be true, false, or a number from 0.2 to 1.0"))
+            return nil
+        }
+        if glow != .off, shadow == true {
+            r.append(DeskReason("glow", "is on while shadow is true; the neon glow and the drop shadow are never on together, so send one of them"))
+            return nil
+        }
+        return glow
     }
 
     /// Windows' `ParseWeather`: an object with one member, `nickname`, a one-line string of at most 24 characters;
@@ -523,6 +556,13 @@ struct DeskDesign: Equatable {
         }
         if let plate { f.append(("plate", .bool(plate))) }
         if let shadow { f.append(("shadow", .bool(shadow))) }
+        if let glow {
+            switch glow {
+            case .off: f.append(("glow", .bool(false)))
+            case .on: f.append(("glow", .bool(true)))
+            case .strength(let s): f.append(("glow", Self.num(s)))
+            }
+        }
         return WidgetJson.object(f)
     }
 
