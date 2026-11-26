@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sanduhr.App.Services;
+using Sanduhr.App.Views;
 using Sanduhr.Core;
 
 namespace Sanduhr.App.ViewModels;
@@ -30,6 +31,14 @@ public sealed partial class ThemeMatchViewModel : ObservableObject
     public ThemeDeskEditorViewModel Editor { get; }
 
     private void OnEdited(ThemeDesk next)
+    {
+        if (!_service.Following) { ApplyEdit(next); return; }
+        // The edited control is still mid-update, and Edit asks where the change goes: the question waits until the change has
+        // returned, or a UI Automation client would be held in its call (5.0 spec 6; Drawers' switch does the same).
+        Modal.AfterChange(() => ApplyEdit(next));
+    }
+
+    private void ApplyEdit(ThemeDesk next)
     {
         var result = _service.Edit(next);
         Reload();   // Update or a new theme: the theme now; Cancel: the theme as it was
@@ -82,6 +91,17 @@ public sealed partial class ThemeMatchViewModel : ObservableObject
     partial void OnFollowChanged(bool value)
     {
         if (_loading) return;
+        if (value && _service.FollowOnAsks)
+        {
+            // Follow on asks where the look goes: after the switch's change has returned (5.0 spec 6).
+            Modal.AfterChange(() => { if (Follow && !_service.Following) ApplyFollow(true); });
+            return;
+        }
+        ApplyFollow(value);
+    }
+
+    private void ApplyFollow(bool value)
+    {
         var result = value ? _service.FollowOn() : _service.FollowOff();
         Reload();   // a Cancel, or a theme that could not be written, puts the switch back
         Status = result.Message;   // streamer: cant - the status names the theme the person typed or picked: the caption's "what you type yourself"

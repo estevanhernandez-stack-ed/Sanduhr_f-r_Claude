@@ -174,14 +174,10 @@ public sealed partial class LocalCcViewModel : ObservableObject
             else
             {
                 vault.SetRootConsent(root, false);
-                var res = ThemedDialog.Show(_owner, StopArchivingQuestion(root), StopArchivingDetail(root),
-                    MessageBoxButton.YesNo, ThemedDialogKind.Warning,
-                    primaryLabel: "Erase it", secondaryLabel: "Keep data");
-                if (res == MessageBoxResult.Yes)
-                {
-                    _ = PurgeRootAsync(vault, root);   // purge waits on the writer mutex â€” off the UI thread
-                    return;
-                }
+                // The check box is still mid-update: the question waits until its change has returned, or a UI Automation
+                // client would be held in its Toggle call and never reach the dialog's buttons (5.0 spec 6).
+                Modal.AfterChange(() => AskToErase(vault, root));
+                return;
             }
             _ = RefreshAsync();
         }
@@ -189,6 +185,29 @@ public sealed partial class LocalCcViewModel : ObservableObject
         {
             // The vault layer already logs faults â€” a UI-path exception here
             // must never take down the Settings window.
+        }
+    }
+
+    /// <summary>The stop-archiving question, asked after the check box settled. A root checked again in the meantime is archiving,
+    /// so there is nothing to ask.</summary>
+    private void AskToErase(VaultService vault, string root)
+    {
+        try
+        {
+            if (vault.IsConsented(root)) return;
+            var res = ThemedDialog.Show(_owner, StopArchivingQuestion(root), StopArchivingDetail(root),
+                MessageBoxButton.YesNo, ThemedDialogKind.Warning,
+                primaryLabel: "Erase it", secondaryLabel: "Keep data");
+            if (res == MessageBoxResult.Yes)
+            {
+                _ = PurgeRootAsync(vault, root);   // purge waits on the writer mutex — off the UI thread
+                return;
+            }
+            _ = RefreshAsync();
+        }
+        catch
+        {
+            // The vault layer already logs faults — a UI-path exception here must never take down the Settings window.
         }
     }
 

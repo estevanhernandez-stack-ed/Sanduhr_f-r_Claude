@@ -117,6 +117,111 @@ public sealed class ModalAutomationTests : AppWindowFixture
         }
         finally { Modal.Opener = null; }
     });
+
+    /// <summary>A checkbox in a window, bound two ways to <paramref name="path"/> on <paramref name="source"/>, and its Toggle.</summary>
+    private static (Window Host, CheckBox Box, IToggleProvider Toggle) BoundBox(object source, string path)
+    {
+        var box = new CheckBox();
+        box.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
+            new System.Windows.Data.Binding(path) { Source = source, Mode = System.Windows.Data.BindingMode.TwoWay });
+        var host = new Window { Content = box };
+        OffScreen(host);
+        host.Show();
+        host.UpdateLayout();
+        var toggle = (IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(box).GetPattern(PatternInterface.Toggle);
+        return (host, box, toggle);
+    }
+
+    [Fact]
+    public void Unchecking_an_archive_folder_asks_after_the_toggle_has_returned() => AppHost.Run(() =>
+    {
+        var (widget, vault, _) = WidgetWithVault();
+        var overview = new LocalCcViewModel(widget, true, _ => { });
+        var row = new VaultRootToggleViewModel(overview, ".claude-qxwork", true);
+        overview.Roots.Add(row);
+        var seen = Recorded(answer: false);
+        var (host, _, toggle) = BoundBox(row, nameof(VaultRootToggleViewModel.IsEnabled));
+        try
+        {
+            toggle.Toggle();
+            Assert.False(row.IsEnabled);
+            Assert.False(vault.IsConsented(".claude-qxwork"));   // the archive stopped at once
+            Assert.Empty(seen);                                   // nothing was asked inside the client's call
+
+            Pump();
+            var dialog = Assert.Single(seen);
+            Assert.Equal(LocalCcViewModel.StopArchivingQuestion(".claude-qxwork"), dialog.Title);
+            Assert.False(row.IsEnabled);                          // "Keep data" leaves the box unchecked
+        }
+        finally { host.Close(); Modal.Opener = null; }
+    });
+
+    [Fact]
+    public void A_folder_checked_again_before_the_question_runs_is_not_asked_about() => AppHost.Run(() =>
+    {
+        var (widget, vault, _) = WidgetWithVault();
+        var overview = new LocalCcViewModel(widget, true, _ => { });
+        var row = new VaultRootToggleViewModel(overview, ".claude-qxwork", true);
+        overview.Roots.Add(row);
+        var seen = Recorded();
+        try
+        {
+            row.IsEnabled = false;
+            row.IsEnabled = true;
+            Pump();
+            Assert.Empty(seen);
+            Assert.True(vault.IsConsented(".claude-qxwork"));
+        }
+        finally { Modal.Opener = null; }
+    });
+
+    [Fact]
+    public void Follow_asks_where_the_look_goes_after_the_toggle_has_returned() => AppHost.Run(() =>
+    {
+        var (widget, _) = ScratchWidget("Personal");
+        var svm = new SettingsViewModel(widget, () => Task.CompletedTask, _ => Task.CompletedTask);
+        var match = svm.ThemeMatch;
+        match.Follow = true;    // a built-in theme: a new theme of the person's own is made and followed, nothing asked
+        match.Follow = false;   // the look stays; the widget's theme is still the person's own
+        Assert.True(match.Service.FollowOnAsks);
+        int asked = 0;
+        match.Service.AskAddOrNew = _ => { asked++; return ThemeAddChoice.Cancel; };
+        var (host, _, toggle) = BoundBox(match, nameof(ThemeMatchViewModel.Follow));
+        try
+        {
+            toggle.Toggle();
+            Assert.Equal(0, asked);
+
+            Pump();
+            Assert.Equal(1, asked);
+            Assert.False(match.Follow);   // Cancel puts the switch back
+        }
+        finally { host.Close(); }
+    });
+
+    [Fact]
+    public void An_edit_to_the_followed_look_asks_after_the_change_has_returned() => AppHost.Run(() =>
+    {
+        var (widget, _) = ScratchWidget("Personal");
+        var svm = new SettingsViewModel(widget, () => Task.CompletedTask, _ => Task.CompletedTask);
+        var match = svm.ThemeMatch;
+        match.Follow = true;
+        Assert.True(match.Follow);
+        bool plate = match.Editor.Plate;
+        int asked = 0;
+        match.Service.AskWhere = (_, _) => { asked++; return ThemeEditChoice.Cancel; };
+        var (host, _, toggle) = BoundBox(match.Editor, nameof(ThemeDeskEditorViewModel.Plate));
+        try
+        {
+            toggle.Toggle();
+            Assert.Equal(0, asked);
+
+            Pump();
+            Assert.Equal(1, asked);
+            Assert.Equal(plate, match.Editor.Plate);   // Cancel puts the edited value back
+        }
+        finally { host.Close(); }
+    });
 }
 
 /// <summary>An agent source that is named and reads nothing.</summary>
