@@ -21,6 +21,24 @@ public sealed class SettingsAgentsLayoutTests
     }
 
     [Fact]
+    public void Claude_Usage_is_titled_Usage_and_keeps_its_id()
+    {
+        Assert.Equal("Usage", SettingsNames.PageTitle(SettingsPage.ClaudeUsage));
+        Assert.Equal("Usage settings…", SettingsNames.LinkTitle(SettingsPage.ClaudeUsage));
+        Assert.Equal("claudeusage", SettingsIndex.PageId(SettingsPage.ClaudeUsage));
+        Assert.Equal(new SettingsLink(SettingsPage.ClaudeUsage, SettingsIndex.MeterHistory), SettingsIndex.ParseLink("ClaudeUsage#meters"));
+        Assert.Equal(["Claude Usage"], SettingsNames.RetiredNames("Open Settings, Claude Usage"));
+    }
+
+    [Theory]
+    [InlineData("usage")]
+    [InlineData("claude usage")]
+    public void The_old_and_new_title_find_the_Usage_page(string query)
+    {
+        Assert.Equal(SettingsPage.ClaudeUsage, SettingsIndex.Search(query)[0].Entry.Page);
+    }
+
+    [Fact]
     public void No_group_heading_is_the_title_of_a_page_in_it()
     {
         // "Widget" is the one deliberate repeat: its first page is the widget itself (SettingsIndex.ShowsTheWidget), and it predates this spec.

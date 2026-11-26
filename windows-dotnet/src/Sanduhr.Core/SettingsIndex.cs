@@ -499,7 +499,7 @@ public static class SettingsIndex
         [SettingsPage.Privacy] = ["privacy", "what leaves this PC", "what Claude can change", "agents", "network"],
         // "vault" lives on the archive section only: as a page synonym it ties the section at rank 1 and the page row wins.
         [SettingsPage.UsageSources] = ["sources", "codex", "primary", "colors"],
-        [SettingsPage.ClaudeUsage] = ["Claude Code", "tokens", "usage"],
+        [SettingsPage.ClaudeUsage] = ["Claude Code", "tokens", "usage", "claude usage"],
         [SettingsPage.ClaudeCode] = ["Claude Code folders", "folder", "seat", "pieces"],
         [SettingsPage.Mods] = ["mod", "plugin", "widget packs", "extensions", "add-ons"],
         [SettingsPage.Publish] = ["publish", "upload", "endpoint", "share"],

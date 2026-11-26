@@ -12,8 +12,8 @@ public sealed record SettingsGroup(string? Title, IReadOnlyList<SettingsPage> Pa
 /// Casing: the words follow the Mac, the casing follows Windows. Commands and control labels are
 /// sentence case ("Take the tour…", "Sign in"), as Windows writes its own. Proper names keep their
 /// capitals: Claude, Claude Code, Sanduhr, What's New (the window's name), Deep Work. The cooldown snake is a game, not a name.
-/// Page titles stay as they shipped ("Claude Usage", "Publish usage"): PRIVACY.md and the Store copy
-/// quote them.
+/// A page title may change when PRIVACY.md, the Store copy and <see cref="Retired"/> change with it: "Claude Usage" became "Usage" in
+/// 5.0 (spec 6), the Mac's word.
 /// </summary>
 public static class SettingsNames
 {
@@ -74,7 +74,7 @@ public static class SettingsNames
         SettingsPage.Notifications => NotificationsTitle,
         SettingsPage.History => "History",   // retired in slice 5: keeps its old title for aliases and logs
         SettingsPage.UsageSources => SourcesTitle,
-        SettingsPage.ClaudeUsage => "Claude Usage",
+        SettingsPage.ClaudeUsage => "Usage",
         SettingsPage.Publish => "Publish usage",
         SettingsPage.ClaudeCode => "Claude Code",
         SettingsPage.Mods => ModsAndWidgetsTitle,
@@ -141,13 +141,13 @@ public static class SettingsNames
     public const string SendTestAlert = "Send test alert";
     /// <summary>History: the 30-day meter chart as a CSV file ("meter history", WF14).</summary>
     public const string ExportMeterHistory = "Export meter history…";
-    /// <summary>Claude Usage, Sessions: the session table as a CSV file.</summary>
+    /// <summary>Usage, Sessions: the session table as a CSV file.</summary>
     public const string ExportSessions = "Export sessions…";
-    /// <summary>Claude Usage, Overview, and About: the vault of Claude Code session totals ("session archive", WF14).</summary>
+    /// <summary>Usage, Overview, and About: the vault of Claude Code session totals ("session archive", WF14).</summary>
     public const string SessionArchive = "Session archive";
     public const string EraseSessionArchive = "Erase session archive…";
     public const string OpenArchiveFolder = "Open archive folder";
-    /// <summary>The empty state of the archive: About, Where settings live (beside the dim Show in Explorer) and the Claude Usage trends chart.</summary>
+    /// <summary>The empty state of the archive: About, Where settings live (beside the dim Show in Explorer) and the Usage trends chart.</summary>
     public const string NothingArchivedYet = "Nothing archived yet.";
     /// <summary>Publish usage: the folders whose totals may leave ("Folder" is the one word, WF21).</summary>
     public const string FoldersToShare = "Folders to share (off until you tick them)";
@@ -693,7 +693,7 @@ public static class SettingsNames
     public const string RemoveAccountConfirm = "Remove";
     public const string RemoveAccountCancel = "Cancel";
     /// <summary>Accounts while signed out (Principle 6).</summary>
-    public const string SignedOutAccountsLine = "Claude Usage, Alerts and the meters fill in after you sign in.";
+    public const string SignedOutAccountsLine = "Usage, Alerts and the meters fill in after you sign in.";
 
     // ---- Settings v2, slice 5: Alerts, Each limit (WF13) ----
 
@@ -709,9 +709,9 @@ public static class SettingsNames
     public const string EachLimitSignedOut = "Your limits show here after you sign in.";
     public const string EachLimitNotYet = "Your limits show here after Sanduhr checks your usage.";
 
-    // ---- Settings v2, slice 5: Claude Usage, Meters (WF14, WF32) ----
+    // ---- Settings v2, slice 5: Usage, Meters (WF14, WF32) ----
 
-    /// <summary>The Meters pill in Claude Usage (P10); SettingsIndex's subsection string must be this.</summary>
+    /// <summary>The Meters pill in Usage (P10); SettingsIndex's subsection string must be this.</summary>
     public const string MetersView = "Meters";
     /// <summary>The Meters view's chart section ("meter history", WF14); was "History chart".</summary>
     public const string MeterHistorySection = "Meter history";
@@ -1514,10 +1514,12 @@ public static class SettingsNames
         ("Account name", AccountLabelField, true),
         // Slice 5: History's Clear became Accounts' per-account erase (WF1).
         ("Clear history", ClearAccountHistory, true),
-        // Slice 5: the History page is Claude Usage's Meters view (WF14). Whole only: "meter history" and the Meters view's names are live.
+        // Slice 5: the History page is Usage's Meters view (WF14). Whole only: "meter history" and the Meters view's names are live.
         ("History", PageTitle(SettingsPage.ClaudeUsage), true),
         ("History chart", MeterHistorySection, true),
         ("History settings…", LinkTitle(SettingsPage.ClaudeUsage), true),
+        // 5.0 (spec 6): the page is "Usage", the Mac's word. Its id in links stays "claudeusage".
+        ("Claude Usage", PageTitle(SettingsPage.ClaudeUsage), false),
     ];
 
     /// <summary>The retired names <paramref name="text"/> still uses, empty when it uses none.</summary>
@@ -1533,7 +1535,7 @@ public static class SettingsNames
     /// <summary>
     /// Every "<c>Page</c> settings…" in <paramref name="text"/> whose page has no sidebar title, empty
     /// when each names a real page. The page is the run of words right before " settings…" that
-    /// starts with a capital ("Claude Usage settings…", "Publish usage settings…"); a lone
+    /// starts with a capital ("Usage settings…", "Publish usage settings…"); a lone
     /// "Settings…" and Windows' own "Windows Startup settings…" pass.
     /// </summary>
     public static IReadOnlyList<string> UnknownLinks(string text)

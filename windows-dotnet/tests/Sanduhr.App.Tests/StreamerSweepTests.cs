@@ -281,8 +281,8 @@ public sealed class StreamerSweepTests : AppWindowFixture
             AssertSeen(seen, mask.Name(CodenameCategory.City, WeatherPlace.Create("Qxtown", null, "Germany", 50.1, 8.7).Label), "Weather (places found)");
             AssertSeen(seen, mask.Name(CodenameCategory.Host, "qxhost.example"), "Publish usage");
             foreach (var project in new[] { "qxproject", SpaceProject, ApostropheProject })
-                AssertSeen(seen, mask.Name(CodenameCategory.Project, project), "Claude Usage");
-            AssertSeen(seen, mask.Name(CodenameCategory.Skill, "qxskill"), "Claude Usage");
+                AssertSeen(seen, mask.Name(CodenameCategory.Project, project), "Usage");
+            AssertSeen(seen, mask.Name(CodenameCategory.Skill, "qxskill"), "Usage");
             AssertSeen(seen, "Rejected (400)", "Publish usage (the error with an email in it)");
             AssertSeen(seen, Shown, "Accounts");
             AssertSeen(seen, mask.AddOn("qxplugin@qxmarket").Split('@')[0], "Mods & Widgets");

@@ -1256,7 +1256,7 @@
                      DataContext must live ON the TabItem: the CcSection* visibility triggers resolve
                      DataContext.Section through AncestorType=TabItem (a child-level DataContext never
                      reaches them). -->
-                <TabItem Header="Claude Usage" Tag="ClaudeUsage" AutomationProperties.Name="Claude Usage" DataContext="{Binding ClaudeCode}">
+                <TabItem Header="Usage" Tag="ClaudeUsage" AutomationProperties.Name="Usage" DataContext="{Binding ClaudeCode}">
                     <Border Background="{DynamicResource Sanduhr.Brush.Glass}" CornerRadius="8" Padding="16">
                         <Grid>
                             <Grid.RowDefinitions>

@@ -25,7 +25,7 @@ public class ToolLogicUsageTests
         Assert.Contains("Sanduhr widget", (string?)r["remedy"]);
         // The integration toggles live on the Claude Code page, not on Claude Usage.
         Assert.Contains("(Settings, Claude Code)", (string?)r["remedy"]);
-        Assert.DoesNotContain("Claude Usage", (string?)r["remedy"]);
+        Assert.DoesNotContain("Settings, Usage", (string?)r["remedy"]);
     }
 
     [Fact]

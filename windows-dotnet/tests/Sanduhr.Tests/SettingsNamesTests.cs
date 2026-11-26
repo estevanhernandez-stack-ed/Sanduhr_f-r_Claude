@@ -43,7 +43,7 @@ public class SettingsNamesTests
     [InlineData(SettingsPage.Alerts, "Alerts")]
     [InlineData(SettingsPage.Privacy, "Privacy")]
     [InlineData(SettingsPage.History, "History")]
-    [InlineData(SettingsPage.ClaudeUsage, "Claude Usage")]
+    [InlineData(SettingsPage.ClaudeUsage, "Usage")]
     [InlineData(SettingsPage.Publish, "Publish usage")]
     [InlineData(SettingsPage.Themes, "Themes")]
     [InlineData(SettingsPage.Desk, "Desk")]
@@ -104,7 +104,7 @@ public class SettingsNamesTests
 
     [Theory]
     [InlineData("Alerts settings\u2026")]
-    [InlineData("Claude Usage settings\u2026")]
+    [InlineData("Usage settings\u2026")]
     [InlineData("Publish usage settings\u2026")]
     [InlineData("Open Windows Startup settings\u2026")]
     [InlineData("Settings\u2026")]
@@ -200,7 +200,7 @@ public class SettingsNamesTests
     [InlineData("Sign in any time from Settings, Accounts.")]
     [InlineData("(Settings, Now playing, Looks)")]
     [InlineData("in the Sanduhr widget (Settings, Publish usage, Destination).")]
-    [InlineData("Settings, Claude Usage, Overview")]
+    [InlineData("Settings, Usage, Overview")]
     [InlineData("Settings, Privacy, What leaves this PC")]
     [InlineData("You can take the tour again from Settings, About, or the tray menu.")]
     [InlineData("Show in Explorer, settings, history and themes")]
@@ -584,7 +584,7 @@ public class SettingsNamesTests
     [Fact]
     public void Slice_5_copy_is_the_specs()
     {
-        Assert.Equal("Claude Usage, Alerts and the meters fill in after you sign in.", SettingsNames.SignedOutAccountsLine);
+        Assert.Equal("Usage, Alerts and the meters fill in after you sign in.", SettingsNames.SignedOutAccountsLine);
         Assert.Equal("Sign in to start recording your meters. Sanduhr keeps 30 days on this PC.", SettingsNames.MeterHistorySignedOut);
         Assert.Equal(("Usage is off", "The widget shows your usage. Turn it on in Set up Sanduhr."),
             (SettingsNames.UsageOffTitle, SettingsNames.UsageOffWidgetLine));
