@@ -137,14 +137,17 @@ public sealed partial class LocalCcViewModel : ObservableObject
         _showBreakdowns = showBreakdowns;
         _persistShowBreakdowns = persistShowBreakdowns;
         _widget.ThemeChanged += OnThemeChanged;
-        RebuildRoots();
+        ReloadRoots();
     }
 
     partial void OnShowBreakdownsChanged(bool value) => _persistShowBreakdowns(value);
 
     public void AttachOwner(Window owner) => _owner = owner;
 
-    private void RebuildRoots()
+    /// <summary>Reads the archive's roots again: the Claude Code folders on this PC and each agent whose source is on. Settings calls
+    /// it when a switch on the Sources page was saved, so the list follows without reopening Settings (5.0 spec 6). It reads consent
+    /// and never writes it: a row is built with its saved value, which raises no question.</summary>
+    public void ReloadRoots()
     {
         Roots.Clear();
         if (_widget.Vault is not { } vault)
@@ -225,7 +228,7 @@ public sealed partial class LocalCcViewModel : ObservableObject
             // Erase waits on the writer mutex (up to 10s) — off the UI thread;
             // the awaits resume on the UI context for the rebuild + refresh.
             await Task.Run(() => vault.EraseArchive());
-            RebuildRoots();
+            ReloadRoots();
             await RefreshAsync();
         }
         catch

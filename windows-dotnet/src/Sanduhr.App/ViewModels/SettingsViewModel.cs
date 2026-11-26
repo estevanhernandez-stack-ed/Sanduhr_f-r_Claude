@@ -251,6 +251,8 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),   // streamer: notname - only whether a Codex home exists, never drawn
             () => System.IO.Directory.Exists(AntigravityBurnSource.DefaultCliHome(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))),   // streamer: notname - only whether the folder exists, never drawn
             agent => { widget.Vault?.SetAgentVaultOn(agent); ActivitySourceChanged?.Invoke(); });
+        // The session archive lists each agent whose source is on: a switch here is read there at once (5.0 spec 6).
+        Sources.SourceSwitched = () => ClaudeCode.Overview.ReloadRoots();
         // Each row's state is read on each visit: Sources switches Codex and Antigravity, and Claude Code's hook is read from the
         // folders' own files (not the Claude Code page's cards), so it is right before that page is ever shown.
         Notifications = new NotificationsViewModel(new SettingsStore(new Paths()), agent => agent switch

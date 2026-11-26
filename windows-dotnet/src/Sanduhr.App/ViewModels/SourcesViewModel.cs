@@ -57,7 +57,11 @@ public sealed partial class SourcesViewModel : ObservableObject
             System.Diagnostics.Debug.WriteLine($"[Sanduhr.Sources] not saved: {ex.Message}");   // streamer: notname - written to the log file, never drawn
             Reload();   // the switch snaps back to what is saved
         }
+        SourceSwitched?.Invoke();
     }
+
+    /// <summary>A source's switch was saved, on or off: Settings reads the session archive's list again (5.0 spec 6).</summary>
+    public Action? SourceSwitched { get; set; }
 
     /// <summary>A source was switched on or off and saved: App starts or stops the Codex service and redraws the widget.</summary>
     public Action<bool, bool>? OnOffChanged { get; set; }
@@ -159,6 +163,7 @@ public sealed partial class SourcesViewModel : ObservableObject
         Reload();
         var after = Ticked(_store.LoadSetup());
         OnOffChanged?.Invoke(wasAny, after.ClaudeUsage || after.CodexUsage);
+        SourceSwitched?.Invoke();
     }
 
     internal void SetPrimary(string source)
