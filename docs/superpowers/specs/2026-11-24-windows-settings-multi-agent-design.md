@@ -174,6 +174,15 @@ reported as not exposed to UI Automation.
   change, so the client's Toggle does not return while the question is up, and a client that works one call
   at a time, which an agent is, never gets to the buttons. Measured: a checkbox's handler had run when
   Toggle returned; a button's had not when Invoke returned.
+- **A checkbox that acts through a command does nothing for a client.** Five controls keep their action on
+  a `Command` and show their value one way: the meters switch and the two pack switches on Mods & Widgets,
+  the compact switch on Widget, and the look cards in Set up Sanduhr. A checkbox offers UI Automation only
+  Toggle, and Toggle flips the box without running the command. Measured: after Toggle the box read checked
+  and the command had run 0 times, for a checkbox and for a toggle button.
+- **The inventory found two more questions asked inside a change.** Desk Look's "Follow the widget theme"
+  switch asks where the look goes, and each edit in the look editor under it (a font, six colors, the plate
+  box) asks again, with a second question for a new theme's name. Drawers' own switch already waits until
+  its change has settled, and is the model.
 - **Not yet shown from outside the app.** Nothing built here is launched on this PC, so a real client
   against a real window waits for an installed test build (section 12).
 
@@ -195,13 +204,20 @@ screen reader or by an agent driving the app, and no step leaves the client wait
    source and refuses a `ShowDialog()` or a `MessageBox.Show` anywhere else, and tests replace the helper
    with a recorder, so a test can press a control and see what would have been asked without a window
    blocking it.
-6. **Every modal call is inventoried.** There are 48 today across 23 files. The plan lists each with what
-   triggers it (a button, a menu command, a value change, startup). Each one triggered by a value change is
-   moved behind rule 4 and gets a test that makes the change through the control's UI Automation pattern and
-   checks that nothing was asked before the call returned and that the question was asked after.
+6. **Every modal call is inventoried.** There are 48 today across 23 files, plus seven file and folder
+   pickers. The plan lists each with what triggers it (a button, a menu command, a value change, startup).
+   Each one triggered by a value change is moved behind rule 4 and gets a test that makes the change through
+   the control's UI Automation pattern and checks that nothing was asked before the call returned and that
+   the question was asked after. The inventory (2026-11-25) found three: the archive checkbox, the Follow
+   switch and the look editor's edits. Everything else starts from a button, a menu or startup.
+7. **A checkbox or toggle acts when a client toggles it.** The five controls whose action is a command run
+   that command when UI Automation toggles them, exactly as a click does, and the run is posted like a
+   button's so a question it asks does not hold the call. A test reads the App's XAML and refuses a plain
+   checkbox, radio button or toggle button that carries a `Command`.
 
-The archive checkbox is the known case of rule 4. Its behavior is otherwise unchanged: unchecking stops the
-archive at once, the question offers to erase what was kept, and "Keep data" leaves the box unchecked.
+The archive checkbox is the first case of rule 4. Its behavior is otherwise unchanged: unchecking stops the
+archive at once, the question offers to erase what was kept, and "Keep data" leaves the box unchecked. The
+Follow switch and the look editor keep theirs too: Cancel puts the switch or the edited value back.
 
 Out of this section: a blanket test that flips every control in Settings. Some switches write outside the
 scratch profile (Windows startup), so the inventory and its per-site tests carry the guarantee.
@@ -306,9 +322,10 @@ Nothing under `mac/` changes. For the Mac agent:
 - **App:** the Notifications page holds the moved controls, in the pinned Tab order, named for UI Automation;
   the Claude Code page holds the hook section and no glow placement; the Desk Pieces row's link; the archive
   list following a source switched on and off; `ThemedDialog`'s name, description, button names and button
-  ids in all three shapes; every other dialog's name; the archive checkbox, and each other value change the
-  inventory finds, changed through its UI Automation pattern with nothing asked before the call returns;
-  the source check for the one modal helper; streamer masking on the moved controls and on a dialog's name.
+  ids in all three shapes; every other dialog's name; the archive checkbox, the Follow switch and a look-editor edit, changed
+  through their UI Automation patterns with nothing asked before the call returns; the five command switches
+  toggled through UI Automation with their command run once; the source checks for the one modal helper and
+  for a command on a plain checkbox; streamer masking on the moved controls and on a dialog's name.
 - **MCP:** the two hint strings.
 - **By hand, on an installed test build:** the sidebar read top to bottom with Narrator; Search for each row
   of the table in section 7; `Sanduhr.exe --settings claudecode#glow-where` and `--settings claudeusage` from
