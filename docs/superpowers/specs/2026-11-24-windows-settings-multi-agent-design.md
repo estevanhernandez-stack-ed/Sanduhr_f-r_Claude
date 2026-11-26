@@ -1,13 +1,14 @@
 # Settings for a multi-agent app, and the three 4.9 smoke minors: design (5.0 spec 6)
 
-**Status:** design approved by Este, 2026-11-24. Three rulings made while writing are marked **Ruling** and
-wait for the spec review. Windows only.
+**Status:** approved by Este, 2026-11-25, with the group named "Pacing & usage" and section 6's dialog work
+widened after the cause was found. Rulings made while writing are marked **Ruling**. Windows only.
 **Umbrella:** `2026-11-17-windows-5-0-umbrella.md`. **Builds on:** `docs/settings-v2-windows/spec.md` (the
 sidebar, the index, the aliases and the one-name-per-control contract), `2026-11-17-agent-notifications-design.md`
 (the Notifications page, the glow for every agent) and `2026-11-20-desk-looks-design.md` (the neon glow).
 **Decisions:** dashboard `p0mAFAw5J6GUjF1jovZN` (regroup and rename, not words-only, not a page per agent),
 `f5cXIZtiA503goiDSeTS` (the sidebar, one rename), `FafmMZwAtiWTT71dmK8w` (the section moves and "Agent glow"),
-`gl9qDKlRqmWbq8IEjPCX` (the three rulings).
+`gl9qDKlRqmWbq8IEjPCX` (the rulings), `B8ubG68crqSmTQNW9Whn` ("Pacing & usage", the dialog's real cause and
+the wider dialog work).
 
 ## 1. Intent
 
@@ -46,17 +47,17 @@ reading a Claude-named page, and every link written before 5.0 still lands on th
 |---|---|
 | (none) | General, Privacy |
 | Agents | Sources, Accounts, Claude Code, Notifications |
-| Pacing | Usage, Alerts, Publish usage |
+| Pacing & usage | Usage, Alerts, Publish usage |
 | Widget | Widget, Themes, Mods & Widgets |
 | Desktop | Desk, Desk Look, Message, Now playing, Weather, Watchers, Launcher, Drawers (unchanged) |
 | Help | About |
 
 - The "Extend" group goes away: Claude Code joins Agents, and Mods & Widgets joins Widget.
 - Six groups, each page once, as today. Settings still opens on General.
-- **Ruling: the third group is headed "Pacing", not "Usage".** The approved sketch headed it "Usage". With
-  the page retitled, that heading would repeat its first page's title, which Settings v2 already ruled
-  against (the group became "Desktop" so it would not repeat "Desk"). "Pacing" is the product's own word,
-  and Alerts under Pacing still reads as limit warnings. The fallback is "Limits".
+- **The third group is headed "Pacing & usage"** (Este, 2026-11-25). The first sketch headed it "Usage".
+  With the page retitled, that heading would be the same words as its first page's title, which Settings v2
+  already ruled against (the group became "Desktop" so it would not repeat "Desk"). Alerts under
+  Pacing & usage still reads as limit warnings. Sentence case, as "Publish usage" under it.
 - Moving a page between groups changes no link, no anchor and no search result: all three use page ids.
 
 ## 4. Names that change
@@ -65,7 +66,7 @@ reading a Claude-named page, and every link written before 5.0 still lands on th
 |---|---|---|
 | Page title, `SettingsPage.ClaudeUsage` | Claude Usage | Usage |
 | Sidebar group | Extend | (gone) |
-| Sidebar group | Usage | Pacing |
+| Sidebar group | Usage | Pacing & usage |
 | Sidebar group | (new) | Agents |
 | Desk piece, `SettingsNames.DeskGlow` | Claude Code glow | Agent glow |
 | Claude Code page, the section under the folder cards | Claude Code glow | Claude Code hook |
@@ -156,18 +157,54 @@ Rules for the table:
   and answers "codex", "antigravity", "agy", "OpenAI", "Google" and "activity only" as well as today's words.
 - The page keeps a trademark notice for every name it shows (Store test 10.1.4.4).
 
-### The stop-archiving dialog's buttons reach UI Automation
+### An agent can answer the stop-archiving question, and every other one
 
-- **Seen:** in the 4.9 smoke, the "Stop archiving …?" question's two buttons ("Erase it", "Keep data") were
-  not exposed to UI Automation.
-- **The cause is not known.** The shared dialog's buttons are ordinary buttons in `ThemedDialog.xaml`.
-  Unverified suspects: the dialog opening with no owner, so it is a top-level window outside the Settings
-  window's tree; the flat button template.
-- **Wanted:** the first step is a test that fails for the reason the smoke saw. The fix goes where the cause
-  is, in the shared dialog when the dialog is at fault, so every question the app asks benefits.
-- After the fix, every button `ThemedDialog` shows, in its one-, two- and three-button shapes, has an
-  accessible name equal to its label and can be invoked through UI Automation, and the dialog is found from
-  the window that opened it.
+**Seen:** in the 4.9 smoke, the "Stop archiving …?" question's two buttons ("Erase it", "Keep data") were
+reported as not exposed to UI Automation.
+
+**Found (2026-11-25, a throwaway test over the real dialog, since deleted):**
+
+- **The buttons are exposed.** Both are named by their labels, both answer Invoke, and they carry the ids
+  `PrimaryButton` and `SecondaryButton`.
+- **The dialog has no name.** `ThemedDialog` is the only window in the app with an empty `Title`, so a
+  client cannot find it by name. An owned dialog is a top-level window in the UI Automation tree, never a
+  child of Settings, so a client that searches under Settings does not find it either.
+- **The question opens inside the checkbox's own call.** WPF posts a button's Invoke and returns at once,
+  but it runs a checkbox's change inside the Toggle call. The archive checkbox asks its question in that
+  change, so the client's Toggle does not return while the question is up, and a client that works one call
+  at a time, which an agent is, never gets to the buttons. Measured: a checkbox's handler had run when
+  Toggle returned; a button's had not when Invoke returned.
+- **Not yet shown from outside the app.** Nothing built here is launched on this PC, so a real client
+  against a real window waits for an installed test build (section 12).
+
+**Wanted.** Every window Sanduhr opens can be found, read and answered through UI Automation, by a person's
+screen reader or by an agent driving the app, and no step leaves the client waiting:
+
+1. **Every window has a name that says what it is.** `ThemedDialog`'s name is its question, the text of its
+   title line. The dialogs titled only "Sanduhr" today (the archive consent, the MCP consent, the Claude
+   Code folder consent) take the words of their own heading. No two different dialogs share a name.
+2. **A dialog's message is readable from the window.** The window's description (its UI Automation help
+   text) is the message under the title, so one read of the window gives the question and its consequence.
+3. **Buttons keep stable ids.** `PrimaryButton`, `SecondaryButton` and `TertiaryButton` on `ThemedDialog`
+   are part of what an agent relies on, and a test pins them. A hidden button is not in the control view.
+4. **A question raised by changing a value opens after the change returns.** This covers every checkbox,
+   switch, radio button, combo box, slider and text box, whoever changed it. The control shows the new value
+   at once, the question follows, and an answer that undoes the change puts the control back. Questions
+   raised by a button or a menu command stay as they are: WPF already posts those.
+5. **One door for modal windows.** Every modal window opens through one helper. A test reads the App's
+   source and refuses a `ShowDialog()` or a `MessageBox.Show` anywhere else, and tests replace the helper
+   with a recorder, so a test can press a control and see what would have been asked without a window
+   blocking it.
+6. **Every modal call is inventoried.** There are 48 today across 23 files. The plan lists each with what
+   triggers it (a button, a menu command, a value change, startup). Each one triggered by a value change is
+   moved behind rule 4 and gets a test that makes the change through the control's UI Automation pattern and
+   checks that nothing was asked before the call returned and that the question was asked after.
+
+The archive checkbox is the known case of rule 4. Its behavior is otherwise unchanged: unchecking stops the
+archive at once, the question offers to erase what was kept, and "Keep data" leaves the box unchecked.
+
+Out of this section: a blanket test that flips every control in Settings. Some switches write outside the
+scratch profile (Windows startup), so the inventory and its per-site tests carry the guarantee.
 
 ## 7. Search, links and guards
 
@@ -194,7 +231,8 @@ Rules for the table:
   `SettingsIndexTests` and `SettingsModsIndexTests`; the glow link in `DeskPiecesSettingsTests`,
   `DeskSplitPagesTests` and `NotificationsPageTests`.
 - New guards: no group heading equals the title of a page in it; each alias in section 5 resolves; the
-  three renamed names are in the retired table.
+  three renamed names are in the retired table; every window has a name; no modal window opens outside the
+  one helper (section 6).
 
 ## 8. Words outside Settings
 
@@ -267,10 +305,14 @@ Nothing under `mac/` changes. For the Mac agent:
   `glow`; the Sources sentence against `AgentSources`.
 - **App:** the Notifications page holds the moved controls, in the pinned Tab order, named for UI Automation;
   the Claude Code page holds the hook section and no glow placement; the Desk Pieces row's link; the archive
-  list following a source switched on and off; `ThemedDialog`'s buttons through automation peers in all three
-  shapes; streamer masking on the moved controls.
+  list following a source switched on and off; `ThemedDialog`'s name, description, button names and button
+  ids in all three shapes; every other dialog's name; the archive checkbox, and each other value change the
+  inventory finds, changed through its UI Automation pattern with nothing asked before the call returns;
+  the source check for the one modal helper; streamer masking on the moved controls and on a dialog's name.
 - **MCP:** the two hint strings.
 - **By hand, on an installed test build:** the sidebar read top to bottom with Narrator; Search for each row
   of the table in section 7; `Sanduhr.exe --settings claudecode#glow-where` and `--settings claudeusage` from
   a terminal; a Desk Pieces "Notifications settings…" press; a source switched on with Usage, Overview open
-  in the same Settings window; the stop-archiving question driven through UI Automation.
+  in the same Settings window; the stop-archiving question driven by a UI Automation client in another
+  process: uncheck the box with Toggle, see the call return, find the dialog by its name from the desktop
+  root, read its description, invoke "Keep data".
