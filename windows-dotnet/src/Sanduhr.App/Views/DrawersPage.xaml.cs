@@ -17,7 +17,7 @@ public partial class DrawersPage : UserControl
             vm.PickFolder = () =>
             {
                 var dialog = new Microsoft.Win32.OpenFolderDialog { Title = SettingsNames.DrawersFolder };
-                return dialog.ShowDialog(Window.GetWindow(this)) == true ? dialog.FolderName : null;   // streamer: notname - a folder the user picked, used for IO
+                return Modal.Pick(dialog, Window.GetWindow(this)) == true ? dialog.FolderName : null;   // streamer: notname - a folder the user picked, used for IO
             };
             vm.Refresh();
         };

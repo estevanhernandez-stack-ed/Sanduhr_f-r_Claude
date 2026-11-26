@@ -458,7 +458,7 @@ internal sealed partial class DrawerPiece : UserControl, IDisposable
     private void RenameDrawer()
     {
         var prompt = new TextPromptWindow(DrawerPieceCopy.RenameDrawer, "Name", StreamerMode.Mask.Omit(_state.Def.Name) ?? "");   // streamer: masked - the prompt opens blank while on; the drawer name is not shown
-        if (prompt.ShowDialog() != true) return;
+        if (Modal.Show(prompt) != true) return;
         if (_service.RenameDrawer(_state.Def.Id, prompt.Value) is { } error) Say(error);
     }
 

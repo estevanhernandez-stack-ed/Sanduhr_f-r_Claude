@@ -58,7 +58,7 @@ internal partial class VaultConsentDialog : Window
             dlg.Owner = owner;
         else
             dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        dlg.ShowDialog();
+        Modal.Show(dlg);
 
         var result = new Dictionary<string, bool>(StringComparer.Ordinal);
         foreach (var (root, cb) in dlg._checkboxes)

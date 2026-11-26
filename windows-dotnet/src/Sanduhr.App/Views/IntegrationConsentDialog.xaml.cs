@@ -90,7 +90,7 @@ internal partial class IntegrationConsentDialog : Window
             dlg.Owner = owner;
         else
             dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        dlg.ShowDialog();
+        Modal.Show(dlg);
         return dlg._confirmed ? dlg.Choice() : null;
     }
 }

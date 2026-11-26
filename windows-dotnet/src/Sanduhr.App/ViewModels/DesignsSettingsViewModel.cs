@@ -146,6 +146,6 @@ public sealed partial class DesignsSettingsViewModel : ObservableObject
     {
         var window = new TextPromptWindow(title, prompt, initial);
         if (Application.Current?.Windows.OfType<SettingsWindow>().FirstOrDefault() is { IsLoaded: true } owner) window.Owner = owner;
-        return window.ShowDialog() == true ? window.Value : null;
+        return Modal.Show(window) == true ? window.Value : null;
     }
 }

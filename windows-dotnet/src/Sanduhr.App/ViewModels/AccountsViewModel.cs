@@ -152,7 +152,7 @@ public sealed partial class AccountsViewModel : ObservableObject
             var prompt = new TextPromptWindow("Rename account", "New name", RenamePrefill(item.Label));
             if (_owner is not null && _owner.IsLoaded)
                 prompt.Owner = _owner;
-            typed = prompt.ShowDialog() == true ? prompt.Value : null;
+            typed = Modal.Show(prompt) == true ? prompt.Value : null;
         }
         if (typed is null)
             return;

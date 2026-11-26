@@ -406,7 +406,7 @@ public sealed partial class ClaudeCodeViewModel : ObservableObject
                 Title = "Choose a Claude Code folder",
                 Multiselect = false,
             };
-            if (dialog.ShowDialog(_owner) != true) return;
+            if (Modal.Pick(dialog, _owner) != true) return;
             var path = ClaudeCodeFolders.Norm(dialog.FolderName);   // streamer: key - compares folder paths, never drawn
             if (path.Length == 0) return;
             if (Folders.Any(f => ClaudeCodeFolders.Same(f.Path, path)))

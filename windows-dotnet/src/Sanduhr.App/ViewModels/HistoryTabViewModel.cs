@@ -247,7 +247,7 @@ public sealed partial class HistoryTabViewModel : ObservableObject
             Filter = "CSV files (*.csv)|*.csv",
             DefaultExt = ".csv",
         };
-        bool? ok = _owner is not null ? dlg.ShowDialog(_owner) : dlg.ShowDialog();
+        bool? ok = Modal.Pick(dlg, _owner);
         if (ok != true)
             return;
 

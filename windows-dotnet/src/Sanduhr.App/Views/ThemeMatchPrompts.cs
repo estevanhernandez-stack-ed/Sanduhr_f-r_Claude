@@ -41,6 +41,6 @@ internal static class ThemeMatchPrompts
     {
         var window = new TextPromptWindow(SettingsNames.SaveAsNewTheme, SettingsNames.NewThemeNamePrompt, suggested);
         if (Owner is { } owner) window.Owner = owner;
-        return window.ShowDialog() == true ? window.Value : null;
+        return Modal.Show(window) == true ? window.Value : null;
     }
 }

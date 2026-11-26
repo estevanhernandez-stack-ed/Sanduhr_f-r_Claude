@@ -87,7 +87,7 @@ internal partial class ThemedDialog : Window
             dlg.Owner = owner;
         else
             dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        dlg.ShowDialog();
+        Modal.Show(dlg);
         return dlg.Result;
     }
 
@@ -111,7 +111,7 @@ internal partial class ThemedDialog : Window
             dlg.Owner = owner;
         else
             dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        dlg.ShowDialog();
+        Modal.Show(dlg);
         return dlg.Result == MessageBoxResult.Yes;
     }
 
@@ -144,7 +144,7 @@ internal partial class ThemedDialog : Window
             dlg.Owner = owner;
         else
             dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        dlg.ShowDialog();
+        Modal.Show(dlg);
         return dlg.Result;
     }
 }

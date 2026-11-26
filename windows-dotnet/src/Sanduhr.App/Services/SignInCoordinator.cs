@@ -101,7 +101,7 @@ public sealed class SignInCoordinator
         var window = ManualKeyWindow.ForReauth(
             label, (_, cookies) => PersistReauthManual(label, cookies), IsRuntimeAvailable());
         SetOwner(window, owner);
-        window.ShowDialog();
+        Modal.Show(window);
 
         return window.Result switch
         {
@@ -218,7 +218,7 @@ public sealed class SignInCoordinator
         var suggested = AccountLabels.Suggested(_accounts.ListAccounts());   // streamer: key - existing labels used to suggest the next free default
         var window = new ManualKeyWindow(suggested, PersistManual, IsRuntimeAvailable());
         SetOwner(window, owner);
-        window.ShowDialog();
+        Modal.Show(window);
 
         return window.Result switch
         {
@@ -250,7 +250,7 @@ public sealed class SignInCoordinator
         var prompt = new TextPromptWindow(SettingsNames.NameThisAccount, SettingsNames.AccountLabelField, suggested);
         if (Application.Current?.MainWindow is { IsLoaded: true } main)
             prompt.Owner = main;
-        return prompt.ShowDialog() == true ? prompt.Value : null;
+        return Modal.Show(prompt) == true ? prompt.Value : null;
     }
 
     /// <summary>Manual-flow save: explicit user-named slot, then make it active.</summary>
@@ -297,7 +297,7 @@ public sealed class SignInCoordinator
     {
         var modal = new WebView2NotInstalledWindow();
         SetOwner(modal, owner);
-        var choice = modal.ShowDialog();
+        var choice = Modal.Show(modal);
         // true  == the modal's Retry found the runtime — re-enter the embedded flow.
         // false == "Paste a key instead".  null == closed / Learn More only.
         if (choice == true)
