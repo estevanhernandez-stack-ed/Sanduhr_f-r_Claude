@@ -222,6 +222,28 @@ public sealed class ModalAutomationTests : AppWindowFixture
         }
         finally { host.Close(); }
     });
+
+    [Fact]
+    public void Two_edits_back_to_back_ask_once_and_a_cancel_puts_both_back() => AppHost.Run(() =>
+    {
+        var (widget, _) = ScratchWidget("Personal");
+        var svm = new SettingsViewModel(widget, () => Task.CompletedTask, _ => Task.CompletedTask);
+        var match = svm.ThemeMatch;
+        match.Follow = true;
+        bool plate = match.Editor.Plate;
+        string glow = match.Editor.Glow;
+        int asked = 0;
+        match.Service.AskWhere = (_, _) => { asked++; return ThemeEditChoice.Cancel; };
+
+        match.Editor.Plate = !plate;
+        match.Editor.Glow = "#112233";
+        Assert.Equal(0, asked);
+
+        Pump();
+        Assert.Equal(1, asked);
+        Assert.Equal(plate, match.Editor.Plate);
+        Assert.Equal(glow, match.Editor.Glow);
+    });
 }
 
 /// <summary>An agent source that is named and reads nothing.</summary>

@@ -200,14 +200,14 @@ public sealed partial class LocalCcViewModel : ObservableObject
                 primaryLabel: "Erase it", secondaryLabel: "Keep data");
             if (res == MessageBoxResult.Yes)
             {
-                _ = PurgeRootAsync(vault, root);   // purge waits on the writer mutex — off the UI thread
+                _ = PurgeRootAsync(vault, root);   // purge waits on the writer mutex, so off the UI thread
                 return;
             }
             _ = RefreshAsync();
         }
         catch
         {
-            // The vault layer already logs faults — a UI-path exception here must never take down the Settings window.
+            // The vault layer already logs faults, and a UI-path exception here must never take down the Settings window.
         }
     }
 

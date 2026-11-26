@@ -35,7 +35,7 @@ public sealed partial class ThemeMatchViewModel : ObservableObject
         if (!_service.Following) { ApplyEdit(next); return; }
         // The edited control is still mid-update, and Edit asks where the change goes: the question waits until the change has
         // returned, or a UI Automation client would be held in its call (5.0 spec 6; Drawers' switch does the same).
-        Modal.AfterChange(() => ApplyEdit(next));
+        Modal.AfterChange(() => { if (Editor.Holds(next)) ApplyEdit(next); });
     }
 
     private void ApplyEdit(ThemeDesk next)

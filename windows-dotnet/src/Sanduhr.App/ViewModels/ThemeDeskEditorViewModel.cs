@@ -39,6 +39,10 @@ public sealed partial class ThemeDeskEditorViewModel : ObservableObject
     /// <summary>The desk block as the rows hold it now.</summary>
     public ThemeDesk Desk => _desk;
 
+    /// <summary>True while <paramref name="desk"/> is the edit the editor holds: a cancelled edit puts the editor back, and a question
+    /// still waiting about an edit made before then has nothing left to ask.</summary>
+    internal bool Holds(ThemeDesk desk) => ReferenceEquals(_desk, desk);
+
     [ObservableProperty] private string _font = SettingsNames.ThemeDeskFromTheme;
     [ObservableProperty] private string _ink = "";
     [ObservableProperty] private string _bars = "";

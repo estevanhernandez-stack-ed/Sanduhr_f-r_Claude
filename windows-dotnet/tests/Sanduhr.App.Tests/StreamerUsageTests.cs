@@ -25,6 +25,14 @@ public sealed class StreamerUsageTests : AppWindowFixture
             null, 0, 0);
 
     [Fact]
+    public void The_usage_page_starts_on_its_loading_line_with_the_real_ellipsis() => AppHost.Run(() =>
+    {
+        var (widget, _) = ScratchWidget("Personal");
+        // A source file read in the wrong code page turns the ellipsis into mojibake without failing a build.
+        Assert.Equal("Loading…", new LocalCcViewModel(widget, true, _ => { }).TodayText);
+    });
+
+    [Fact]
     public void The_meters_picker_and_legend_name_accounts_by_codename_and_keep_the_real_label_as_the_value() => AppHost.Run(() =>
     {
         var (widget, _) = ScratchWidget("Qxalpha", "Qxbeta");

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Sanduhr.Tests;
@@ -24,6 +25,24 @@ public sealed class AppAutomationScanTests
     /// <summary>Source with // comments and XML doc lines removed, so a comment may mention ShowDialog.</summary>
     private static string Code(string file) =>
         string.Join("\n", File.ReadAllLines(file).Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+
+    /// <summary>A source file that is not valid UTF-8 is read in the system code page by the compiler, and every UTF-8 string
+    /// literal in it comes out as mojibake. A text tool that writes in the system code page makes exactly such a file.</summary>
+    [Fact]
+    public void Every_source_file_is_valid_UTF8()
+    {
+        var src = Path.GetDirectoryName(AppDir())!;
+        var strict = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+        var bad = new List<string>();
+        foreach (var file in new[] { "*.cs", "*.xaml" }.SelectMany(p => Directory.EnumerateFiles(src, p, SearchOption.AllDirectories)))
+        {
+            if (file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)
+                || file.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar)) continue;
+            try { strict.GetString(File.ReadAllBytes(file)); }
+            catch (DecoderFallbackException) { bad.Add(Path.GetRelativePath(src, file)); }
+        }
+        Assert.True(bad.Count == 0, "Not valid UTF-8: " + string.Join(", ", bad));
+    }
 
     [Fact]
     public void Every_modal_window_opens_through_Modal()
