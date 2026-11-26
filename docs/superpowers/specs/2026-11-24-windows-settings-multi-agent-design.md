@@ -55,8 +55,9 @@ reading a Claude-named page, and every link written before 5.0 still lands on th
 - The "Extend" group goes away: Claude Code joins Agents, and Mods & Widgets joins Widget.
 - Six groups, each page once, as today. Settings still opens on General.
 - **The third group is headed "Pacing & usage"** (Este, 2026-11-25). The first sketch headed it "Usage".
-  With the page retitled, that heading would be the same words as its first page's title, which Settings v2
-  already ruled against (the group became "Desktop" so it would not repeat "Desk"). Alerts under
+  With the page retitled, that heading would be the same words as its first page's title. Settings v2
+  avoided that repeat for "Desktop" and "Desk"; the "Widget" group, which has held the Widget page since
+  slice 5, is the one group that repeats its page's title, and it is left as it is. Alerts under
   Pacing & usage still reads as limit warnings. Sentence case, as "Publish usage" under it.
 - Moving a page between groups changes no link, no anchor and no search result: all three use page ids.
 
@@ -246,7 +247,7 @@ scratch profile (Windows startup), so the inventory and its per-site tests carry
 - Guards that pin the old layout change with it: the group list and `GroupTitle` in `SettingsNamesTests`,
   `SettingsIndexTests` and `SettingsModsIndexTests`; the glow link in `DeskPiecesSettingsTests`,
   `DeskSplitPagesTests` and `NotificationsPageTests`.
-- New guards: no group heading equals the title of a page in it; each alias in section 5 resolves; the
+- New guards: no group heading other than "Widget" equals the title of a page in it; each alias in section 5 resolves; the
   three renamed names are in the retired table; every window has a name; no modal window opens outside the
   one helper (section 6).
 

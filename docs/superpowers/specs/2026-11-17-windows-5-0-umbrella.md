@@ -67,6 +67,10 @@ written (release-runbook Phases 2 and 7).
   the six looks and one for the neon glow. Trailer: flip through the looks in Settings ▸ Desk. The Mac's MCP refuses `glow` by design.
   Under the desktop icons the glow is one color (measured, 8.54 ms against an 8 ms budget). The setup window is capped at the
   screen's work area. One Settings guard moved: Tab reaches Pieces in 11 stops, was under 10; the owner confirms.
+- **Settings for every agent (spec 6).** No new data, destination, capability or file. Reviewer letter: nothing required; screenshots
+  show the new sidebar (Agents; Pacing & usage). Store copy: the listing rewrite says "Usage", never "Claude Usage", and names the
+  Agents group. Hosted privacy page: ask the hub for "Settings ▸ Usage" wherever it says "Settings ▸ Claude Usage" for Windows, and
+  "Settings ▸ Sources" for "Settings ▸ Usage ▸ Sources". Trailer: the sidebar reads top to bottom as agents, pacing, widget, desktop.
 - **Arm64 (spec 7).** Reviewer letter: one sentence that the submission carries an x64 and an arm64
   package with the same features and the same capabilities. Store Listing Console:
   `apps/sanduhr/config.toml` lists both package files under `packages`. Partner Center: both packages
@@ -84,5 +88,4 @@ written (release-runbook Phases 2 and 7).
 
 ## Open
 
-- The three 4.9 smoke minors for spec 6: the archive list shows a newly switched-on agent only after Settings reopens; the Sources header names only Codex; the stop-archiving dialog's buttons are not exposed to UI Automation.
 - The restart-to-update check on a real Store install, which decides whether the 0x80073D02 known issue leaves the 5.0 notes.

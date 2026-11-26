@@ -419,3 +419,14 @@ from their own art does that with Claude outside Sanduhr; Sanduhr just uses the 
   again when a look changes the glow while that page is open; a font installed while Settings is open refits the looks but the
   cards keep drawing the old family until Settings is reopened; setup shows two or three looks at a time (three per row would need
   smaller cards).
+
+## #12 — Settings for every agent: follow-ups (5.0 spec 6)
+
+- **Hand checks on an installed test build (spec section 12):** the sidebar read with Narrator; each search in the spec's table;
+  `Sanduhr.exe --settings claudecode#glow-where` and `--settings claudeusage`; a Desk Pieces "Notifications settings…" press; a source
+  switched on with Usage, Overview open; the stop-archiving question driven by a UI Automation client in another process (Toggle
+  returns, the dialog is found by its name from the desktop root, "Keep data" is invoked).
+- **The "Let Claude…" switches keep their words;** renaming them is a cross-platform call.
+- **For the Mac agent:** PRIVACY.md's paragraph "The Claude Usage page (item 48)" describes the Mac's page under its old title; the Mac
+  has no Agents group yet, and this layout is the one to match.
+- **A blanket test that toggles every Settings control was left out:** some switches write outside the scratch profile (Windows startup).
