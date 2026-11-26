@@ -237,6 +237,7 @@ public class StreamerReachTests
         ("Sanduhr.App/Views/SectionJumpLinks.cs", "notname", 1),
         ("Sanduhr.App/Views/SignInWindow.xaml.cs", "masked", 3),
         ("Sanduhr.App/Views/SignInWindow.xaml.cs", "notname", 1),
+        ("Sanduhr.App/Views/ThemedDialog.xaml.cs", "notname", 1),   // 5.0 Task 7: the dialog's help text is the message it draws; callers mask
         ("Sanduhr.App/Views/VaultConsentDialog.xaml.cs", "masked", 1),
     ];
 
