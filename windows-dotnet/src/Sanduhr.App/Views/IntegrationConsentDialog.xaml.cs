@@ -34,6 +34,7 @@ internal partial class IntegrationConsentDialog : Window
     {
         InitializeComponent();
         TitleText.Text = spec.Title;
+        Title = spec.Title;
         IntroText.Text = spec.Intro;
         FolderText.Text = spec.Folder;
         DetailsText.Text = spec.Details;

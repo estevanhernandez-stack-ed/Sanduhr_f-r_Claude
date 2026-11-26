@@ -65,6 +65,58 @@ public sealed class ModalAutomationTests : AppWindowFixture
         sources.SetActivityOn(AgentSources.Antigravity, false);
         Assert.Equal(4, switched);
     });
+
+    /// <summary>Modal windows are recorded, not shown, and answered with <paramref name="answer"/>.</summary>
+    private static List<Window> Recorded(bool? answer = false)
+    {
+        var seen = new List<Window>();
+        Modal.Opener = w => { seen.Add(w); return answer; };
+        return seen;
+    }
+
+    private static Button ButtonOf(Window dialog, string id) => Assert.IsType<Button>(dialog.FindName(id));
+
+    private static string NameOf(UIElement element) => UIElementAutomationPeer.CreatePeerForElement(element).GetName();
+
+    [Fact]
+    public void A_question_is_named_for_what_it_asks_and_its_buttons_keep_their_ids() => AppHost.Run(() =>
+    {
+        var seen = Recorded();
+        try
+        {
+            ThemedDialog.Show(null, "Stop archiving Codex?", "Its totals stay until you erase them.", MessageBoxButton.YesNo,
+                ThemedDialogKind.Warning, playSound: false, primaryLabel: "Erase it", secondaryLabel: "Keep data");
+            ThemedDialog.Show(null, "Export complete", "Saved.", playSound: false);
+            ThemedDialog.ShowConfirm(null, "Shuffle the codenames?", "Every name changes.", "Shuffle", "Keep them");
+            ThemedDialog.ShowChoice(null, "Follow the widget theme", "Where does the look go?", "Add it to Dusk", "Make a new theme");
+            Assert.Equal(4, seen.Count);
+
+            var two = seen[0];
+            Assert.Equal("Stop archiving Codex?", two.Title);
+            Assert.Equal(two.Title, ((TextBlock)two.FindName("TitleText")).Text);   // the same text, so the same streamer mask
+            Assert.Equal("Its totals stay until you erase them.", AutomationProperties.GetHelpText(two));
+            Assert.Equal("Erase it", NameOf(ButtonOf(two, "PrimaryButton")));
+            Assert.Equal("Keep data", NameOf(ButtonOf(two, "SecondaryButton")));
+            Assert.Equal(Visibility.Collapsed, ButtonOf(two, "TertiaryButton").Visibility);
+            foreach (var id in new[] { "PrimaryButton", "SecondaryButton", "TertiaryButton" })
+                Assert.Equal(id, UIElementAutomationPeer.CreatePeerForElement(ButtonOf(two, id)).GetAutomationId());
+
+            var one = seen[1];
+            Assert.Equal("Export complete", one.Title);
+            Assert.Equal("OK", NameOf(ButtonOf(one, "PrimaryButton")));
+            Assert.Equal(Visibility.Collapsed, ButtonOf(one, "SecondaryButton").Visibility);
+
+            Assert.Equal("Shuffle the codenames?", seen[2].Title);
+            Assert.Equal("Shuffle", NameOf(ButtonOf(seen[2], "PrimaryButton")));
+
+            var three = seen[3];
+            Assert.Equal("Follow the widget theme", three.Title);
+            Assert.Equal(Visibility.Visible, ButtonOf(three, "TertiaryButton").Visibility);
+            Assert.All(new[] { "PrimaryButton", "SecondaryButton", "TertiaryButton" },
+                id => Assert.False(string.IsNullOrWhiteSpace(NameOf(ButtonOf(three, id)))));
+        }
+        finally { Modal.Opener = null; }
+    });
 }
 
 /// <summary>An agent source that is named and reads nothing.</summary>

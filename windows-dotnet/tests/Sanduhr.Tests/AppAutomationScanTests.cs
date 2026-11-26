@@ -38,4 +38,22 @@ public sealed class AppAutomationScanTests
         }
         Assert.True(bad.Count == 0, Environment.NewLine + string.Join(Environment.NewLine, bad));
     }
+
+    [Fact]
+    public void Every_window_has_a_name_that_says_what_it_is()
+    {
+        var bad = new List<string>();
+        foreach (var file in Files("*.xaml"))
+        {
+            var xaml = File.ReadAllText(file);
+            if (!Regex.IsMatch(xaml, @"^\s*<Window\b", RegexOptions.Multiline)) continue;
+            var root = xaml[..(xaml.IndexOf('>') + 1)];
+            var title = Regex.Match(root, "\\sTitle=\"([^\"]*)\"").Groups[1].Value;
+            var behind = file + ".cs";
+            bool setInCode = File.Exists(behind) && Regex.IsMatch(Code(behind), @"(^|[\s;{(])Title\s*=\s*[^=]", RegexOptions.Multiline);
+            if ((title.Length == 0 || title == "Sanduhr") && !setInCode)
+                bad.Add($"{Rel(file)}: the window's Title is \"{title}\" and its code never sets one");
+        }
+        Assert.True(bad.Count == 0, Environment.NewLine + string.Join(Environment.NewLine, bad));
+    }
 }

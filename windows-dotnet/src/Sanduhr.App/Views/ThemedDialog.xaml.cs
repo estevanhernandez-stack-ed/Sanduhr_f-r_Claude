@@ -28,6 +28,10 @@ internal partial class ThemedDialog : Window
         InitializeComponent();
         TitleText.Text = title;
         MessageText.Text = message;
+        // The window's name is its question and its description is the message (5.0 spec 6): a UI Automation client finds the
+        // dialog by what it asks and reads the consequence without walking its text. Same strings as drawn, so the same mask.
+        Title = title;
+        System.Windows.Automation.AutomationProperties.SetHelpText(this, message);
 
         if (buttons == MessageBoxButton.YesNo)
         {
