@@ -50,8 +50,8 @@ public sealed class AppAutomationScanTests
             var root = xaml[..(xaml.IndexOf('>') + 1)];
             var title = Regex.Match(root, "\\sTitle=\"([^\"]*)\"").Groups[1].Value;
             var behind = file + ".cs";
-            // A statement of its own (`Title = x;` or `this.Title = x;`), never an initializer on some other object, and never the bare app name.
-            bool setInCode = File.Exists(behind) && Regex.Matches(Code(behind), @"^\s*(?:this\.)?Title\s*=(?!=)\s*(?<v>[^;]*);", RegexOptions.Multiline)
+            // A statement of its own (`Title = x;` or `this.Title = x;` on one line ending in a semicolon), never an initializer on some other object, and never the bare app name.
+            bool setInCode = File.Exists(behind) && Regex.Matches(Code(behind), @"^[ \t]*(?:this\.)?Title[ \t]*=(?!=)[ \t]*(?<v>[^;\r\n]*);[ \t]*\r?$", RegexOptions.Multiline)
                 .Any(m => m.Groups["v"].Value.Trim() != "\"Sanduhr\"");
             if ((title.Length == 0 || title == "Sanduhr") && !setInCode)
                 bad.Add($"{Rel(file)}: the window's Title is \"{title}\" and its code never sets one");
