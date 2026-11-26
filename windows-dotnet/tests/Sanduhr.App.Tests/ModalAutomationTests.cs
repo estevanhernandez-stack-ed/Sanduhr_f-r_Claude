@@ -80,6 +80,14 @@ public sealed class ModalAutomationTests : AppWindowFixture
 
     private static string NameOf(UIElement element) => UIElementAutomationPeer.CreatePeerForElement(element).GetName();
 
+    /// <summary>The name a UI Automation client receives for a window. A window that was never shown has no handle, and its peer
+    /// then reports an empty name; creating the handle (not showing the window, so nothing loads and no chime plays) is enough.</summary>
+    private static string WindowNameOf(Window window)
+    {
+        _ = new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
+        return NameOf(window);
+    }
+
     [Fact]
     public void A_question_is_named_for_what_it_asks_and_its_buttons_keep_their_ids() => AppHost.Run(() =>
     {
@@ -95,6 +103,7 @@ public sealed class ModalAutomationTests : AppWindowFixture
 
             var two = seen[0];
             Assert.Equal("Stop archiving Codex?", two.Title);
+            Assert.Equal(two.Title, WindowNameOf(two));   // what a client receives for the window
             Assert.Equal(two.Title, ((TextBlock)two.FindName("TitleText")).Text);   // the same text, so the same streamer mask
             Assert.Equal("Its totals stay until you erase them.", AutomationProperties.GetHelpText(two));
             Assert.Equal("Erase it", NameOf(ButtonOf(two, "PrimaryButton")));
@@ -105,19 +114,22 @@ public sealed class ModalAutomationTests : AppWindowFixture
 
             var one = seen[1];
             Assert.Equal("Export complete", one.Title);
+            Assert.Equal(one.Title, WindowNameOf(one));
             Assert.Equal("OK", NameOf(ButtonOf(one, "PrimaryButton")));
             Assert.Equal(Visibility.Collapsed, ButtonOf(one, "SecondaryButton").Visibility);
 
             Assert.Equal("Shuffle the codenames?", seen[2].Title);
+            Assert.Equal(seen[2].Title, WindowNameOf(seen[2]));
             Assert.Equal("Shuffle", NameOf(ButtonOf(seen[2], "PrimaryButton")));
 
             var three = seen[3];
             Assert.Equal("Follow the widget theme", three.Title);
+            Assert.Equal(three.Title, WindowNameOf(three));
             Assert.Equal(Visibility.Visible, ButtonOf(three, "TertiaryButton").Visibility);
             Assert.All(new[] { "PrimaryButton", "SecondaryButton", "TertiaryButton" },
                 id => Assert.False(string.IsNullOrWhiteSpace(NameOf(ButtonOf(three, id)))));
         }
-        finally { Modal.Opener = null; }
+        finally { Modal.Opener = null; foreach (var w in seen) w.Close(); }
     });
 
     /// <summary>A checkbox in a window, bound two ways to <paramref name="path"/> on <paramref name="source"/>, and its Toggle.</summary>
@@ -268,9 +280,45 @@ public sealed class ModalAutomationTests : AppWindowFixture
             Assert.Throws<ElementNotEnabledException>(() => toggle.Toggle());
             Pump();
             Assert.Equal(1, ran());
+
+            // A click posted while the control was enabled does not run if the control was disabled before the queue drained.
+            control.IsEnabled = true;
+            toggle.Toggle();
+            control.IsEnabled = false;
+            Pump();
+            Assert.Equal(1, ran());
         }
         finally { host.Close(); }
     }
+
+    [Fact]
+    public void Each_consent_dialog_is_named_for_its_own_question_to_a_client() => AppHost.Run(() =>
+    {
+        var one = new IntegrationConsentDialog(new ConsentSpec(
+            "Put the usage meters in this folder's statusline?", "Intro.", "~/.claude-a", "Details.", "Install"));
+        var two = new IntegrationConsentDialog(new ConsentSpec(
+            "Let the glow hooks run in this folder?", "Intro.", "~/.claude-b", "Details.", "Install"));
+        try
+        {
+            Assert.Equal("Put the usage meters in this folder's statusline?", WindowNameOf(one));
+            Assert.Equal("Let the glow hooks run in this folder?", WindowNameOf(two));
+            Assert.NotEqual(WindowNameOf(one), WindowNameOf(two));
+        }
+        finally { one.Close(); two.Close(); }
+    });
+
+    [Fact]
+    public void A_Sources_switch_adds_the_agent_to_the_archive_list() => AppHost.Run(() =>
+    {
+        var (widget, _, active) = WidgetWithVault();
+        var svm = new SettingsViewModel(widget, () => Task.CompletedTask, _ => Task.CompletedTask);
+        Assert.DoesNotContain(svm.ClaudeCode.Overview.Roots, r => r.Name == AgentSources.Codex);
+
+        active.Add(AgentSources.Codex);
+        svm.Sources.SourceSwitched!.Invoke();
+
+        Assert.Single(svm.ClaudeCode.Overview.Roots, r => r.Name == AgentSources.Codex);
+    });
 
     [Fact]
     public void A_command_checkbox_runs_its_command_when_a_client_toggles_it() => AppHost.Run(() =>

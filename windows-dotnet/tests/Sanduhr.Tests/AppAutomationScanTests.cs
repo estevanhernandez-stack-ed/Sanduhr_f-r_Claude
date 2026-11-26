@@ -74,6 +74,11 @@ public sealed class AppAutomationScanTests
                 .Any(m => m.Groups["v"].Value.Trim() != "\"Sanduhr\"");
             if ((title.Length == 0 || title == "Sanduhr") && !setInCode)
                 bad.Add($"{Rel(file)}: the window's Title is \"{title}\" and its code never sets one");
+            // A client is told the window's AutomationProperties.Name first and its Title only when that is empty, so a literal
+            // name on the root that differs from the literal Title hides the Title (and a generic one is shared by dialogs).
+            var rootName = Regex.Match(root, "\\sAutomationProperties\\.Name=\"([^\"]*)\"").Groups[1];
+            if (rootName.Success && !rootName.Value.StartsWith('{') && rootName.Value != title)
+                bad.Add($"{Rel(file)}: the root's AutomationProperties.Name is \"{rootName.Value}\" but its Title is \"{title}\"; drop the root name so a client hears the Title");
         }
         Assert.True(bad.Count == 0, Environment.NewLine + string.Join(Environment.NewLine, bad));
     }

@@ -4,8 +4,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Width="480" SizeToContent="Height"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"
-        AutomationProperties.Name="Confirm a change in a Claude Code folder">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize">
     <Window.Resources>
         <Style x:Key="ConsentRadio" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{DynamicResource Sanduhr.Brush.Text}" />

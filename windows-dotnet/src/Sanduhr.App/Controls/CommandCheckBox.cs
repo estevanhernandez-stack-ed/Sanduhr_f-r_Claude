@@ -16,7 +16,7 @@ public class CommandCheckBox : CheckBox
 {
     protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
 
-    private void ClickAsAClient() => OnClick();
+    private void ClickAsAClient() { if (IsEnabled) OnClick(); }
 
     private sealed class Peer(CommandCheckBox owner) : CheckBoxAutomationPeer(owner), IToggleProvider
     {

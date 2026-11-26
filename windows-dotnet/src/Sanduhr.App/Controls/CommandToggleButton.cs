@@ -12,7 +12,7 @@ public class CommandToggleButton : ToggleButton
 {
     protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
 
-    private void ClickAsAClient() => OnClick();
+    private void ClickAsAClient() { if (IsEnabled) OnClick(); }
 
     private sealed class Peer(CommandToggleButton owner) : ToggleButtonAutomationPeer(owner), IToggleProvider
     {
