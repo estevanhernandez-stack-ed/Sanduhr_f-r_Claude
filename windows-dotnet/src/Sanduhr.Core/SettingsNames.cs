@@ -300,7 +300,7 @@ public static class SettingsNames
         "weather" => SettingsPage.Weather,
         "watchers" => SettingsPage.Watchers,
         "launcher" => SettingsPage.Launcher,
-        "glow" => SettingsPage.ClaudeCode,
+        "glow" => SettingsPage.Notifications,
         _ when DrawerPieces.IsWord(widget) => SettingsPage.Drawers,
         _ => null,
     };
@@ -430,8 +430,9 @@ public static class SettingsNames
 
     // ---- Settings v2, slice 4: the Claude Code cards (spec, Claude Code) ----
 
-    /// <summary>The Claude Code glow section: what it needs, and which folders have it (WF11).</summary>
-    public const string GlowNeedsHook = "Needs the " + ClaudeCodeGlowHook + " in a folder above.";
+    /// <summary>The Claude Code hook's section under the folder cards (5.0 spec 6): what the hook is for, then which folders have it.</summary>
+    public const string HookSectionLine =
+        "It tells Sanduhr when a Claude Code turn starts, finishes or waits on you. Install it from a folder's card above.";
     public static string GlowHookIn(IReadOnlyList<string> folders) => folders.Count switch
     {
         0 => "Not installed in any folder yet.",
@@ -466,7 +467,6 @@ public static class SettingsNames
         "A terminal or an editor in front counts for every agent. The Codex app also counts for Codex.";
     public const string NotifyIdle = "Remind me when Claude Code has waited a minute for my next prompt";
     public const string NotifyIdleCaption = "Claude Code only. Off, only a permission prompt or a question counts as waiting on you.";
-    public const string NotifyGlowWhere = "Where the glow shows…";
     public const string NotifyTryFinished = "Try it: finished";
     public const string NotifyTryWaiting = "Try it: waiting";
     public const string NotifySourceOff = "Turn it on in Sources first.";
@@ -475,12 +475,12 @@ public static class SettingsNames
         "The Claude Code hook here is an older one. Update it on the Claude Code page to get the notification and the Desk card.";
     public const string NotifyHookUnreadable = "A Claude Code folder's settings can't be read. See the Claude Code page.";
 
-    /// <summary>The Claude Code glow section's link to the switches that moved: the page's own link title.</summary>
+    /// <summary>The Claude Code hook section's link to the notification switches</summary>
     public static string NotificationsLinkTitle { get; } = LinkTitle(SettingsPage.Notifications);
 
-    /// <summary>Under Where the glow shows: since 5.0 the taskbar flash follows Notifications' Flash switch (off by default).</summary>
+    /// <summary>Under Where the glow shows, on Notifications: the taskbar flash has its own switch on the same page.</summary>
     public const string GlowFlashCaption =
-        "To flash Sanduhr in the taskbar too, turn it on in Settings, Notifications. Only flash skips the light.";
+        "To flash Sanduhr in the taskbar too, turn on the switch above. Only flash skips the light.";
 
     /// <summary>What an agent's files can tell Sanduhr (spec 4, section 6).</summary>
     public static string NotifySupports(string agent) => agent switch
@@ -1459,7 +1459,7 @@ public static class SettingsNames
         (WeatherLookUp, SettingsPage.Weather),
         (WeatherShowAs, SettingsPage.Weather),
         (NowPlayingBarsGradient, SettingsPage.NowPlaying),
-        (GlowWhere, SettingsPage.ClaudeCode),
+        (GlowWhere, SettingsPage.Notifications),
         (WidgetCatalogCheck, SettingsPage.Mods),
         (WidgetCompanionPick, SettingsPage.Desk),
         (WidgetCompanionRoam, SettingsPage.Desk),

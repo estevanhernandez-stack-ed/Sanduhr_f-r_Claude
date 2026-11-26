@@ -286,9 +286,9 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
         MessagePage.SetNeonGlow(Desk.InkGlow);
         NowPlayingPage.Piece = Desk.PieceStatus("nowPlaying");
         WeatherPage.Piece = Desk.PieceStatus("weather");
-        // The glow's spot is placed by the Claude Code page through its own store: the Desk page reads it again (App replaces this
+        // The glow's spot is placed by the Notifications page through its own store: the Desk page reads it again (App replaces this
         // with one that also reloads the running Desk).
-        ClaudeCodePage.DeskReload = Desk.Reload;
+        Notifications.Glow.DeskReload = Desk.Reload;
         // The two pages share one folder list and one set of installed pieces: a card's change reloads Mods & Widgets, and a meters change
         // there reloads the cards and the snapshot switch (wired in the ModsPage setter, so a page a test puts in is wired too).
         ClaudeCodePage.FoldersChanged += () => ModsPage.ReloadLocal();

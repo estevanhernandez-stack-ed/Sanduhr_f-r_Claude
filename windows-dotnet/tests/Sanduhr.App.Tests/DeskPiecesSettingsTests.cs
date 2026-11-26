@@ -139,7 +139,7 @@ public sealed class DeskPiecesSettingsTests : IDisposable
         Assert.True(weather.HasSettingsPage);
         Assert.Equal("Weather settings…", weather.SettingsTitle);
         Assert.Equal("weather", weather.SettingsLink);
-        Assert.Equal("claudecode#glow-where", Row(desk, "glow").SettingsLink);
+        Assert.Equal("notifications#glow-where", Row(desk, "glow").SettingsLink);
         Assert.Equal("launcher", Row(desk, "launcher").SettingsLink);
         Assert.False(Row(desk, "clock").HasSettingsPage);
         Assert.Equal("", Row(desk, "clock").SettingsTitle);

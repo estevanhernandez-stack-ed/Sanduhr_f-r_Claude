@@ -701,13 +701,13 @@ public sealed class DeskSplitPagesTests : AppWindowFixture
         var (window, svm, guard) = Open("Personal");
         try
         {
-            window.SelectPage(SettingsPage.ClaudeCode, SettingsIndex.GlowWhere);
+            window.SelectPage(SettingsPage.Notifications, SettingsIndex.GlowWhere);
             Settle(window, guard);
-            svm.ClaudeCodePage.GlowTarget = ClaudeCodeViewModel.GlowTargets.First(t => t.Kind == GlowTargetKind.Desk);
+            svm.Notifications.Glow.Target = GlowPlacementViewModel.Targets.First(t => t.Kind == GlowTargetKind.Desk);
             Settle(window, guard);
             Assert.Contains("glow:tc", Store().LoadDesk().Layout);
             Assert.True(svm.Desk.GlowPiece.IsPlaced);                     // the Desk page heard it without a visit
-            var line = Below<DeskPieceStatusPanel>(Marked(window, SettingsPage.ClaudeCode, SettingsIndex.GlowWhere)).Single();
+            var line = Below<DeskPieceStatusPanel>(Marked(window, SettingsPage.Notifications, SettingsIndex.GlowWhere)).Single();
             Assert.True(line.IsVisible);
             Assert.Equal(svm.Desk.GlowPiece.Text, ((TextBlock)line.FindName("StatusText")).Text);
         }

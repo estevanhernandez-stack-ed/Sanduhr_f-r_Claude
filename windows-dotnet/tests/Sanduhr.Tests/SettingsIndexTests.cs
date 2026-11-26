@@ -79,7 +79,7 @@ public class SettingsIndexTests
     [InlineData("vault", SettingsPage.ClaudeUsage, SettingsIndex.Vault)]
     [InlineData("statusline", SettingsPage.ClaudeCode, SettingsIndex.Folders)]
     [InlineData("MCP", SettingsPage.ClaudeCode, SettingsIndex.Folders)]
-    [InlineData("glow", SettingsPage.ClaudeCode, SettingsIndex.Glow)]
+    [InlineData("where the glow shows", SettingsPage.Notifications, SettingsIndex.GlowWhere)]
     [InlineData("cleanupPeriodDays", SettingsPage.ClaudeCode, SettingsIndex.FolderConfig)]
     [InlineData("follow", SettingsPage.Accounts, SettingsIndex.Follow)]
     [InlineData("license", SettingsPage.About, SettingsIndex.Notices)]

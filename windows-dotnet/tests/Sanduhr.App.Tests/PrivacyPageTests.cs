@@ -9,7 +9,7 @@ using Sanduhr.Core;
 
 namespace Sanduhr.App.Tests;
 
-/// <summary>Settings v2, slice 6: the Privacy page sits after Alerts, shows every row of What leaves this PC and What Claude can change, and
+/// <summary>Settings v2, slice 6: the Privacy page sits right after General (5.0 spec 6), shows every row of What leaves this PC and What Claude can change, and
 /// its links land where they say, the catalog's never opening the catalog.</summary>
 [Collection("SettingsWindow")]
 public sealed class PrivacyPageTests : AppWindowFixture
@@ -51,15 +51,14 @@ public sealed class PrivacyPageTests : AppWindowFixture
     private static void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 
     [Fact]
-    public void Privacy_sits_after_Alerts_and_Notifications_and_lands_on_its_sections() => AppHost.Run(() =>
+    public void Privacy_sits_right_after_General_and_lands_on_its_sections() => AppHost.Run(() =>
     {
         var (window, _, widget, guard) = Open();
         try
         {
             var tags = ((TabControl)window.FindName("Tabs")).Items.OfType<TabItem>().Select(t => (string)t.Tag).ToList();
-            // 5.0 (spec 4): Notifications sits between Alerts and Privacy.
-            Assert.Equal(tags.IndexOf(nameof(SettingsPage.Alerts)) + 1, tags.IndexOf(nameof(SettingsPage.Notifications)));
-            Assert.Equal(tags.IndexOf(nameof(SettingsPage.Notifications)) + 1, tags.IndexOf(nameof(SettingsPage.Privacy)));
+            // 5.0 (spec 6): Privacy is the second page of the first sidebar group, right after General.
+            Assert.Equal(tags.IndexOf(nameof(SettingsPage.General)) + 1, tags.IndexOf(nameof(SettingsPage.Privacy)));
             foreach (var anchor in new[] { SettingsIndex.Network, SettingsIndex.Agents })
             {
                 window.SelectPage(SettingsPage.Privacy, anchor);

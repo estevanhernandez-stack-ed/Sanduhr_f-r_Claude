@@ -75,6 +75,8 @@ public static class SettingsIndex
     public const string Mcp = "mcp";
     public const string Meters = "meters";
     public const string Glow = "glow";
+    // "glow" is no longer a section (5.0 spec 6): the constant stays for its alias. The hook's own section is "hook".
+    public const string Hook = "hook";
     public const string FolderConfig = "folder-config";
     // Mods & Widgets (slice 4): meters reuses Meters ("meters"), the Installed list keeps ModList ("mods"). ConfigFiles, McpServers,
     // ClaudeMd and Retention were Mods & Config's (slice 1): kept for the aliases to the Claude Code cards.
@@ -151,7 +153,7 @@ public static class SettingsIndex
     public const string WidgetsCatalog = "widgets-catalog";
     public const string WidgetsCompanion = "widgets-companion";
     public const string WidgetsInstalled = "widgets-installed";
-    // Claude Code (S6)
+    // Notifications (5.0 spec 6; it was on the Claude Code page)
     public const string GlowWhere = "glow-where";
     // Widget (slice 5)
     public const string WidgetOptions = "widget-options";
@@ -213,6 +215,8 @@ public static class SettingsIndex
             ["agent notifications", "notify", "agent", "codex", "antigravity", "claude code", "finished", "done", "working"]),
         E(SettingsNames.NotifyShowHeader, SettingsPage.Notifications, NotifyShow,
             ["toast", "windows notification", "desk card", "glow", "flash", "taskbar", "waiting", "finishes", "try it"]),
+        E(SettingsNames.GlowWhere, SettingsPage.Notifications, GlowWhere,
+            ["where the glow shows", "agent glow", "edge light", "screen edge", "monitor", "glow target", "glow place"]),
         E(SettingsNames.NotifyWhenHeader, SettingsPage.Notifications, NotifyWhen,
             ["threshold", "longer than", "every turn", "in front", "terminal", "do not disturb", "idle", "reminder",
              SettingsNames.NotifyIdle]),
@@ -252,15 +256,13 @@ public static class SettingsIndex
             ["folder", "seat", "home", ".claude", "add folder", "forget folder", "linked account", "account folder", "CLAUDE_CONFIG_DIR",
              "statusline", "status line", "prompt", "install statusline", "remove statusline", "segments", "combine", "replace",
              "MCP", "MCP server", "sanduhr-mcp", "agents", "tools", "project totals", "quota tools", "burn attribution",
-             "glow hook", SettingsNames.ClaudeCodeGlowHook, "hooks", "notifications hook", "install", "update", "remove"]),
+             "install", "update", "remove"]),
         E(SettingsNames.FolderHolds, SettingsPage.ClaudeCode, FolderConfig,
             ["settings.json", "readable", "unreadable", "statusline command", "hook groups", "plugin switches", "enabledPlugins",
              "MCP servers", "mcpServers", "CLAUDE.md", "memory", "instructions", "transcripts", "retention", "cleanupPeriodDays",
              "history kept", "refresh", "inventory", "config"]),
-        E(SettingsNames.DeskGlow, SettingsPage.ClaudeCode, Glow,
-            ["glow when Claude needs you", "glow", "edge light"]),
-        E(SettingsNames.GlowWhere, SettingsPage.ClaudeCode, GlowWhere,
-            ["where the glow shows", "screen edge", "monitor", "flash", "taskbar flash", "glow target"]),
+        E(SettingsNames.ClaudeCodeGlowHook, SettingsPage.ClaudeCode, Hook,
+            ["hook", "hooks", "glow hook", "notifications hook", "glow when Claude needs you"]),
 
         E(SettingsNames.MetersSection, SettingsPage.Mods, Meters,
             ["meters", "mod", "sanduhr-meters", "band", "above the prompt", "CLAUDE_CODE_PLUGIN_DIRS", "turn on", "turn off", "per folder",
@@ -451,7 +453,7 @@ public static class SettingsIndex
         [SettingsNames.SessionArchive] = Vault,
         [SettingsNames.FoldersToShare] = Homes,
         [SettingsNames.ShowASample] = Sample,
-        [SettingsNames.ClaudeCodeGlowHook] = Folders,
+        [SettingsNames.ClaudeCodeGlowHook] = Hook,
         [SettingsNames.TranscriptsKept] = FolderConfig,
         [SettingsNames.LetClaudeReadTotals] = Folders,
         [SettingsNames.SnakeSoundAtFull] = Sound,
@@ -734,6 +736,9 @@ public static class SettingsIndex
         new(SettingsPage.ClaudeCode, Meters, "mods", "meters"),
         new(SettingsPage.ClaudeCode, Statusline, "claudecode", Folders),
         new(SettingsPage.ClaudeCode, Mcp, "claudecode", Folders),
+        // 5.0 (spec 6): the glow's place is chosen on Notifications; a link to the old glow section meant its switches.
+        new(SettingsPage.ClaudeCode, GlowWhere, "notifications", GlowWhere),
+        new(SettingsPage.ClaudeCode, Glow, "notifications", NotifyShow),
         new(SettingsPage.Mods, ConfigFiles, "claudecode", "folder-config"),
         new(SettingsPage.Mods, McpServers, "claudecode", "folder-config"),
         new(SettingsPage.Mods, ClaudeMd, "claudecode", "folder-config"),

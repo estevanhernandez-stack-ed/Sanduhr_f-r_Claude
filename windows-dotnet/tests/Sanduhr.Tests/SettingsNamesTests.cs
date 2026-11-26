@@ -473,7 +473,7 @@ public class SettingsNamesTests
         {
             SettingsNames.ModsIntro, SettingsNames.MetersOffVsRemove, SettingsNames.ReadOnlyClaudeCode, SettingsNames.CatalogDisclosure,
             SettingsNames.ShowsInThemes, SettingsNames.ShowsInInk, SettingsNames.ShowsInFonts, SettingsNames.ShowsAsCompanion,
-            SettingsNames.EffectsUnused, SettingsNames.GlowNeedsHook, SettingsNames.AddAccountToLink, SettingsNames.MetersLinkUp,
+            SettingsNames.EffectsUnused, SettingsNames.HookSectionLine, SettingsNames.AddAccountToLink, SettingsNames.MetersLinkUp,
             SettingsNames.UninstallDetail, SettingsNames.ModsPageLine, WidgetCatalogClient.Offline,
             SettingsNames.FolderUnreadableReason, SettingsNames.NoFolderInMods, SettingsNames.NoFolderInClaudeCode,
         })

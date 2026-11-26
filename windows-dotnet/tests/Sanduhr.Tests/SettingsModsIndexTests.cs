@@ -6,12 +6,12 @@ namespace Sanduhr.Tests;
 public sealed class SettingsModsIndexTests
 {
     [Fact]
-    public void The_Claude_Code_page_holds_folders_their_report_and_the_glow()
+    public void The_Claude_Code_page_holds_folders_their_report_and_the_hook()
     {
-        Assert.Equal([SettingsIndex.Folders, SettingsIndex.FolderConfig, SettingsIndex.Glow, SettingsIndex.GlowWhere],
+        Assert.Equal([SettingsIndex.Folders, SettingsIndex.FolderConfig, SettingsIndex.Hook],
             SettingsIndex.EntriesOn(SettingsPage.ClaudeCode).Select(e => e.Anchor));
         Assert.Equal(SettingsNames.FolderHolds, SettingsIndex.Find(SettingsPage.ClaudeCode, SettingsIndex.FolderConfig)!.Title);
-        Assert.Equal(SettingsNames.DeskGlow, SettingsIndex.Find(SettingsPage.ClaudeCode, SettingsIndex.Glow)!.Title);
+        Assert.Equal(SettingsNames.ClaudeCodeGlowHook, SettingsIndex.Find(SettingsPage.ClaudeCode, SettingsIndex.Hook)!.Title);
         Assert.Equal(SettingsNames.FolderHolds, SettingsIndex.CollapsedSections[(SettingsPage.ClaudeCode, SettingsIndex.FolderConfig)]);
         Assert.Empty(SettingsIndex.JumpLinks(SettingsPage.ClaudeCode));   // two sections: no jump links (decision 19)
     }
@@ -33,11 +33,10 @@ public sealed class SettingsModsIndexTests
     [Theory]
     [InlineData("statusline", SettingsIndex.Folders)]
     [InlineData("MCP", SettingsIndex.Folders)]
-    [InlineData("glow hook", SettingsIndex.Folders)]
+    [InlineData("glow hook", SettingsIndex.Hook)]
     [InlineData("cleanupPeriodDays", SettingsIndex.FolderConfig)]
     [InlineData("CLAUDE.md", SettingsIndex.FolderConfig)]
-    [InlineData("glow", SettingsIndex.Glow)]
-    public void Claude_Code_words_land_on_the_card_or_the_glow(string query, string anchor)
+    public void Claude_Code_words_land_on_the_card_or_the_hook(string query, string anchor)
     {
         var top = SettingsIndex.Search(query)[0];
         Assert.Equal((SettingsPage.ClaudeCode, anchor), (top.Entry.Page, top.Entry.Anchor));
@@ -50,7 +49,7 @@ public sealed class SettingsModsIndexTests
         Assert.Contains((SettingsNames.TranscriptsKept, SettingsPage.ClaudeCode), SettingsNames.Table);
         var row = SettingsIndex.All.Single(e => e.Title == SettingsNames.TranscriptsKept);
         Assert.Equal(SettingsNames.FolderHolds, row.CollapsedIn);
-        Assert.Equal(SettingsIndex.Folders, SettingsIndex.NameAnchors[SettingsNames.ClaudeCodeGlowHook]);
+        Assert.Equal(SettingsIndex.Hook, SettingsIndex.NameAnchors[SettingsNames.ClaudeCodeGlowHook]);
     }
 
     [Fact]

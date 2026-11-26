@@ -47,6 +47,7 @@ public sealed partial class NotificationsViewModel : ObservableObject
     {
         _store = store;
         _agentState = agentState;
+        Glow = new GlowPlacementViewModel(store);
         _threshold = ThresholdChoices.Single(c => c.Seconds == NotificationSettings.DefaultThreshold);
         foreach (var agent in AgentSources.Burn) Agents.Add(new NotifyAgentRowViewModel(this, agent));
         Reload();
@@ -72,11 +73,8 @@ public sealed partial class NotificationsViewModel : ObservableObject
     /// <summary>Set by App: show a sample on the toast and the glow.</summary>
     public Action<AgentTurnKind>? TryIt { get; set; }
 
-    /// <summary>Where the glow shows: the picker stays on the Claude Code page until spec 6 moves it.</summary>
-    public SettingsLink GlowWhereLink { get; } = SettingsIndex.Check(SettingsPage.ClaudeCode, SettingsIndex.GlowWhere);
-
-    /// <summary><see cref="GlowWhereLink"/> as the link text a button's <c>SettingsLinkTo.Link</c> carries ("claudecode#glow-where").</summary>
-    public string GlowWhereLinkText => SettingsIndex.PageId(GlowWhereLink.Page) + "#" + GlowWhereLink.Anchor;
+    /// <summary>Where the glow shows (5.0 spec 6): its own view model, so the page's switches and the placement save apart.</summary>
+    public GlowPlacementViewModel Glow { get; }
 
     /// <summary>Reads the saved settings and each agent's state again (Settings does this on each visit).</summary>
     public void Reload()
@@ -94,6 +92,7 @@ public sealed partial class NotificationsViewModel : ObservableObject
             Idle = s.Idle;
             Threshold = ThresholdChoices.Single(c => c.Seconds == s.ThresholdSeconds);
             foreach (var row in Agents) row.Load(s.AgentOn(row.Agent), _agentState(row.Agent));
+            Glow.Reload();
         }
         finally { _loading = false; }
     }

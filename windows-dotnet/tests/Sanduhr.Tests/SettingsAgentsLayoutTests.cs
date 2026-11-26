@@ -86,6 +86,49 @@ public sealed class SettingsAgentsLayoutTests
     }
 
     [Fact]
+    public void Where_the_glow_shows_is_on_Notifications_and_the_hook_has_its_own_section()
+    {
+        Assert.Equal(SettingsNames.GlowWhere, SettingsIndex.Find(SettingsPage.Notifications, SettingsIndex.GlowWhere)!.Title);
+        Assert.Null(SettingsIndex.Find(SettingsPage.ClaudeCode, SettingsIndex.GlowWhere));
+        Assert.Null(SettingsIndex.Find(SettingsPage.ClaudeCode, SettingsIndex.Glow));
+        Assert.Equal(SettingsNames.ClaudeCodeGlowHook, SettingsIndex.Find(SettingsPage.ClaudeCode, SettingsIndex.Hook)!.Title);
+        Assert.Equal([SettingsIndex.NotifyAgents, SettingsIndex.NotifyShow, SettingsIndex.GlowWhere, SettingsIndex.NotifyWhen],
+            SettingsIndex.EntriesOn(SettingsPage.Notifications).Select(e => e.Anchor));
+        Assert.Equal(SettingsPage.Notifications, SettingsNames.DeskPiecePage("glow"));
+    }
+
+    [Theory]
+    [InlineData("claudecode#glow-where", SettingsPage.Notifications, "glow-where")]
+    [InlineData("ClaudeCode#Glow-Where", SettingsPage.Notifications, "glow-where")]
+    [InlineData("claudecode#glow", SettingsPage.Notifications, "notify-show")]
+    [InlineData("notifications#glow-where", SettingsPage.Notifications, "glow-where")]
+    [InlineData("claudecode#hook", SettingsPage.ClaudeCode, "hook")]
+    public void Old_glow_links_land_on_their_new_homes(string link, SettingsPage page, string anchor)
+    {
+        Assert.Equal(new SettingsLink(page, anchor), SettingsIndex.ParseLink(link));
+    }
+
+    [Theory]
+    [InlineData("where the glow shows", SettingsPage.Notifications, "glow-where")]
+    [InlineData("agent glow", SettingsPage.Notifications, "glow-where")]
+    [InlineData("edge light", SettingsPage.Notifications, "glow-where")]
+    [InlineData("glow hook", SettingsPage.ClaudeCode, "hook")]
+    [InlineData("hook", SettingsPage.ClaudeCode, "hook")]
+    public void Glow_and_hook_words_land_on_their_sections(string query, SettingsPage page, string anchor)
+    {
+        var top = SettingsIndex.Search(query)[0].Entry;
+        Assert.Equal((page, anchor), (top.Page, top.Anchor));
+    }
+
+    [Fact]
+    public void Bare_glow_lists_both_glows()
+    {
+        var hits = SettingsIndex.Search("glow").Select(h => (h.Entry.Page, h.Entry.Anchor)).ToList();
+        Assert.Contains((SettingsPage.Notifications, (string?)SettingsIndex.GlowWhere), hits);
+        Assert.Contains(hits, h => h.Page == SettingsPage.DeskLook);
+    }
+
+    [Fact]
     public void Settings_still_opens_on_General()
     {
         Assert.Equal(SettingsPage.General, SettingsNames.Pages[0]);
