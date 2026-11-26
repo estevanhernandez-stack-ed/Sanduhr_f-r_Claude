@@ -14,7 +14,7 @@ public class DeskPieceNamesTests
     [InlineData("nowPlaying", "Now playing")]
     [InlineData("telemetry", "System (CPU, RAM, disk)")]
     [InlineData("weather", "Weather")]
-    [InlineData("glow", "Claude Code glow")]
+    [InlineData("glow", "Agent glow")]
     [InlineData("watchers", "Watchers")]
     [InlineData("launcher", "Launcher")]
     public void EachDrawnPieceHasItsName(string widget, string name) =>

@@ -47,6 +47,45 @@ public sealed class SettingsAgentsLayoutTests
     }
 
     [Fact]
+    public void The_renamed_names_are_the_specs()
+    {
+        Assert.Equal("Agent glow", SettingsNames.DeskGlow);
+        Assert.Equal("Agent glow", SettingsNames.DeskPieceName("glow"));
+        Assert.Equal("What agents can change", SettingsNames.WhatClaudeCanChange);
+        Assert.Equal("What Sanduhr sends off this PC, and what agents can change on it.", SettingsNames.PrivacyLine);
+        Assert.Equal("The switches below say Claude. They cover any agent that uses Sanduhr's MCP server, and each needs it installed.",
+            SettingsNames.AgentsIntro);
+        Assert.Equal(["Claude Code glow"], SettingsNames.RetiredNames("the Claude Code glow"));
+        Assert.Equal(["What Claude can change"], SettingsNames.RetiredNames("What Claude can change"));
+    }
+
+    [Fact]
+    public void Sources_names_every_source_it_reads_from_logs()
+    {
+        Assert.Equal("The AI agents Sanduhr tracks. Codex and Antigravity are read from their own logs on this PC; nothing is sent anywhere.",
+            SettingsNames.SourcesIntro);
+        foreach (var source in AgentSources.All.Where(s => s != AgentSources.Claude).Concat(AgentSources.ActivityOnly))
+            Assert.Contains(AgentSources.Name(source), SettingsNames.SourcesIntro);
+        Assert.Equal(SettingsNames.SourcesTitle, SettingsIndex.Find(SettingsPage.UsageSources, SettingsIndex.SourcesList)!.Title);
+    }
+
+    [Theory]
+    [InlineData("codex", SettingsPage.UsageSources)]
+    [InlineData("antigravity", SettingsPage.UsageSources)]
+    [InlineData("activity only", SettingsPage.UsageSources)]
+    [InlineData("limit alerts", SettingsPage.Alerts)]
+    [InlineData("limit warnings", SettingsPage.Alerts)]
+    [InlineData("alerts", SettingsPage.Alerts)]
+    [InlineData("notifications", SettingsPage.Notifications)]
+    [InlineData("agent notifications", SettingsPage.Notifications)]
+    [InlineData("agents", SettingsPage.Privacy)]
+    [InlineData("what Claude can change", SettingsPage.Privacy)]
+    public void Words_land_on_the_page_that_owns_them(string query, SettingsPage page)
+    {
+        Assert.Equal(page, SettingsIndex.Search(query)[0].Entry.Page);
+    }
+
+    [Fact]
     public void Settings_still_opens_on_General()
     {
         Assert.Equal(SettingsPage.General, SettingsNames.Pages[0]);

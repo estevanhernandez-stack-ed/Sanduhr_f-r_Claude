@@ -218,8 +218,8 @@ public static class SettingsNames
     /// what the Desk draws, as the tour does (WF16).</summary>
     public const string DeskSwitch = "Desk: a clock, your meters, a message and more on the desktop";
     /// <summary>Claude Code: the install that tells Sanduhr a turn started, waits or finished (WF11). "Claude Code glow hook" until 5.0
-    /// (spec 4): it feeds the notification and the Desk card first, so it is the Claude Code hook. "Claude Code glow" is the
-    /// section and the Desk piece.</summary>
+    /// (spec 4): it feeds the notification and the Desk card first, so it is the Claude Code hook. The Desk piece is "Agent glow"
+    /// since 5.0 (spec 6): the glow lights for every agent.</summary>
     public const string ClaudeCodeGlowHook = "Claude Code hook";
     /// <summary>Claude Code: a piece installed in an older version. "Update…" beside it is the verb (WF42).</summary>
     public const string PieceOutdated = "Installed, but not the current version.";
@@ -243,7 +243,7 @@ public static class SettingsNames
     public const string DeskTelemetry = "System (CPU, RAM, disk)";
     public const string DeskWeather = "Weather";
     /// <summary>Desk, Pieces: the glow's spot (spec 7.3), named as Arrange mode labels it.</summary>
-    public const string DeskGlow = "Claude Code glow";
+    public const string DeskGlow = "Agent glow";
     /// <summary>Desk, Pieces: the watchers (spec 6.9), live cards for work an agent is watching.</summary>
     public const string DeskWatchers = "Watchers";
     /// <summary>Desk, Pieces: the Launcher, buttons that open apps and links from the desktop.</summary>
@@ -771,10 +771,10 @@ public static class SettingsNames
     // ---- Settings v2, slice 6: Privacy (WF6, WF10) and About, Updates. Every row says what the code does (decisions 2, 3, 9). ----
 
     /// <summary>Privacy's first line.</summary>
-    public const string PrivacyLine = "What Sanduhr sends off this PC, and what Claude can change on it.";
+    public const string PrivacyLine = "What Sanduhr sends off this PC, and what agents can change on it.";
     /// <summary>Privacy's two sections (spec, Privacy: network and agents).</summary>
     public const string WhatLeavesThisPc = "What leaves this PC";
-    public const string WhatClaudeCanChange = "What Claude can change";
+    public const string WhatClaudeCanChange = "What agents can change";
     /// <summary>What leaves this PC: each row's three lines start with these.</summary>
     public const string NetworkWhenLabel = "When:";
     public const string NetworkCarriesLabel = "Carries:";
@@ -896,7 +896,7 @@ public static class SettingsNames
 
     // What Claude can change (AgentConsents.All).
     /// <summary>The spec's line, with "in a folder" dropped: a server set up by hand outside Claude Code folders works too (decision 11).</summary>
-    public const string AgentsIntro = "Claude means any agent that uses Sanduhr's MCP server. Claude reaches these through that server, and each needs it installed.";
+    public const string AgentsIntro = "The switches below say Claude. They cover any agent that uses Sanduhr's MCP server, and each needs it installed.";
     // After an install, the launcher is started the way Claude Code starts it and asked one initialize (#144). No path in any
     // of these: they show in the status line, which streamer mode does not mask.
     public const string McpInstalledChecking = "MCP server installed. Checking that it starts…";
@@ -1249,7 +1249,22 @@ public static class SettingsNames
     // ---- Drawers (5.0 drawers spec) ----
     // ---- Usage, Sources (agent layer): one row per AI plan Sanduhr tracks ----
     public const string SourcesTitle = "Sources";
-    public const string SourcesIntro = "The AI plans Sanduhr tracks. Codex is read from its own logs on this PC; nothing is sent anywhere.";
+    /// <summary>The Sources page's first line. It names every source read from its own logs (5.0 spec 6: it named only Codex), built
+    /// from <see cref="AgentSources"/> so a source added later joins the sentence. Claude's plan is not read from logs.</summary>
+    public static string SourcesIntro { get; } = SourcesIntroFor(
+        [.. AgentSources.All.Where(s => s != AgentSources.Claude).Concat(AgentSources.ActivityOnly).Select(AgentSources.Name)]);
+
+    internal static string SourcesIntroFor(IReadOnlyList<string> names)
+    {
+        string list = names.Count switch
+        {
+            0 => "Agents",
+            1 => names[0],
+            _ => $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}",
+        };
+        string verb = names.Count == 1 ? "is read from its own logs" : "are read from their own logs";
+        return $"The AI agents Sanduhr tracks. {list} {verb} on this PC; nothing is sent anywhere.";
+    }
     public const string SourcesCodexNotInstalled = "Codex isn't installed on this PC.";
     public const string SourcesPrimary = "Primary";
     /// <summary>The group the Primary radios sit in, for a screen reader.</summary>
@@ -1520,6 +1535,9 @@ public static class SettingsNames
         ("History settings…", LinkTitle(SettingsPage.ClaudeUsage), true),
         // 5.0 (spec 6): the page is "Usage", the Mac's word. Its id in links stays "claudeusage".
         ("Claude Usage", PageTitle(SettingsPage.ClaudeUsage), false),
+        // 5.0 (spec 6): the glow lights for every agent, and Privacy's heading says agents.
+        ("Claude Code glow", DeskGlow, false),
+        ("What Claude can change", WhatClaudeCanChange, false),
     ];
 
     /// <summary>The retired names <paramref name="text"/> still uses, empty when it uses none.</summary>

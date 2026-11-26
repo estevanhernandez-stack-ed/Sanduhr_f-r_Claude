@@ -12,11 +12,11 @@ public class SettingsSlice6NamesTests
     {
         Assert.Equal("Privacy", SettingsNames.PrivacyTitle);
         Assert.Equal("What leaves this PC", SettingsNames.WhatLeavesThisPc);
-        Assert.Equal("What Claude can change", SettingsNames.WhatClaudeCanChange);
+        Assert.Equal("What agents can change", SettingsNames.WhatClaudeCanChange);
         Assert.Equal("Check for updates once a day", SettingsNames.CheckForUpdatesDaily);
         Assert.Equal("Check now", SettingsNames.CheckNow);
         Assert.Equal("The Microsoft Store keeps Sanduhr up to date.", SettingsNames.StoreKeepsUpToDate);
-        Assert.StartsWith("Claude means any agent that uses Sanduhr's MCP server.", SettingsNames.AgentsIntro);
+        Assert.StartsWith("The switches below say Claude.", SettingsNames.AgentsIntro);
     }
 
     [Fact]

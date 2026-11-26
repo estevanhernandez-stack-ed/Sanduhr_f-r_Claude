@@ -200,7 +200,8 @@ public static class SettingsIndex
              "sign out", "delete account", "history file", SettingsNames.LinkedFolders]),
 
         E("Alerts", SettingsPage.Alerts, Notifications,
-            ["notification", "toast", "enable alerts", "projection", "pace", "reset notifications", "Focus Assist"]),
+            ["notification", "toast", "enable alerts", "projection", "pace", "reset notifications", "Focus Assist",
+             "limit alerts", "limit warnings", "usage alerts"]),
         E("Warn at and Urgent at", SettingsPage.Alerts, Thresholds, ["threshold", "warn", "urgent", "percent"]),
         E(SettingsNames.EachLimitSection, SettingsPage.Alerts, EachLimit,
             ["limit", "limits", "each limit", "per limit", "hide", "hidden", "hidden limits", "show", "mute", "stop warnings", "warn again",
@@ -230,9 +231,9 @@ public static class SettingsIndex
         E(SettingsNames.WhatClaudeCanChange, SettingsPage.Privacy, Agents,
             ["agents", "agent", "consent", "consents", "permission", "permissions", "allow", "what can Claude do"]),
 
-        E(AgentSources.Name(AgentSources.Codex), SettingsPage.UsageSources, SourcesList,
-            ["sources", "codex", "OpenAI", "primary", "primary source", "color", "colors", "colour", "hex", "reset color", "alerts", "tray",
-             "combined bars", "not installed"]),
+        E(SettingsNames.SourcesTitle, SettingsPage.UsageSources, SourcesList,
+            ["sources", "codex", "OpenAI", "antigravity", "agy", "Google", "activity only", "primary", "primary source", "color",
+             "colors", "colour", "hex", "reset color", "alerts", "tray", "combined bars", "not installed"]),
 
         E(SettingsNames.MeterHistorySection, SettingsPage.ClaudeUsage, MeterHistory,
             ["history", "30 days", "week", "month", "account", "all accounts", "chart", "graph", "meters over time"], MetersView),
@@ -496,9 +497,9 @@ public static class SettingsIndex
         [SettingsPage.Accounts] = ["sign in", "account"],
         [SettingsPage.Alerts] = ["notification", "warning"],
         [SettingsPage.Notifications] = ["agent notifications", "toast", "finished", "waiting on you"],
-        [SettingsPage.Privacy] = ["privacy", "what leaves this PC", "what Claude can change", "agents", "network"],
+        [SettingsPage.Privacy] = ["privacy", "what leaves this PC", "what Claude can change", "what agents can change", "agents", "network"],
         // "vault" lives on the archive section only: as a page synonym it ties the section at rank 1 and the page row wins.
-        [SettingsPage.UsageSources] = ["sources", "codex", "primary", "colors"],
+        [SettingsPage.UsageSources] = ["sources", "codex", "antigravity", "primary", "colors"],
         [SettingsPage.ClaudeUsage] = ["Claude Code", "tokens", "usage", "claude usage"],
         [SettingsPage.ClaudeCode] = ["Claude Code folders", "folder", "seat", "pieces"],
         [SettingsPage.Mods] = ["mod", "plugin", "widget packs", "extensions", "add-ons"],
