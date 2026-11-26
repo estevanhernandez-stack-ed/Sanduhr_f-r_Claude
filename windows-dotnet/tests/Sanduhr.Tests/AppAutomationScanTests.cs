@@ -95,4 +95,20 @@ public sealed class AppAutomationScanTests
             .Select(g => $"\"{g.Key}\": {string.Join(", ", g.Select(t => t.File))}").ToList();
         Assert.True(dupes.Count == 0, Environment.NewLine + string.Join(Environment.NewLine, dupes));
     }
+
+    [Fact]
+    public void No_plain_checkbox_radio_or_toggle_button_acts_through_a_command()
+    {
+        // UI Automation's Toggle and Select change the value and never run a Command, so such a control does nothing for a
+        // screen reader or an agent. Use controls:CommandCheckBox or controls:CommandToggleButton, or act on the value.
+        var bad = new List<string>();
+        foreach (var file in Files("*.xaml"))
+        {
+            var xaml = Regex.Replace(File.ReadAllText(file), "<!--.*?-->", "", RegexOptions.Singleline);
+            foreach (Match m in Regex.Matches(xaml, @"<(CheckBox|RadioButton|ToggleButton)\b[^>]*>", RegexOptions.Singleline))
+                if (Regex.IsMatch(m.Value, @"\sCommand\s*="))
+                    bad.Add($"{Rel(file)}: <{m.Groups[1].Value}> with a Command");
+        }
+        Assert.True(bad.Count == 0, Environment.NewLine + string.Join(Environment.NewLine, bad));
+    }
 }

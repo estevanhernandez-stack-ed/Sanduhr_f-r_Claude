@@ -4,6 +4,8 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using Sanduhr.App.Controls;
 using Sanduhr.App.Services;
 using Sanduhr.App.ViewModels;
 using Sanduhr.App.Views;
@@ -243,6 +245,45 @@ public sealed class ModalAutomationTests : AppWindowFixture
         Assert.Equal(1, asked);
         Assert.Equal(plate, match.Editor.Plate);
         Assert.Equal(glow, match.Editor.Glow);
+    });
+
+    private static void ToggledByAClient(ToggleButton control, Func<int> ran)
+    {
+        var host = new Window { Content = control };
+        OffScreen(host);
+        host.Show();
+        try
+        {
+            host.UpdateLayout();
+            var peer = UIElementAutomationPeer.CreatePeerForElement(control);
+            var toggle = (IToggleProvider)peer.GetPattern(PatternInterface.Toggle);
+
+            toggle.Toggle();
+            Assert.Equal(0, ran());   // posted, like a button's Invoke: a question the command asks cannot hold the call
+            Pump();
+            Assert.Equal(1, ran());
+            Assert.Equal(ToggleState.On, toggle.ToggleState);
+
+            control.IsEnabled = false;
+            Assert.Throws<ElementNotEnabledException>(() => toggle.Toggle());
+            Pump();
+            Assert.Equal(1, ran());
+        }
+        finally { host.Close(); }
+    }
+
+    [Fact]
+    public void A_command_checkbox_runs_its_command_when_a_client_toggles_it() => AppHost.Run(() =>
+    {
+        int ran = 0;
+        ToggledByAClient(new CommandCheckBox { Command = new CommunityToolkit.Mvvm.Input.RelayCommand(() => ran++) }, () => ran);
+    });
+
+    [Fact]
+    public void A_command_toggle_button_runs_its_command_when_a_client_toggles_it() => AppHost.Run(() =>
+    {
+        int ran = 0;
+        ToggledByAClient(new CommandToggleButton { Command = new CommunityToolkit.Mvvm.Input.RelayCommand(() => ran++) }, () => ran);
     });
 }
 
