@@ -6,7 +6,7 @@ namespace Sanduhr.Core;
 /// <summary>
 /// One searchable place in Settings: a page (no anchor), a section or a control. The anchor is
 /// page-local and marks the element Settings scrolls to. <paramref name="Subsection"/> names the
-/// Claude Usage view (Overview, Trends, Sessions) the anchor sits in, null elsewhere.
+/// Usage view (Overview, Trends, Sessions) the anchor sits in, null elsewhere.
 /// <paramref name="CollapsedIn"/> names the collapsed section it sits in ("Advanced"), so a search
 /// result can say so and opening it can unfold the section; null while it is always shown.
 /// </summary>
@@ -56,13 +56,13 @@ public static class SettingsIndex
     public const string StreamerAllowlist = "streamer-allowlist";
     public const string Network = "network";
     public const string Agents = "agents";
-    // History (retired in slice 5): kept for the aliases to Claude Usage, Meters
+    // History (retired in slice 5): kept for the aliases to Usage, Meters
     public const string Chart = "chart";
     public const string HistoryExport = "export";
-    // Usage, Sources (agent layer)
+    // Sources (agent layer)
     public const string SourcesList = "sources";
-    // Claude Usage
-    /// <summary>Claude Usage, Meters (slice 5): the meter history and its export.</summary>
+    // Usage
+    /// <summary>Usage, Meters (slice 5): the meter history and its export.</summary>
     public const string MeterHistory = "meters";
     public const string MeterHistoryExport = "meters-export";
     public const string Overview = "overview";
@@ -167,7 +167,7 @@ public static class SettingsIndex
     public const string Where = "where";
     public const string Reset = "reset";
 
-    /// <summary>The Claude Usage views an anchor can sit in.</summary>
+    /// <summary>The Usage views an anchor can sit in.</summary>
     public const string MetersView = SettingsNames.MetersView;
     public const string OverviewView = "Overview";
     public const string TrendsView = "Trends";

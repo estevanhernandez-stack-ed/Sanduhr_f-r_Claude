@@ -28,7 +28,7 @@ public sealed record GlowTargetSettings(GlowTargetKind Kind, GlowEdgeSide Side, 
     public GlowTargetKind Effective(bool deskShowsGlow) =>
         Kind == GlowTargetKind.Desk && !deskShowsGlow ? GlowTargetKind.Window : Kind;
 
-    /// <summary>The caption under the four choices on the Claude Code page.</summary>
+    /// <summary>The caption under the four choices, on the Notifications page (the Claude Code page keeps the hook section).</summary>
     public const string DeskCaption =
         "On the Desk while it is on and in sight; otherwise at the top of the window you're working in.";
 

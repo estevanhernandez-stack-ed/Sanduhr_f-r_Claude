@@ -27,7 +27,7 @@ public sealed record LegendItem(string Label, Brush Swatch)
 }
 
 /// <summary>
-/// Backs Settings, Claude Usage, Meters — the 30-day meter history with the per-account
+/// Backs Settings, Usage, Meters — the 30-day meter history with the per-account
 /// vs all-accounts overlay toggle, the Week/Month window selector, the legend, and
 /// the CSV export (Clear moved to Accounts, Data for this account, in Settings v2). Ported from
 /// <c>settings_dialog._build_history_tab</c> + the surrounding handlers.

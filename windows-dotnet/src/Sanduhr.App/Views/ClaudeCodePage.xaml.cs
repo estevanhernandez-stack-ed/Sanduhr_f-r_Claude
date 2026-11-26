@@ -7,7 +7,7 @@ using Sanduhr.App.ViewModels;
 
 namespace Sanduhr.App.Views;
 
-/// <summary>Settings, Claude Code (Settings v2 slice 4): one card per folder, and the Claude Code glow. DataContext: the ClaudeCodeViewModel.</summary>
+/// <summary>Settings, Claude Code (Settings v2 slice 4): one card per folder and the hook section (where the glow shows is on Notifications). DataContext: the ClaudeCodeViewModel.</summary>
 public partial class ClaudeCodePage : UserControl
 {
     private ClaudeCodeViewModel? _vm;

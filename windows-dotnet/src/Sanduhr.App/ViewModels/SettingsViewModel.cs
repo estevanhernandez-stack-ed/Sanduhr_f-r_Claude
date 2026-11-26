@@ -8,7 +8,7 @@ using Sanduhr.Core;
 namespace Sanduhr.App.ViewModels;
 
 /// <summary>
-/// Backs the Settings window's pages. It owns one view model per page (accounts, alerts, history, Claude Usage and
+/// Backs the Settings window's pages. It owns one view model per page (accounts, alerts, history, Usage and
 /// Claude Code, publish, themes, the Desk pages, Now Playing, Weather and Mods &amp; Widgets), the search box's
 /// <see cref="Search"/>, the shortcut recorder, and the commands the About page and the sidebar's foot call: What's
 /// New, the tour, open a folder or link, Reset and Quit.
@@ -21,20 +21,20 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
     /// open folder, installed-themes management.</summary>
     public ThemesViewModel Themes { get; }
 
-    /// <summary>Backs Claude Usage, Meters (the 30-day meter history; the History page until Settings v2, slice 5).
+    /// <summary>Backs Usage, Meters (the 30-day meter history; the History page until Settings v2, slice 5).
     /// The same object as ClaudeCode.Meters.</summary>
     public HistoryTabViewModel History { get; }
 
-    /// <summary>Backs Claude Usage: Meters, Overview, Trends and Sessions.</summary>
+    /// <summary>Backs Usage: Meters, Overview, Trends and Sessions.</summary>
     public ClaudeCodeTabViewModel ClaudeCode { get; }
 
-    /// <summary>Backs the Claude Code page: folders, accounts linked to them, Sanduhr's pieces and the glow.</summary>
+    /// <summary>Backs the Claude Code page: folders, accounts linked to them and Sanduhr's pieces (where the glow shows is on Notifications).</summary>
     public ClaudeCodeViewModel ClaudeCodePage { get; }
 
     /// <summary>Settings, Desk (spec 5.1).</summary>
     public DeskSettingsViewModel Desk { get; }
 
-    /// <summary>Settings, Usage, Sources (agent layer): on, primary, color and alerts for each source.</summary>
+    /// <summary>Settings, Sources (agent layer): on, primary, color and alerts for each source.</summary>
     public SourcesViewModel Sources { get; }
 
     /// <summary>Settings, Notifications (5.0 spec 4): which agents notify, where it shows and when.</summary>

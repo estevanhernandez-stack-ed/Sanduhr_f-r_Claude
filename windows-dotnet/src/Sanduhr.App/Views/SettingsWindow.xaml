@@ -473,7 +473,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- Claude Usage sub-nav pills (Overview / Trends / Sessions) — same
+        <!-- Usage sub-nav pills (Overview / Trends / Sessions) — same
              accent-fill-when-active grammar as the History RangePills. -->
         <Style x:Key="CcNavMeters" TargetType="Button" BasedOn="{StaticResource FlatButton}">
             <Style.Triggers>
@@ -1251,7 +1251,7 @@
                     <views:NotificationsPage />
                 </TabItem>
 
-                <!-- Claude Usage (WS-C; Settings v2, slice 5): Meters / Overview / Trends / Sessions over the meter history,
+                <!-- Usage (WS-C; Settings v2, slice 5): Meters / Overview / Trends / Sessions over the meter history,
                      the session archive and the live session-log reader.
                      DataContext must live ON the TabItem: the CcSection* visibility triggers resolve
                      DataContext.Section through AncestorType=TabItem (a child-level DataContext never

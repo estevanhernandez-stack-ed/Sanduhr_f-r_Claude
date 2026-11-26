@@ -425,7 +425,11 @@ from their own art does that with Claude outside Sanduhr; Sanduhr just uses the 
 - **Hand checks on an installed test build (spec section 12):** the sidebar read with Narrator; each search in the spec's table;
   `Sanduhr.exe --settings claudecode#glow-where` and `--settings claudeusage`; a Desk Pieces "Notifications settings…" press; a source
   switched on with Usage, Overview open; the stop-archiving question driven by a UI Automation client in another process (Toggle
-  returns, the dialog is found by its name from the desktop root, "Keep data" is invoked).
+  returns, the dialog is found by its name from the desktop root, "Keep data" is invoked); the Claude Code folder consent dialog found by
+  its heading from the desktop root with a UI Automation client.
+- **Some dialog title lines are a section or window name, not a question** ("Sign in to Claude", "Themes", the setup window's title, the
+  Follow switch's own label), so two different dialogs can share a name for a UI Automation client. A copy pass to make every title line
+  a question is its own change.
 - **The "Let Claude…" switches keep their words;** renaming them is a cross-platform call.
 - **For the Mac agent:** PRIVACY.md's paragraph "The Claude Usage page (item 48)" describes the Mac's page under its old title; the Mac
   has no Agents group yet, and this layout is the one to match.

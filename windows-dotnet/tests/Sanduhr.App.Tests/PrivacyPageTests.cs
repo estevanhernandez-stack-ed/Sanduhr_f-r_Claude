@@ -9,7 +9,7 @@ using Sanduhr.Core;
 
 namespace Sanduhr.App.Tests;
 
-/// <summary>Settings v2, slice 6: the Privacy page sits right after General (5.0 spec 6), shows every row of What leaves this PC and What Claude can change, and
+/// <summary>Settings v2, slice 6: the Privacy page sits right after General (5.0 spec 6), shows every row of What leaves this PC and What agents can change, and
 /// its links land where they say, the catalog's never opening the catalog.</summary>
 [Collection("SettingsWindow")]
 public sealed class PrivacyPageTests : AppWindowFixture

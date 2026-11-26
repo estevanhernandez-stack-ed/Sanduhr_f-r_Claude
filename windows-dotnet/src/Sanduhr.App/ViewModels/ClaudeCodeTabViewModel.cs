@@ -6,7 +6,7 @@ using Sanduhr.Core;
 namespace Sanduhr.App.ViewModels;
 
 /// <summary>
-/// Parent of Settings, Claude Usage: owns the Meters / Overview / Trends / Sessions views and fans refreshes to the one shown.
+/// Parent of Settings, Usage: owns the Meters / Overview / Trends / Sessions views and fans refreshes to the one shown.
 /// Meters is the 30-day meter history (Settings v2, slice 5: it was the History page) and the first view; the other three read the
 /// session archive and the live session logs.
 /// </summary>

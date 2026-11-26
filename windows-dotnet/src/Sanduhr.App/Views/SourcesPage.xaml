@@ -5,7 +5,7 @@
              xmlns:controls="clr-namespace:Sanduhr.App.Controls"
              xmlns:core="clr-namespace:Sanduhr.Core;assembly=Sanduhr.Core"
              Focusable="False">
-    <!-- Settings, Usage, Sources (agent layer): one row per source, with on, primary, color and alerts.
+    <!-- Settings, Sources (agent layer): one row per source, with on, primary, color and alerts.
          Hosted in SettingsWindow. DataContext: the SourcesViewModel. Tab order within a row: On, Primary, Color, Reset, Alerts. -->
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolVis" />

@@ -267,8 +267,9 @@ Changed in the same build:
 - **`docs/themes/AGENT_PROMPT.md`:** its path to the MCP install was stale before this; it now names the
   Claude Code page.
 - **`CHANGELOG.md`** under Unreleased, and **one What's New card** for 5.0 that says the sidebar has an
-  Agents group, Claude Usage is now Usage, and the glow's placement is on Notifications. Its Show me opens
-  `notifications#glow-where`.
+  Agents group and that where the glow shows is on Notifications. It does not name the old page title: a
+  card may not use a retired name (the retired-names guard refuses it), and the changelog carries the
+  rename. Its Show me opens `notifications#glow-where`.
 
 Carried to the release paperwork, as lines added to the umbrella's "For the release paperwork":
 
