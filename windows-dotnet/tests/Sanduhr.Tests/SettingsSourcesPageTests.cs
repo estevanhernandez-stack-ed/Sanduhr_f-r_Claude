@@ -2,14 +2,14 @@ using Sanduhr.Core;
 
 namespace Sanduhr.Tests;
 
-/// <summary>The Sources page's place in Settings (agent layer, Task 8): first in Usage, titled, searchable.</summary>
+/// <summary>The Sources page's place in Settings (agent layer, Task 8): first in Agents, titled, searchable.</summary>
 public sealed class SettingsSourcesPageTests
 {
     [Fact]
-    public void Sources_is_the_first_page_of_Usage_before_Claude_Usage_and_Publish()
+    public void Sources_is_the_first_page_of_Agents()
     {
-        var usage = SettingsNames.Sidebar.Single(g => g.Title == "Usage");
-        Assert.Equal([SettingsPage.UsageSources, SettingsPage.ClaudeUsage, SettingsPage.Publish], usage.Pages.ToArray());
+        var agents = SettingsNames.Sidebar.Single(g => g.Title == "Agents");
+        Assert.Equal([SettingsPage.UsageSources, SettingsPage.Accounts, SettingsPage.ClaudeCode, SettingsPage.Notifications], agents.Pages.ToArray());
         Assert.Equal("Sources", SettingsNames.PageTitle(SettingsPage.UsageSources));
     }
 

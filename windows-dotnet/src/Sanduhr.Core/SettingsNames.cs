@@ -35,15 +35,16 @@ public static class SettingsNames
     // ---- Pages ----
 
     /// <summary>The sidebar: six groups, each page once. Widget is a page since slice 5; Widget with no anchor still means the widget itself
-    /// (SettingsIndex.ShowsTheWidget). Settings v2 names the groups: "Extend" (Claude Code and Mods &amp; Widgets, which holds widget packs too)
-    /// and "Desktop" (the Mac's word, and no longer its first page's title). Retired pages (Widgets since slice 4, History since slice 5) stay in
+    /// (SettingsIndex.ShowsTheWidget). 5.0 (spec 6) groups it for a multi-agent app: "Agents" (who Sanduhr tracks and how they reach
+    /// you), "Pacing &amp; usage" (the limits and the record; never just "Usage", which is its first page's title), "Widget" (which
+    /// holds Mods &amp; Widgets too) and "Desktop" (the Mac's word). Retired pages (Widgets since slice 4, History since slice 5) stay in
     /// <see cref="SettingsPage"/> for their aliases but are in no group.</summary>
     public static IReadOnlyList<SettingsGroup> Sidebar { get; } =
     [
-        new(null, [SettingsPage.General, SettingsPage.Accounts, SettingsPage.Alerts, SettingsPage.Notifications, SettingsPage.Privacy]),
-        new("Usage", [SettingsPage.UsageSources, SettingsPage.ClaudeUsage, SettingsPage.Publish]),
-        new("Extend", [SettingsPage.ClaudeCode, SettingsPage.Mods]),
-        new("Widget", [SettingsPage.Widget, SettingsPage.Themes]),
+        new(null, [SettingsPage.General, SettingsPage.Privacy]),
+        new("Agents", [SettingsPage.UsageSources, SettingsPage.Accounts, SettingsPage.ClaudeCode, SettingsPage.Notifications]),
+        new("Pacing & usage", [SettingsPage.ClaudeUsage, SettingsPage.Alerts, SettingsPage.Publish]),
+        new("Widget", [SettingsPage.Widget, SettingsPage.Themes, SettingsPage.Mods]),
         new("Desktop", [SettingsPage.Desk, SettingsPage.DeskLook, SettingsPage.DeskMessage, SettingsPage.NowPlaying, SettingsPage.Weather,
             SettingsPage.Watchers, SettingsPage.Launcher, SettingsPage.Drawers]),
         new("Help", [SettingsPage.About]),

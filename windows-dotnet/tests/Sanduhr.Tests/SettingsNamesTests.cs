@@ -182,8 +182,8 @@ public class SettingsNamesTests
     [Fact]
     public void Group_titles_follow_the_v2_sidebar()
     {
-        // "Extend" holds Claude Code and Mods (it will hold widget packs too); "Desktop" no longer repeats its first page.
-        Assert.Equal(new string?[] { null, "Usage", "Extend", "Widget", "Desktop", "Help" },
+        // 5.0 (spec 6): "Agents" and "Pacing & usage" replace "Usage" and "Extend"; "Desktop" still does not repeat its first page.
+        Assert.Equal(new string?[] { null, "Agents", "Pacing & usage", "Widget", "Desktop", "Help" },
             SettingsNames.Sidebar.Select(g => g.Title).ToArray());
     }
 

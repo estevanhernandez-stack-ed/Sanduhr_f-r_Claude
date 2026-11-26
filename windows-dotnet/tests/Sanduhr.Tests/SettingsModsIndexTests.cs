@@ -63,9 +63,9 @@ public sealed class SettingsModsIndexTests
     // ---- the page flip ----
 
     [Fact]
-    public void Mods_and_Widgets_is_the_Extend_groups_second_page_and_Widgets_leaves_the_sidebar()
+    public void Mods_and_Widgets_is_the_Widget_groups_last_page_and_Widgets_leaves_the_sidebar()
     {
-        Assert.Equal([SettingsPage.ClaudeCode, SettingsPage.Mods], SettingsNames.Sidebar.Single(g => g.Title == "Extend").Pages);
+        Assert.Equal(SettingsPage.Mods, SettingsNames.Sidebar.Single(g => g.Title == "Widget").Pages[^1]);
         Assert.DoesNotContain(SettingsPage.Widgets, SettingsNames.Pages);
         Assert.Equal("Mods & Widgets", SettingsNames.PageTitle(SettingsPage.Mods));
         Assert.Equal("Mods & Widgets settings…", SettingsNames.LinkTitle(SettingsPage.Mods));

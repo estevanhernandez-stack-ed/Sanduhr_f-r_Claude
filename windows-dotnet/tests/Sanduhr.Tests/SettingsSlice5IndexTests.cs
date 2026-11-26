@@ -144,7 +144,7 @@ public class SettingsSlice5IndexTests
     {
         Assert.Contains(SettingsPage.Widget, SettingsNames.Pages);
         Assert.Equal("Widget", SettingsNames.GroupTitle(SettingsPage.Widget));
-        Assert.Equal([SettingsPage.Widget, SettingsPage.Themes], SettingsNames.Sidebar.Single(g => g.Title == "Widget").Pages);
+        Assert.Equal([SettingsPage.Widget, SettingsPage.Themes, SettingsPage.Mods], SettingsNames.Sidebar.Single(g => g.Title == "Widget").Pages);
         Assert.True(SettingsIndex.ShowsTheWidget(new SettingsLink(SettingsPage.Widget, null)));
         Assert.True(SettingsIndex.ShowsTheWidget(SettingsIndex.ParseLink("widget")!));
         Assert.True(SettingsIndex.ShowsTheWidget(SettingsIndex.ParseLink("widget#tray")!));   // an anchor the page doesn't have drops
