@@ -50,10 +50,30 @@ public sealed class AppAutomationScanTests
             var root = xaml[..(xaml.IndexOf('>') + 1)];
             var title = Regex.Match(root, "\\sTitle=\"([^\"]*)\"").Groups[1].Value;
             var behind = file + ".cs";
-            bool setInCode = File.Exists(behind) && Regex.IsMatch(Code(behind), @"(^|[\s;{(])Title\s*=\s*[^=]", RegexOptions.Multiline);
+            // A statement of its own (`Title = x;` or `this.Title = x;`), never an initializer on some other object, and never the bare app name.
+            bool setInCode = File.Exists(behind) && Regex.Matches(Code(behind), @"^\s*(?:this\.)?Title\s*=(?!=)\s*(?<v>[^;]*);", RegexOptions.Multiline)
+                .Any(m => m.Groups["v"].Value.Trim() != "\"Sanduhr\"");
             if ((title.Length == 0 || title == "Sanduhr") && !setInCode)
                 bad.Add($"{Rel(file)}: the window's Title is \"{title}\" and its code never sets one");
         }
         Assert.True(bad.Count == 0, Environment.NewLine + string.Join(Environment.NewLine, bad));
+    }
+
+    [Fact]
+    public void No_two_windows_share_a_literal_name()
+    {
+        var titles = new List<(string Title, string File)>();
+        foreach (var file in Files("*.xaml"))
+        {
+            var xaml = File.ReadAllText(file);
+            if (!Regex.IsMatch(xaml, @"^\s*<Window\b", RegexOptions.Multiline)) continue;
+            var root = xaml[..(xaml.IndexOf('>') + 1)];
+            var m = Regex.Match(root, "\\sTitle=\"([^\"]*)\"");
+            if (m.Success && m.Groups[1].Value.Length > 0 && !m.Groups[1].Value.StartsWith('{'))
+                titles.Add((m.Groups[1].Value, Rel(file)));
+        }
+        var dupes = titles.GroupBy(t => t.Title).Where(g => g.Count() > 1)
+            .Select(g => $"\"{g.Key}\": {string.Join(", ", g.Select(t => t.File))}").ToList();
+        Assert.True(dupes.Count == 0, Environment.NewLine + string.Join(Environment.NewLine, dupes));
     }
 }
