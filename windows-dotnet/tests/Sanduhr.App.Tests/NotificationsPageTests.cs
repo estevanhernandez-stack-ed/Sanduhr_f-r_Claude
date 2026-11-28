@@ -176,15 +176,27 @@ public sealed class NotificationsPageTests : AppWindowFixture
                 .Where(p => p.GetAutomationControlType() is AutomationControlType.Button or AutomationControlType.CheckBox
                     or AutomationControlType.ComboBox)
                 .Where(p => p is not UIElementAutomationPeer shown || shown.Owner.IsVisible)   // the walk lists collapsed controls too
+                .Where(p => !IsScrollBarPart(p))
                 .ToList();
             // Three agents; toast, card, two glows, flash, in front, the idle reminder; the threshold and the glow's target; two Try it.
             // The edge and monitor lists show only for a screen edge. If the count is off, print each peer's type and name before
             // touching the number: a control with no name is what this test is for.
-            Assert.Equal(3 + 7 + 2 + 2, controls.Count);
+            Assert.True(controls.Count == 3 + 7 + 2 + 2,
+                "the page's controls: " + string.Join(" | ", controls.Select(p => p.GetAutomationControlType() + ":" + p.GetName())));
             Assert.All(controls, p => Assert.False(string.IsNullOrWhiteSpace(p.GetName())));
         }
         finally { window.Close(); }
     });
+
+    /// <summary>A scroll bar's own track buttons ("Page up", "Page down") are not the page's controls. They show whenever the window
+    /// is shorter than the page, as on a CI runner's small screen, so the count must not depend on them.</summary>
+    private static bool IsScrollBarPart(AutomationPeer peer)
+    {
+        if (peer is not UIElementAutomationPeer { Owner: DependencyObject at }) return false;
+        for (DependencyObject? up = at; up is not null; up = System.Windows.Media.VisualTreeHelper.GetParent(up))
+            if (up is System.Windows.Controls.Primitives.ScrollBar) return true;
+        return false;
+    }
 
     private static IEnumerable<T> Below<T>(DependencyObject root) where T : DependencyObject
     {
