@@ -65,7 +65,7 @@ public sealed partial class VaultRootToggleViewModel : ObservableObject
 }
 
 /// <summary>
-/// Overview section of the Claude Usage tab. Sourcing (spec, binding): the
+/// Overview section of the Usage tab. Sourcing (spec, binding): the
 /// vault's rollups serve days strictly BEFORE the hot boundary (local date of
 /// the last successful ingest); the live reader serves hot days — never both
 /// for one day. A stale vault (no ingest for 3 cycles) degrades the whole
@@ -137,14 +137,17 @@ public sealed partial class LocalCcViewModel : ObservableObject
         _showBreakdowns = showBreakdowns;
         _persistShowBreakdowns = persistShowBreakdowns;
         _widget.ThemeChanged += OnThemeChanged;
-        RebuildRoots();
+        ReloadRoots();
     }
 
     partial void OnShowBreakdownsChanged(bool value) => _persistShowBreakdowns(value);
 
     public void AttachOwner(Window owner) => _owner = owner;
 
-    private void RebuildRoots()
+    /// <summary>Reads the archive's roots again: the Claude Code folders on this PC and each agent whose source is on. Settings calls
+    /// it when a switch on the Sources page was saved, so the list follows without reopening Settings (5.0 spec 6). It reads consent
+    /// and never writes it: a row is built with its saved value, which raises no question.</summary>
+    public void ReloadRoots()
     {
         Roots.Clear();
         if (_widget.Vault is not { } vault)
@@ -171,14 +174,10 @@ public sealed partial class LocalCcViewModel : ObservableObject
             else
             {
                 vault.SetRootConsent(root, false);
-                var res = ThemedDialog.Show(_owner, StopArchivingQuestion(root), StopArchivingDetail(root),
-                    MessageBoxButton.YesNo, ThemedDialogKind.Warning,
-                    primaryLabel: "Erase it", secondaryLabel: "Keep data");
-                if (res == MessageBoxResult.Yes)
-                {
-                    _ = PurgeRootAsync(vault, root);   // purge waits on the writer mutex — off the UI thread
-                    return;
-                }
+                // The check box is still mid-update: the question waits until its change has returned, or a UI Automation
+                // client would be held in its Toggle call and never reach the dialog's buttons (5.0 spec 6).
+                Modal.AfterChange(() => AskToErase(vault, root));
+                return;
             }
             _ = RefreshAsync();
         }
@@ -186,6 +185,29 @@ public sealed partial class LocalCcViewModel : ObservableObject
         {
             // The vault layer already logs faults — a UI-path exception here
             // must never take down the Settings window.
+        }
+    }
+
+    /// <summary>The stop-archiving question, asked after the check box settled. A root checked again in the meantime is archiving,
+    /// so there is nothing to ask.</summary>
+    private void AskToErase(VaultService vault, string root)
+    {
+        try
+        {
+            if (vault.IsConsented(root)) return;
+            var res = ThemedDialog.Show(_owner, StopArchivingQuestion(root), StopArchivingDetail(root),
+                MessageBoxButton.YesNo, ThemedDialogKind.Warning,
+                primaryLabel: "Erase it", secondaryLabel: "Keep data");
+            if (res == MessageBoxResult.Yes)
+            {
+                _ = PurgeRootAsync(vault, root);   // purge waits on the writer mutex, so off the UI thread
+                return;
+            }
+            _ = RefreshAsync();
+        }
+        catch
+        {
+            // The vault layer already logs faults, and a UI-path exception here must never take down the Settings window.
         }
     }
 
@@ -225,7 +247,7 @@ public sealed partial class LocalCcViewModel : ObservableObject
             // Erase waits on the writer mutex (up to 10s) — off the UI thread;
             // the awaits resume on the UI context for the rebuild + refresh.
             await Task.Run(() => vault.EraseArchive());
-            RebuildRoots();
+            ReloadRoots();
             await RefreshAsync();
         }
         catch

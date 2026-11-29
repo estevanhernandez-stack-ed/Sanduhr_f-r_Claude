@@ -103,7 +103,7 @@ public sealed partial class DeskPieceRow : ObservableObject
     public string SettingsLink => PiecePage switch
     {
         null => "",
-        SettingsPage.ClaudeCode => SettingsIndex.PageId(SettingsPage.ClaudeCode) + "#" + SettingsIndex.GlowWhere,
+        SettingsPage.Notifications => SettingsIndex.PageId(SettingsPage.Notifications) + "#" + SettingsIndex.GlowWhere,
         { } page => SettingsIndex.PageId(page),
     };
 

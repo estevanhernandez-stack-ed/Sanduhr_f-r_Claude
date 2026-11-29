@@ -473,7 +473,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- Claude Usage sub-nav pills (Overview / Trends / Sessions) — same
+        <!-- Usage sub-nav pills (Overview / Trends / Sessions) — same
              accent-fill-when-active grammar as the History RangePills. -->
         <Style x:Key="CcNavMeters" TargetType="Button" BasedOn="{StaticResource FlatButton}">
             <Style.Triggers>
@@ -1060,6 +1060,16 @@
                     </Border>
                 </TabItem>
 
+                <!-- Settings, Privacy (slice 6): what leaves this PC and what Claude can change (WF6, WF10). Slice 7 adds Streamer mode at its top. -->
+                <TabItem Header="Privacy" Tag="Privacy" AutomationProperties.Name="Privacy" DataContext="{Binding Privacy}">
+                    <views:PrivacyPage />
+                </TabItem>
+
+                <!-- Usage, Sources (agent layer): one row per AI plan Sanduhr tracks, with on, primary, color and alerts. -->
+                <TabItem Header="Sources" Tag="UsageSources" AutomationProperties.Name="Sources" DataContext="{Binding Sources}">
+                    <views:SourcesPage />
+                </TabItem>
+
                 <!-- Accounts (Settings v2, slice 5): the list, Sign in, and Data for this account (WF1, WF27, WF29, WF30, WF32). -->
                 <TabItem Header="Accounts" Tag="Accounts" AutomationProperties.Name="Accounts">
                     <Border Background="{DynamicResource Sanduhr.Brush.Glass}" CornerRadius="8">
@@ -1231,163 +1241,9 @@
                     </Border>
                 </TabItem>
 
-                <!-- Alerts tab (WS-B) — thresholds, projection, sounds. -->
-                <TabItem Header="Alerts" Tag="Alerts" AutomationProperties.Name="Alerts">
-                    <Border Background="{DynamicResource Sanduhr.Brush.Glass}" CornerRadius="8">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                            <ScrollViewer.Resources>
-                                <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimThemeScrollBar}" />
-                            </ScrollViewer.Resources>
-                        <StackPanel Margin="16" DataContext="{Binding Alerts}" views:SettingsAnchor.Id="notifications">
-                            <TextBlock Text="Alerts" FontSize="14" FontWeight="SemiBold"
-                                       AutomationProperties.HeadingLevel="Level1"
-                                       Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,12" />
-                            <views:SectionJumpLinks Page="Alerts" />
-                            <TextBlock TextWrapping="Wrap" FontSize="11"
-                                       Foreground="{DynamicResource Sanduhr.Brush.TextSecondary}" Margin="0,0,0,12"
-                                       Text="Get a toast and a soft chime when a tier crosses your thresholds, or when your pace will hit the cap before it resets. Toasts respect Focus Assist. Model-scoped weekly tiers alert silently by default — toast only, no chime." />
-
-                            <CheckBox Content="Enable alerts" IsChecked="{Binding AlertsEnabled}"
-                                      Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,10" />
-
-                            <!-- WF36: with alerts off, everything that only matters for alerts dims and says so. -->
-                            <TextBlock x:Name="AlertsOffLine" Text="Alerts are off. Nothing below sends." FontSize="11"
-                                       TextWrapping="Wrap" Margin="0,0,0,10" AutomationProperties.LiveSetting="Polite"
-                                       Foreground="{DynamicResource Sanduhr.Brush.TextSecondary}">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding AlertsEnabled}" Value="False">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-
-                            <StackPanel x:Name="AlertsDependents" IsEnabled="{Binding AlertsEnabled}">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Style.Triggers>
-                                            <Trigger Property="IsEnabled" Value="False">
-                                                <Setter Property="Opacity" Value="0.45" />
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-
-                            <Grid Margin="0,0,0,10" views:SettingsAnchor.Id="thresholds">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="70" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="70" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <controls:DecorativeText Grid.Column="2" Text="%" VerticalAlignment="Center" FontSize="12" Margin="4,0,0,0"
-                                           Foreground="{DynamicResource Sanduhr.Brush.TextSecondary}" />
-                                <controls:DecorativeText Grid.Column="6" Text="%" VerticalAlignment="Center" FontSize="12" Margin="4,0,0,0"
-                                           Foreground="{DynamicResource Sanduhr.Brush.TextSecondary}" />
-                                <TextBlock Grid.Column="0" Text="Warn at" VerticalAlignment="Center" FontSize="12"
-                                           Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,8,0" />
-                                <TextBox Grid.Column="1" Text="{Binding WarnPct, UpdateSourceTrigger=LostFocus}"
-                                         AutomationProperties.Name="Warn at, percent"
-                                         FontSize="12" Padding="6,4"
-                                         Background="{DynamicResource Sanduhr.Brush.Bg}"
-                                         Foreground="{DynamicResource Sanduhr.Brush.Text}"
-                                         BorderBrush="{DynamicResource Sanduhr.Brush.Border}"
-                                         CaretBrush="{DynamicResource Sanduhr.Brush.Text}" />
-                                <TextBlock Grid.Column="4" Text="Urgent at" VerticalAlignment="Center" FontSize="12"
-                                           Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,8,0" />
-                                <TextBox Grid.Column="5" Text="{Binding UrgentPct, UpdateSourceTrigger=LostFocus}"
-                                         AutomationProperties.Name="Urgent at, percent"
-                                         FontSize="12" Padding="6,4"
-                                         Background="{DynamicResource Sanduhr.Brush.Bg}"
-                                         Foreground="{DynamicResource Sanduhr.Brush.Text}"
-                                         BorderBrush="{DynamicResource Sanduhr.Brush.Border}"
-                                         CaretBrush="{DynamicResource Sanduhr.Brush.Text}" />
-                            </Grid>
-
-                            <TextBlock Text="{Binding ValidationHint}" FontSize="11"
-                                       Foreground="{DynamicResource Sanduhr.Brush.PaceMarker}"
-                                       Visibility="{Binding ValidationHint, Converter={StaticResource StrVis}}"
-                                       Margin="0,0,0,10" />
-
-                            <CheckBox Content="Projection alerts (on pace to hit the cap before reset)"
-                                      IsChecked="{Binding ProjectionEnabled}"
-                                      Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,6" />
-                            <CheckBox Content="Reset notifications"
-                                      IsChecked="{Binding ResetEnabled}"
-                                      Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,6" />
-                            </StackPanel>
-
-                            <!-- Each limit (WF13): warnings and hiding per limit; the card menu writes the same keys. "Show this limit" sends
-                                 nothing, so it stays live with alerts off; "Warn for this limit" dims with them (decision 5). -->
-                            <StackPanel Margin="0,4,0,14" views:SettingsAnchor.Id="each-limit">
-                                <TextBlock Text="{x:Static core:SettingsNames.EachLimitSection}" FontSize="13" FontWeight="SemiBold"
-                                           AutomationProperties.HeadingLevel="Level2"
-                                           Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,4" />
-                                <TextBlock Text="{x:Static core:SettingsNames.EachLimitCaption}" FontSize="10.5" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource Sanduhr.Brush.TextDim}" Margin="0,0,0,8" />
-                                <TextBlock x:Name="EachLimitEmpty" Style="{StaticResource EmptyLine}" Text="{Binding LimitsEmptyText}"
-                                           Tag="{Binding HasItems, ElementName=EachLimitList}"
-                                           views:LiveRegion.Shown="{Binding HasNoLimits}" />
-                                <ItemsControl x:Name="EachLimitList" ItemsSource="{Binding Limits}" Focusable="False"
-                                              AutomationProperties.Name="{x:Static core:SettingsNames.EachLimitListName}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Margin="0,0,0,8">
-                                                <TextBlock Text="{Binding Label}" FontSize="12" Margin="0,0,0,2"
-                                                           Foreground="{DynamicResource Sanduhr.Brush.Text}" />
-                                                <WrapPanel>
-                                                    <CheckBox Style="{StaticResource ThemedCheckBox}" Margin="0,0,16,0"
-                                                              Content="{x:Static core:SettingsNames.WarnForThisLimit}"
-                                                              IsChecked="{Binding WarnOn, Mode=TwoWay}"
-                                                              IsEnabled="{Binding DataContext.AlertsEnabled, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                              AutomationProperties.Name="{Binding WarnName}" />
-                                                    <CheckBox Style="{StaticResource ThemedCheckBox}"
-                                                              Content="{x:Static core:SettingsNames.ShowThisLimit}"
-                                                              IsChecked="{Binding Shown, Mode=TwoWay}"
-                                                              AutomationProperties.Name="{Binding ShowName}" />
-                                                </WrapPanel>
-                                                <TextBlock Text="{x:Static core:SettingsNames.HiddenUntilResetCaption}" FontSize="10.5" TextWrapping="Wrap"
-                                                           Margin="22,2,0,0" Foreground="{DynamicResource Sanduhr.Brush.TextDim}"
-                                                           Visibility="{Binding HiddenUntilReset, Converter={StaticResource BoolVis}}" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-
-                            <StackPanel x:Name="AlertsSoundDependents" IsEnabled="{Binding AlertsEnabled}">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Style.Triggers>
-                                            <Trigger Property="IsEnabled" Value="False">
-                                                <Setter Property="Opacity" Value="0.45" />
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                            <CheckBox Content="Sound" IsChecked="{Binding SoundEnabled}" views:SettingsAnchor.Id="sound"
-                                      Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,6" />
-                            <CheckBox Content="Chime for model-scoped weekly tiers"
-                                      IsChecked="{Binding ScopedChimeEnabled}"
-                                      Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,6" />
-                            <CheckBox Content="{x:Static core:SettingsNames.SnakeSoundAtFull}"
-                                      IsChecked="{Binding SnakeAtFull}"
-                                      Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,14" />
-
-                            <Button Style="{StaticResource FlatButton}" Content="{x:Static core:SettingsNames.SendTestAlert}"
-                                    views:SettingsAnchor.Id="test"
-                                    Command="{Binding TestAlertCommand}" HorizontalAlignment="Left" />
-                            </StackPanel>
-                        </StackPanel>
-                        </ScrollViewer>
-                    </Border>
+                <!-- Settings, Claude Code (slice 4): one card per folder, drawn by its own control. -->
+                <TabItem Header="Claude Code" Tag="ClaudeCode" AutomationProperties.Name="Claude Code" DataContext="{Binding ClaudeCodePage}">
+                    <views:ClaudeCodePage />
                 </TabItem>
 
                 <!-- Notifications (5.0 spec 4): which agents notify, where it shows and when. -->
@@ -1395,22 +1251,12 @@
                     <views:NotificationsPage />
                 </TabItem>
 
-                <!-- Settings, Privacy (slice 6): what leaves this PC and what Claude can change (WF6, WF10). Slice 7 adds Streamer mode at its top. -->
-                <TabItem Header="Privacy" Tag="Privacy" AutomationProperties.Name="Privacy" DataContext="{Binding Privacy}">
-                    <views:PrivacyPage />
-                </TabItem>
-
-                <!-- Usage, Sources (agent layer): one row per AI plan Sanduhr tracks, with on, primary, color and alerts. -->
-                <TabItem Header="Sources" Tag="UsageSources" AutomationProperties.Name="Sources" DataContext="{Binding Sources}">
-                    <views:SourcesPage />
-                </TabItem>
-
-                <!-- Claude Usage (WS-C; Settings v2, slice 5): Meters / Overview / Trends / Sessions over the meter history,
+                <!-- Usage (WS-C; Settings v2, slice 5): Meters / Overview / Trends / Sessions over the meter history,
                      the session archive and the live session-log reader.
                      DataContext must live ON the TabItem: the CcSection* visibility triggers resolve
                      DataContext.Section through AncestorType=TabItem (a child-level DataContext never
                      reaches them). -->
-                <TabItem Header="Claude Usage" Tag="ClaudeUsage" AutomationProperties.Name="Claude Usage" DataContext="{Binding ClaudeCode}">
+                <TabItem Header="Usage" Tag="ClaudeUsage" AutomationProperties.Name="Usage" DataContext="{Binding ClaudeCode}">
                     <Border Background="{DynamicResource Sanduhr.Brush.Glass}" CornerRadius="8" Padding="16">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -1951,6 +1797,165 @@
                     </Border>
                 </TabItem>
 
+                <!-- Alerts tab (WS-B) — thresholds, projection, sounds. -->
+                <TabItem Header="Alerts" Tag="Alerts" AutomationProperties.Name="Alerts">
+                    <Border Background="{DynamicResource Sanduhr.Brush.Glass}" CornerRadius="8">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <ScrollViewer.Resources>
+                                <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimThemeScrollBar}" />
+                            </ScrollViewer.Resources>
+                        <StackPanel Margin="16" DataContext="{Binding Alerts}" views:SettingsAnchor.Id="notifications">
+                            <TextBlock Text="Alerts" FontSize="14" FontWeight="SemiBold"
+                                       AutomationProperties.HeadingLevel="Level1"
+                                       Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,12" />
+                            <views:SectionJumpLinks Page="Alerts" />
+                            <TextBlock TextWrapping="Wrap" FontSize="11"
+                                       Foreground="{DynamicResource Sanduhr.Brush.TextSecondary}" Margin="0,0,0,12"
+                                       Text="Get a toast and a soft chime when a tier crosses your thresholds, or when your pace will hit the cap before it resets. Toasts respect Focus Assist. Model-scoped weekly tiers alert silently by default — toast only, no chime." />
+
+                            <CheckBox Content="Enable alerts" IsChecked="{Binding AlertsEnabled}"
+                                      Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,10" />
+
+                            <!-- WF36: with alerts off, everything that only matters for alerts dims and says so. -->
+                            <TextBlock x:Name="AlertsOffLine" Text="Alerts are off. Nothing below sends." FontSize="11"
+                                       TextWrapping="Wrap" Margin="0,0,0,10" AutomationProperties.LiveSetting="Polite"
+                                       Foreground="{DynamicResource Sanduhr.Brush.TextSecondary}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding AlertsEnabled}" Value="False">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <StackPanel x:Name="AlertsDependents" IsEnabled="{Binding AlertsEnabled}">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Style.Triggers>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter Property="Opacity" Value="0.45" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+
+                            <Grid Margin="0,0,0,10" views:SettingsAnchor.Id="thresholds">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="24" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <controls:DecorativeText Grid.Column="2" Text="%" VerticalAlignment="Center" FontSize="12" Margin="4,0,0,0"
+                                           Foreground="{DynamicResource Sanduhr.Brush.TextSecondary}" />
+                                <controls:DecorativeText Grid.Column="6" Text="%" VerticalAlignment="Center" FontSize="12" Margin="4,0,0,0"
+                                           Foreground="{DynamicResource Sanduhr.Brush.TextSecondary}" />
+                                <TextBlock Grid.Column="0" Text="Warn at" VerticalAlignment="Center" FontSize="12"
+                                           Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,8,0" />
+                                <TextBox Grid.Column="1" Text="{Binding WarnPct, UpdateSourceTrigger=LostFocus}"
+                                         AutomationProperties.Name="Warn at, percent"
+                                         FontSize="12" Padding="6,4"
+                                         Background="{DynamicResource Sanduhr.Brush.Bg}"
+                                         Foreground="{DynamicResource Sanduhr.Brush.Text}"
+                                         BorderBrush="{DynamicResource Sanduhr.Brush.Border}"
+                                         CaretBrush="{DynamicResource Sanduhr.Brush.Text}" />
+                                <TextBlock Grid.Column="4" Text="Urgent at" VerticalAlignment="Center" FontSize="12"
+                                           Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,8,0" />
+                                <TextBox Grid.Column="5" Text="{Binding UrgentPct, UpdateSourceTrigger=LostFocus}"
+                                         AutomationProperties.Name="Urgent at, percent"
+                                         FontSize="12" Padding="6,4"
+                                         Background="{DynamicResource Sanduhr.Brush.Bg}"
+                                         Foreground="{DynamicResource Sanduhr.Brush.Text}"
+                                         BorderBrush="{DynamicResource Sanduhr.Brush.Border}"
+                                         CaretBrush="{DynamicResource Sanduhr.Brush.Text}" />
+                            </Grid>
+
+                            <TextBlock Text="{Binding ValidationHint}" FontSize="11"
+                                       Foreground="{DynamicResource Sanduhr.Brush.PaceMarker}"
+                                       Visibility="{Binding ValidationHint, Converter={StaticResource StrVis}}"
+                                       Margin="0,0,0,10" />
+
+                            <CheckBox Content="Projection alerts (on pace to hit the cap before reset)"
+                                      IsChecked="{Binding ProjectionEnabled}"
+                                      Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,6" />
+                            <CheckBox Content="Reset notifications"
+                                      IsChecked="{Binding ResetEnabled}"
+                                      Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,6" />
+                            </StackPanel>
+
+                            <!-- Each limit (WF13): warnings and hiding per limit; the card menu writes the same keys. "Show this limit" sends
+                                 nothing, so it stays live with alerts off; "Warn for this limit" dims with them (decision 5). -->
+                            <StackPanel Margin="0,4,0,14" views:SettingsAnchor.Id="each-limit">
+                                <TextBlock Text="{x:Static core:SettingsNames.EachLimitSection}" FontSize="13" FontWeight="SemiBold"
+                                           AutomationProperties.HeadingLevel="Level2"
+                                           Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,4" />
+                                <TextBlock Text="{x:Static core:SettingsNames.EachLimitCaption}" FontSize="10.5" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource Sanduhr.Brush.TextDim}" Margin="0,0,0,8" />
+                                <TextBlock x:Name="EachLimitEmpty" Style="{StaticResource EmptyLine}" Text="{Binding LimitsEmptyText}"
+                                           Tag="{Binding HasItems, ElementName=EachLimitList}"
+                                           views:LiveRegion.Shown="{Binding HasNoLimits}" />
+                                <ItemsControl x:Name="EachLimitList" ItemsSource="{Binding Limits}" Focusable="False"
+                                              AutomationProperties.Name="{x:Static core:SettingsNames.EachLimitListName}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,8">
+                                                <TextBlock Text="{Binding Label}" FontSize="12" Margin="0,0,0,2"
+                                                           Foreground="{DynamicResource Sanduhr.Brush.Text}" />
+                                                <WrapPanel>
+                                                    <CheckBox Style="{StaticResource ThemedCheckBox}" Margin="0,0,16,0"
+                                                              Content="{x:Static core:SettingsNames.WarnForThisLimit}"
+                                                              IsChecked="{Binding WarnOn, Mode=TwoWay}"
+                                                              IsEnabled="{Binding DataContext.AlertsEnabled, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                              AutomationProperties.Name="{Binding WarnName}" />
+                                                    <CheckBox Style="{StaticResource ThemedCheckBox}"
+                                                              Content="{x:Static core:SettingsNames.ShowThisLimit}"
+                                                              IsChecked="{Binding Shown, Mode=TwoWay}"
+                                                              AutomationProperties.Name="{Binding ShowName}" />
+                                                </WrapPanel>
+                                                <TextBlock Text="{x:Static core:SettingsNames.HiddenUntilResetCaption}" FontSize="10.5" TextWrapping="Wrap"
+                                                           Margin="22,2,0,0" Foreground="{DynamicResource Sanduhr.Brush.TextDim}"
+                                                           Visibility="{Binding HiddenUntilReset, Converter={StaticResource BoolVis}}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <StackPanel x:Name="AlertsSoundDependents" IsEnabled="{Binding AlertsEnabled}">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Style.Triggers>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter Property="Opacity" Value="0.45" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                            <CheckBox Content="Sound" IsChecked="{Binding SoundEnabled}" views:SettingsAnchor.Id="sound"
+                                      Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,6" />
+                            <CheckBox Content="Chime for model-scoped weekly tiers"
+                                      IsChecked="{Binding ScopedChimeEnabled}"
+                                      Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,6" />
+                            <CheckBox Content="{x:Static core:SettingsNames.SnakeSoundAtFull}"
+                                      IsChecked="{Binding SnakeAtFull}"
+                                      Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,14" />
+
+                            <Button Style="{StaticResource FlatButton}" Content="{x:Static core:SettingsNames.SendTestAlert}"
+                                    views:SettingsAnchor.Id="test"
+                                    Command="{Binding TestAlertCommand}" HorizontalAlignment="Left" />
+                            </StackPanel>
+                        </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </TabItem>
+
                 <!-- Publish usage tab: opt-in daily publish to an endpoint the user chooses.
                      Nothing comes back to us. Everything defaults OFF — master toggle, every
                      folder — and the one sentence above the controls says exactly what leaves
@@ -2124,16 +2129,6 @@
                         </StackPanel>
                         </ScrollViewer>
                     </Border>
-                </TabItem>
-
-                <!-- Settings, Claude Code (slice 4): one card per folder, drawn by its own control. -->
-                <TabItem Header="Claude Code" Tag="ClaudeCode" AutomationProperties.Name="Claude Code" DataContext="{Binding ClaudeCodePage}">
-                    <views:ClaudeCodePage />
-                </TabItem>
-
-                <!-- Settings, Mods & Widgets (slice 4): the one list, drawn by its own control. -->
-                <TabItem Header="Mods &amp; Widgets" Tag="Mods" AutomationProperties.Name="Mods &amp; Widgets" DataContext="{Binding ModsPage}">
-                    <views:ModsPage />
                 </TabItem>
 
                 <!-- Settings, Widget (slice 5): the widget's own options and Just the Desk's way back (WF15, WF24, WF32). -->
@@ -2431,6 +2426,11 @@
                         </Grid>
                     </Border>
                     </ScrollViewer>
+                </TabItem>
+
+                <!-- Settings, Mods & Widgets (slice 4): the one list, drawn by its own control. -->
+                <TabItem Header="Mods &amp; Widgets" Tag="Mods" AutomationProperties.Name="Mods &amp; Widgets" DataContext="{Binding ModsPage}">
+                    <views:ModsPage />
                 </TabItem>
 
                 <!-- Desk (Settings v2, slice 3: the split, WF22, WF8): the switch, the ready-made looks, Arrange, the map, every piece (Show, place, order),

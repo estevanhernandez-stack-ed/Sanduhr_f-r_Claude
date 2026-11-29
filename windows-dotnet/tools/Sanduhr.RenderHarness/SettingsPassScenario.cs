@@ -778,7 +778,7 @@ public static partial class Program
         sb.AppendLine();
         sb.AppendLine("## Other jumps inside Settings");
         sb.AppendLine("- Search result Enter or click: SelectPage(page, anchor), covered in search.txt.");
-        sb.AppendLine("- Claude Usage calendar day click: opens the Sessions ledger scoped to that day (needs a click on the calendar; live pass).");
+        sb.AppendLine("- Usage calendar day click: opens the Sessions ledger scoped to that day (needs a click on the calendar; live pass).");
         PassWrite("deeplinks.txt", sb.ToString());
     }
 

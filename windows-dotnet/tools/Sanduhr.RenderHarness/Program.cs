@@ -935,11 +935,11 @@ public static partial class Program
             }
             index++;
         }
-        // The Claude Code page with the Desk's spot chosen (it also places the spot in the dev profile's layout),
+        // The Notifications page with the Desk's spot chosen (it also places the spot in the dev profile's layout),
         // and the Desk page while Arrange mode would be running on the desktop.
-        var ccTab = tabs.Items.OfType<TabItem>().First(t => t.Tag is "ClaudeCode");
-        tabs.SelectedItem = ccTab;
-        svm.ClaudeCodePage.GlowTarget = ClaudeCodeViewModel.GlowTargets.First(c => c.Kind == GlowTargetKind.Desk);
+        var notifyTab = tabs.Items.OfType<TabItem>().First(t => t.Tag is "Notifications");
+        tabs.SelectedItem = notifyTab;
+        svm.Notifications.Glow.Target = GlowPlacementViewModel.Targets.First(c => c.Kind == GlowTargetKind.Desk);
         double h0 = sw.Height;
         sw.Height = 1900;
         await Settle();

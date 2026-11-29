@@ -1128,7 +1128,7 @@ public static partial class Program
             await tab.Overview.RefreshAsync();
             await Settle2();
             var items = new List<SmokeItem>();
-            CollectTexts(r.Content(SettingsPage.ClaudeUsage), "Claude Usage", items);
+            CollectTexts(r.Content(SettingsPage.ClaudeUsage), "Usage", items);
             Assert(7, items.Any(i => i.Text.Contains(realName, StringComparison.Ordinal)), "after the Overview row command the project's real name shows on Overview");
             var listed = streamer.Rows.FirstOrDefault(x => x.Category == CodenameCategory.Project && x.Real == realName);
             Assert(7, listed is { Shown: true }, "Privacy's list shows the row ticked");
@@ -1137,7 +1137,7 @@ public static partial class Program
             await tab.Overview.RefreshAsync();
             await Settle2();
             items.Clear();
-            CollectTexts(r.Content(SettingsPage.ClaudeUsage), "Claude Usage", items);
+            CollectTexts(r.Content(SettingsPage.ClaudeUsage), "Usage", items);
             Assert(7, !items.Any(i => i.Text.Contains(realName, StringComparison.Ordinal)), "unticked in Privacy: masked again on Overview");
         }
         Ev(7, "the Sessions row, folder-card and Mods row context menus are not exercised here; the Overview row command is");
@@ -1282,7 +1282,7 @@ public static partial class Program
                 foreach (var view in new[] { SettingsIndex.MetersView, "Overview", "Trends", "Sessions" })
                 {
                     tab.Section = view;
-                    try { await tab.RefreshActiveAsync(); } catch (Exception e) { Ev(8, $"Claude Usage {view} refresh threw {e.GetType().Name}"); }
+                    try { await tab.RefreshActiveAsync(); } catch (Exception e) { Ev(8, $"Usage {view} refresh threw {e.GetType().Name}"); }
                     await Settle2();
                     if (view == "Sessions")
                         foreach (var row in tab.Ledger.Rows.Take(40)) row.IsExpanded = true;

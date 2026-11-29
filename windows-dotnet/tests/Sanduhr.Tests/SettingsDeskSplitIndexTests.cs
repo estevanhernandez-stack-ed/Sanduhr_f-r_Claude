@@ -169,7 +169,7 @@ public class SettingsDeskSplitIndexTests
     [InlineData("weather", SettingsPage.Weather)]
     [InlineData("watchers", SettingsPage.Watchers)]
     [InlineData("launcher", SettingsPage.Launcher)]
-    [InlineData("glow", SettingsPage.ClaudeCode)]
+    [InlineData("glow", SettingsPage.Notifications)]
     public void A_piece_with_a_page_names_it(string widget, SettingsPage page) =>
         Assert.Equal(page, SettingsNames.DeskPiecePage(widget));
 

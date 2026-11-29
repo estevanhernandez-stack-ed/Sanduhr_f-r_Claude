@@ -65,6 +65,10 @@ internal sealed class ThemeMatchService
     private string ActiveKey => _widget.ActiveThemeKey;
     private ThemeDefinition Active => _widget.GetThemeDefinition(ActiveKey) ?? ThemeCatalog.BuiltIns["obsidian"];
 
+    /// <summary>True when Follow on will ask where the look goes: the widget's theme is one of the person's own. A built-in or a
+    /// pack's theme gets a new theme with no question.</summary>
+    public bool FollowOnAsks => !Following && ThemeMatch.Origin(ActiveKey) == ThemeOrigin.User;
+
     /// <summary>Follow the widget theme: on.</summary>
     public ThemeMatchResult FollowOn()
     {

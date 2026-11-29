@@ -138,7 +138,7 @@ public sealed class NotificationsPageTests : AppWindowFixture
     });
 
     [Fact]
-    public void Try_it_goes_to_the_app_and_the_glow_link_lands_on_the_picker() => AppHost.Run(() =>
+    public void Try_it_goes_to_the_app() => AppHost.Run(() =>
     {
         var (vm, _) = Build();
         var tried = new List<AgentTurnKind>();
@@ -148,8 +148,6 @@ public sealed class NotificationsPageTests : AppWindowFixture
         vm.TryWaitingCommand.Execute(null);
 
         Assert.Equal([AgentTurnKind.Finished, AgentTurnKind.Waiting], tried);
-        Assert.Equal(SettingsPage.ClaudeCode, vm.GlowWhereLink.Page);
-        Assert.Equal(SettingsIndex.GlowWhere, vm.GlowWhereLink.Anchor);
     });
 
     [Fact]
@@ -169,7 +167,7 @@ public sealed class NotificationsPageTests : AppWindowFixture
                          "Notify me about Claude Code", "Notify me about Codex", "Notify me about Antigravity",
                          SettingsNames.NotifyToast, SettingsNames.NotifyDeskCard, SettingsNames.GlowWhenDone, SettingsNames.GlowWhenWaiting,
                          SettingsNames.NotifyFlash, SettingsNames.NotifyThreshold, SettingsNames.GlowNotInTerminal, SettingsNames.NotifyIdle,
-                         SettingsNames.NotifyGlowWhere, SettingsNames.NotifyTryFinished, SettingsNames.NotifyTryWaiting,
+                         SettingsNames.GlowWhere, SettingsNames.GlowFlashCaption, SettingsNames.NotifyTryFinished, SettingsNames.NotifyTryWaiting,
                          SettingsNames.NotificationsIntro, SettingsNames.TrademarkNotice, SettingsNames.CodexNotice, SettingsNames.AntigravityNotice,
                      })
                 Assert.Contains(name, names);
@@ -177,14 +175,28 @@ public sealed class NotificationsPageTests : AppWindowFixture
             var controls = Walk(UIElementAutomationPeer.CreatePeerForElement((UIElement)window.Content))
                 .Where(p => p.GetAutomationControlType() is AutomationControlType.Button or AutomationControlType.CheckBox
                     or AutomationControlType.ComboBox)
+                .Where(p => p is not UIElementAutomationPeer shown || shown.Owner.IsVisible)   // the walk lists collapsed controls too
+                .Where(p => !IsScrollBarPart(p))
                 .ToList();
-            // Three agents; toast, card, two glows, flash, in front, the idle reminder; the threshold; the link and two Try it. If the
-            // count is off, print each peer's type and name before touching the number: a control with no name is what this test is for.
-            Assert.Equal(3 + 7 + 1 + 3, controls.Count);
+            // Three agents; toast, card, two glows, flash, in front, the idle reminder; the threshold and the glow's target; two Try it.
+            // The edge and monitor lists show only for a screen edge. If the count is off, print each peer's type and name before
+            // touching the number: a control with no name is what this test is for.
+            Assert.True(controls.Count == 3 + 7 + 2 + 2,
+                "the page's controls: " + string.Join(" | ", controls.Select(p => p.GetAutomationControlType() + ":" + p.GetName())));
             Assert.All(controls, p => Assert.False(string.IsNullOrWhiteSpace(p.GetName())));
         }
         finally { window.Close(); }
     });
+
+    /// <summary>A scroll bar's own track buttons ("Page up", "Page down") are not the page's controls. They show whenever the window
+    /// is shorter than the page, as on a CI runner's small screen, so the count must not depend on them.</summary>
+    private static bool IsScrollBarPart(AutomationPeer peer)
+    {
+        if (peer is not UIElementAutomationPeer { Owner: DependencyObject at }) return false;
+        for (DependencyObject? up = at; up is not null; up = System.Windows.Media.VisualTreeHelper.GetParent(up))
+            if (up is System.Windows.Controls.Primitives.ScrollBar) return true;
+        return false;
+    }
 
     private static IEnumerable<T> Below<T>(DependencyObject root) where T : DependencyObject
     {
@@ -197,7 +209,7 @@ public sealed class NotificationsPageTests : AppWindowFixture
     }
 
     [Fact]
-    public void The_three_glow_switches_are_named_by_their_labels_and_the_link_lands_on_the_picker() => AppHost.Run(() =>
+    public void The_three_glow_switches_are_named_by_their_labels() => AppHost.Run(() =>
     {
         // P8, moved here from the Claude Code page in 5.0: Content and the spoken name are the same words, from SettingsNames.
         var (vm, _) = Build();
@@ -213,9 +225,54 @@ public sealed class NotificationsPageTests : AppWindowFixture
                 var box = Assert.Single(boxes, b => Equals(b.Content, label));
                 Assert.Equal(label, AutomationProperties.GetName(box));
             }
-            var link = Assert.Single(Below<System.Windows.Controls.Button>(window),
-                b => AutomationProperties.GetName(b) == SettingsNames.NotifyGlowWhere);
-            Assert.Equal(new SettingsLink(SettingsPage.ClaudeCode, SettingsIndex.GlowWhere), SettingsIndex.ParseLink(SettingsLinkTo.GetLink(link)));
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
+    public void Where_the_glow_shows_saves_from_this_page() => AppHost.Run(() =>
+    {
+        var (vm, store) = Build();
+        int reloads = 0;
+        vm.Glow.GlowReload = () => reloads++;
+
+        vm.Glow.Target = GlowPlacementViewModel.Targets.Single(t => t.Kind == GlowTargetKind.Edge);
+        vm.Glow.Side = GlowPlacementViewModel.Sides.Single(s => s.Side == GlowEdgeSide.Bottom);
+
+        var saved = store.LoadGlowTarget();
+        Assert.Equal(GlowTargetKind.Edge, saved.Kind);
+        Assert.Equal(GlowEdgeSide.Bottom, saved.Side);
+        Assert.True(vm.Glow.OnEdge);
+        Assert.False(vm.Glow.OnDesk);
+        Assert.Equal(2, reloads);
+
+        vm.Reload();   // a visit reads it again and saves nothing
+        Assert.Equal(2, reloads);
+        Assert.Equal(GlowTargetKind.Edge, vm.Glow.Target.Kind);
+    });
+
+    [Fact]
+    public void The_glows_place_sits_between_the_switches_and_Try_it() => AppHost.Run(() =>
+    {
+        var (vm, _) = Build();
+        vm.Glow.Target = GlowPlacementViewModel.Targets.Single(t => t.Kind == GlowTargetKind.Edge);
+        var window = new Window { Content = new NotificationsPage { DataContext = vm }, Width = 640, Height = 900 };
+        OffScreen(window);
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var names = Walk(UIElementAutomationPeer.CreatePeerForElement((UIElement)window.Content))
+                .Where(p => p.GetAutomationControlType() is AutomationControlType.Button or AutomationControlType.CheckBox
+                    or AutomationControlType.ComboBox)
+                .Select(p => p.GetName()).ToList();
+            int flash = names.IndexOf(SettingsNames.NotifyFlash);
+            int where = names.IndexOf(SettingsNames.GlowWhere);
+            int edge = names.IndexOf("Glow edge");
+            int monitor = names.IndexOf("Glow monitor");
+            int tryIt = names.IndexOf(SettingsNames.NotifyTryFinished);
+            Assert.True(flash >= 0 && flash < where && where < edge && edge < monitor && monitor < tryIt,
+                string.Join(" | ", names));
         }
         finally { window.Close(); }
     });

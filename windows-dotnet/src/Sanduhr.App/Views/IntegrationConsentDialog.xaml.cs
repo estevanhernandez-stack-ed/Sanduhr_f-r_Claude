@@ -34,6 +34,7 @@ internal partial class IntegrationConsentDialog : Window
     {
         InitializeComponent();
         TitleText.Text = spec.Title;
+        Title = spec.Title;
         IntroText.Text = spec.Intro;
         FolderText.Text = spec.Folder;
         DetailsText.Text = spec.Details;
@@ -90,7 +91,7 @@ internal partial class IntegrationConsentDialog : Window
             dlg.Owner = owner;
         else
             dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        dlg.ShowDialog();
+        Modal.Show(dlg);
         return dlg._confirmed ? dlg.Choice() : null;
     }
 }

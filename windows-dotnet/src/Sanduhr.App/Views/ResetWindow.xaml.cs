@@ -64,7 +64,7 @@ internal partial class ResetWindow : Window
             dlg.Owner = owner;
         else
             dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        dlg.ShowDialog();
+        Modal.Show(dlg);
     }
 
     /// <summary>The five names, as the check boxes carry them.</summary>

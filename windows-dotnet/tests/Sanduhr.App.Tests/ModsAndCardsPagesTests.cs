@@ -133,10 +133,10 @@ public sealed class ModsAndCardsPagesTests : AppWindowFixture
     });
 
     [Fact]
-    public void The_glow_section_links_to_the_notification_switches() => AppHost.Run(() =>
+    public void The_hook_section_links_to_the_notification_switches() => AppHost.Run(() =>
     {
         // 5.0 (spec 4): the three glow switches and Try it moved to Settings, Notifications (NotificationsPageTests names them
-        // there); the glow section keeps the hook line and the picker, and links to the switches.
+        // there); the hook section keeps the hook line and links to the switches.
         var (window, _, guard) = Open("Personal");
         try
         {
@@ -149,10 +149,11 @@ public sealed class ModsAndCardsPagesTests : AppWindowFixture
             Assert.DoesNotContain(Below<Button>(page), b => NameOf(b).StartsWith("Try it", StringComparison.Ordinal));
             var link = Assert.Single(Below<Button>(page), b => NameOf(b) == SettingsNames.NotificationsLinkTitle);
             Assert.Equal(SettingsNames.NotificationsLinkTitle, link.Content);
-            // Fix round 1: the flash follows Notifications' Flash switch since 5.0, so the picker's caption says where it is.
+            // 5.0 (spec 6): the page keeps the hook's section; where the glow shows moved to Notifications.
             var texts = Below<TextBlock>(page).Select(t => t.Text).ToList();
-            Assert.Contains("To flash Sanduhr in the taskbar too, turn it on in Settings, Notifications. Only flash skips the light.", texts);
-            Assert.Equal("To flash Sanduhr in the taskbar too, turn it on in Settings, Notifications. Only flash skips the light.", SettingsNames.GlowFlashCaption);
+            Assert.Contains(SettingsNames.ClaudeCodeGlowHook, texts);
+            Assert.Contains(SettingsNames.HookSectionLine, texts);
+            Assert.DoesNotContain(SettingsNames.GlowWhere, texts);
             Assert.DoesNotContain(texts, t => t.Contains("flashes in every choice", StringComparison.Ordinal));
             Assert.Equal(new SettingsLink(SettingsPage.Notifications, SettingsIndex.NotifyShow), SettingsIndex.ParseLink(SettingsLinkTo.GetLink(link)));
         }

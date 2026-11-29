@@ -1009,9 +1009,9 @@ public partial class App : Application
         var landing = SettingsIndex.Landing(page, anchor, _lastSettings);
         var svm = new SettingsViewModel(_vm, () => RunSignInAsync(embedded: true), RunUpdateSignInAsync, _hotKeys,
             ShowWhatsNewFromMenu, ShowTour, checkForUpdatesNow: CheckForUpdatesNowAsync);
-        // The Claude Code page's glow target picker: the running glow service re-reads where the glow lands.
-        svm.ClaudeCodePage.GlowReload = () => _glow?.Reload();
-        svm.ClaudeCodePage.DeskReload = () => { _desk?.Reload(); svm.Desk.Reload(); };
+        // Notifications' glow placement: the running glow service re-reads where the glow lands.
+        svm.Notifications.Glow.GlowReload = () => _glow?.Reload();
+        svm.Notifications.Glow.DeskReload = () => { _desk?.Reload(); svm.Desk.Reload(); };
         // Settings, Notifications (5.0 spec 4).
         svm.Notifications.Changed = () =>
         {

@@ -34,7 +34,7 @@ public class SettingsSourceScanTests
 
     private static string SrcDir() => Path.GetFullPath(Path.Combine(AppDir(), ".."));
 
-    private static readonly Regex ControlTag = new("<(Button|CheckBox|RadioButton|ToggleButton)\\b[^>]*>", RegexOptions.Compiled);
+    private static readonly Regex ControlTag = new("<(?:controls:Command)?(Button|CheckBox|RadioButton|ToggleButton)\\b[^>]*>", RegexOptions.Compiled);
     private static readonly Regex LabelThenField = new(
         "<TextBlock\\b[^>]*?\\bText=\"([^\"]+)\"[^>]*/>\\s*<(TextBox|ComboBox|Slider)\\b([^>]*)>", RegexOptions.Compiled);
 

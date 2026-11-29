@@ -14,6 +14,7 @@ public class WhatsNewCardsTests
         Assert.Equal(
             ["agent-notifications",
              "ready-made-looks",
+             "settings-agents",
              "agent-activity",
              "codex-limits",
              "widget-from-file",
@@ -65,7 +66,7 @@ public class WhatsNewCardsTests
     public void Release500_ShowsTheNotificationsCardAndTheLooksCard()
     {
         var cards = WhatsNew.Cards("4.9.0", "5.0.0");
-        Assert.Equal(["agent-notifications", "ready-made-looks"], cards.Select(c => c.Id));
+        Assert.Equal(["agent-notifications", "ready-made-looks", "settings-agents"], cards.Select(c => c.Id));
 
         var notify = cards[0];
         Assert.Equal("Know when your agent is done", notify.Title);
@@ -79,6 +80,11 @@ public class WhatsNewCardsTests
         Assert.Equal(SettingsPage.Desk, looks.Destination);
         Assert.Equal(SettingsIndex.DeskLooks, looks.Anchor);
         Assert.False(looks.NamesCodex);
+
+        var settings = cards[2];
+        Assert.Equal("Settings, grouped for every agent", settings.Title);
+        Assert.Equal(SettingsPage.Notifications, settings.Destination);
+        Assert.Equal(SettingsIndex.GlowWhere, settings.Anchor);
     }
 
     [Fact]

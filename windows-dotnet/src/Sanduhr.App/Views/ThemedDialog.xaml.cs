@@ -28,6 +28,10 @@ internal partial class ThemedDialog : Window
         InitializeComponent();
         TitleText.Text = title;
         MessageText.Text = message;
+        // The window's name is its question and its description is the message (5.0 spec 6): a UI Automation client finds the
+        // dialog by what it asks and reads the consequence without walking its text. Same strings as drawn, so the same mask.
+        Title = title;
+        System.Windows.Automation.AutomationProperties.SetHelpText(this, message);   // streamer: notname - the dialog masks nothing: this is the message it draws below the title, and each caller passes it already masked where it names a folder
 
         if (buttons == MessageBoxButton.YesNo)
         {
@@ -87,7 +91,7 @@ internal partial class ThemedDialog : Window
             dlg.Owner = owner;
         else
             dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        dlg.ShowDialog();
+        Modal.Show(dlg);
         return dlg.Result;
     }
 
@@ -111,7 +115,7 @@ internal partial class ThemedDialog : Window
             dlg.Owner = owner;
         else
             dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        dlg.ShowDialog();
+        Modal.Show(dlg);
         return dlg.Result == MessageBoxResult.Yes;
     }
 
@@ -144,7 +148,7 @@ internal partial class ThemedDialog : Window
             dlg.Owner = owner;
         else
             dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        dlg.ShowDialog();
+        Modal.Show(dlg);
         return dlg.Result;
     }
 }

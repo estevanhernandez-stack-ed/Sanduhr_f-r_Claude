@@ -79,7 +79,7 @@ public class SettingsIndexTests
     [InlineData("vault", SettingsPage.ClaudeUsage, SettingsIndex.Vault)]
     [InlineData("statusline", SettingsPage.ClaudeCode, SettingsIndex.Folders)]
     [InlineData("MCP", SettingsPage.ClaudeCode, SettingsIndex.Folders)]
-    [InlineData("glow", SettingsPage.ClaudeCode, SettingsIndex.Glow)]
+    [InlineData("where the glow shows", SettingsPage.Notifications, SettingsIndex.GlowWhere)]
     [InlineData("cleanupPeriodDays", SettingsPage.ClaudeCode, SettingsIndex.FolderConfig)]
     [InlineData("follow", SettingsPage.Accounts, SettingsIndex.Follow)]
     [InlineData("license", SettingsPage.About, SettingsIndex.Notices)]
@@ -200,7 +200,7 @@ public class SettingsIndexTests
     public void Widget_words_find_Mods_and_Widgets()
     {
         Assert.Null(SettingsNames.GroupTitle(SettingsPage.Widgets));
-        Assert.Equal("Extend", SettingsNames.GroupTitle(SettingsPage.Mods));
+        Assert.Equal("Widget", SettingsNames.GroupTitle(SettingsPage.Mods));
         Assert.Equal(SettingsPage.Mods, SettingsIndex.Search("widgets")[0].Entry.Page);
         Assert.Contains((SettingsNames.WidgetCatalogCheck, SettingsPage.Mods), SettingsNames.Table);
     }

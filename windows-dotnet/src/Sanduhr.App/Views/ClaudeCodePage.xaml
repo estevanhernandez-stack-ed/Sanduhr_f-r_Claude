@@ -7,7 +7,7 @@
              xmlns:conv="clr-namespace:Sanduhr.App.Converters"
              Focusable="False">
     <!-- Settings, Claude Code (Settings v2 slice 4): one card per folder, holding everything Sanduhr knows and installs for it (WF4, WF9,
-         WF27), then the Claude Code glow (WF11). Every write goes through a consent dialog and only to that card's folder. Hosted in
+         WF27), then the Claude Code hook's section (WF11). Every write goes through a consent dialog and only to that card's folder. Hosted in
          SettingsWindow, whose styles it finds with DynamicResource. DataContext: the ClaudeCodeViewModel. -->
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolVis" />
@@ -246,38 +246,18 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- Claude Code glow (WF11): the section and the Desk piece share this name; the hook is installed from a card above. -->
-                <StackPanel views:SettingsAnchor.Id="glow" Margin="0,8,0,0">
-                    <TextBlock Text="{x:Static core:SettingsNames.DeskGlow}" FontSize="13" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2"
+                <!-- Claude Code hook (5.0 spec 6): which folders have it; it is installed from a card above. The glow's switches and its
+                     place are on Settings, Notifications. -->
+                <StackPanel views:SettingsAnchor.Id="hook" Margin="0,8,0,0">
+                    <TextBlock Text="{x:Static core:SettingsNames.ClaudeCodeGlowHook}" FontSize="13" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2"
                                Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,4" />
-                    <TextBlock Text="{x:Static core:SettingsNames.GlowNeedsHook}" FontSize="11" TextWrapping="Wrap"
+                    <TextBlock Text="{x:Static core:SettingsNames.HookSectionLine}" FontSize="11" TextWrapping="Wrap"
                                Foreground="{DynamicResource Sanduhr.Brush.TextSecondary}" />
                     <TextBlock Text="{Binding GlowHookStatus}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,10"
                                views:LiveRegion.Announces="True" Foreground="{DynamicResource Sanduhr.Brush.TextDim}" />
-                    <!-- The glow's switches and Try it moved to Settings, Notifications in 5.0 (spec 4). -->
                     <Button Style="{DynamicResource SettingsLinkButton}" HorizontalAlignment="Left" Margin="0,0,0,4"
                             Content="{x:Static core:SettingsNames.NotificationsLinkTitle}" views:SettingsLinkTo.Link="{Binding NotificationsLinkText}"
                             AutomationProperties.Name="{x:Static core:SettingsNames.NotificationsLinkTitle}" />
-                    <StackPanel views:SettingsAnchor.Id="glow-where" Margin="0,12,0,0">
-                        <TextBlock Text="{x:Static core:SettingsNames.GlowWhere}" FontSize="12" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level3"
-                                   Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,6" />
-                        <ComboBox Style="{DynamicResource ThemedComboBox}" Width="300" HorizontalAlignment="Left"
-                                  ItemsSource="{x:Static vm:ClaudeCodeViewModel.GlowTargets}" SelectedItem="{Binding GlowTarget, Mode=TwoWay}"
-                                  AutomationProperties.Name="{x:Static core:SettingsNames.GlowWhere}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding GlowOnEdge, Converter={StaticResource BoolVis}}">
-                            <ComboBox Style="{DynamicResource ThemedComboBox}" Width="110" ItemsSource="{x:Static vm:ClaudeCodeViewModel.GlowSides}"
-                                      SelectedItem="{Binding GlowSide, Mode=TwoWay}" AutomationProperties.Name="Glow edge" />
-                            <ComboBox Style="{DynamicResource ThemedComboBox}" Width="230" Margin="8,0,0,0" ItemsSource="{Binding GlowMonitors}"
-                                      SelectedItem="{Binding GlowMonitor, Mode=TwoWay}" AutomationProperties.Name="Glow monitor" />
-                        </StackPanel>
-                        <TextBlock FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource Sanduhr.Brush.TextDim}"
-                                   Text="{x:Static core:GlowTargetSettings.DeskCaption}" Visibility="{Binding GlowOnDesk, Converter={StaticResource BoolVis}}" />
-                        <Border Margin="0,6,0,0" Visibility="{Binding GlowOnDesk, Converter={StaticResource BoolVis}}">
-                            <views:DeskPieceStatusPanel DataContext="{Binding DataContext.Desk.GlowPiece, RelativeSource={RelativeSource AncestorType=Window}}" />
-                        </Border>
-                        <TextBlock FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Sanduhr.Brush.TextDim}"
-                                   Text="{x:Static core:SettingsNames.GlowFlashCaption}" />
-                    </StackPanel>
                 </StackPanel>
 
                 <TextBlock TextWrapping="Wrap" FontSize="11" Margin="0,8,0,0" views:LiveRegion.Announces="True"

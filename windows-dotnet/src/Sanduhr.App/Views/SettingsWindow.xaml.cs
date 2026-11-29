@@ -26,10 +26,10 @@ namespace Sanduhr.App.Views;
 /// app-level <c>Sanduhr.Brush.*</c> DynamicResources, so the whole window —
 /// including the title bar — re-tints live when the active theme changes.
 ///
-/// The meter history chart (Claude Usage, Meters) and the Overview bar strip are custom
+/// The meter history chart (Usage, Meters) and the Overview bar strip are custom
 /// <c>OnRender</c> controls that can't bind their data declaratively, so this
 /// code-behind bridges them: it re-pushes data on the VMs' <c>Changed</c>
-/// events, renders the chart on load, and drives the Claude Usage tab's show +
+/// events, renders the chart on load, and drives the Usage tab's show +
 /// 30-second refresh (parity with the Python tab's showEvent/hideEvent timer)
 /// only while that tab is selected.
 /// </summary>
@@ -222,7 +222,7 @@ internal partial class SettingsWindow : Window
     private void RenderTrends()
         => TrendsChart.SetData(ViewModel.ClaudeCode.Trends.Weeks, ViewModel.ClaudeCode.Trends.Palette);
 
-    /// <summary>Refresh + timer-arm the Claude Usage tab only while it's selected so
+    /// <summary>Refresh + timer-arm the Usage tab only while it's selected so
     /// we don't walk session logs on a tab the user can't see (parity with the
     /// Python tab's showEvent/hideEvent). Meters re-renders through its refresh.</summary>
     private async void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -322,7 +322,7 @@ internal partial class SettingsWindow : Window
 
     /// <summary>
     /// Open <paramref name="page"/> and, with an <paramref name="anchor"/> from
-    /// <see cref="SettingsIndex"/>, scroll to that section and outline it for 1.5 s. On Claude Usage
+    /// <see cref="SettingsIndex"/>, scroll to that section and outline it for 1.5 s. On Usage
     /// the anchor's view (Overview, Trends, Sessions) is selected first. An anchor the
     /// page doesn't have opens the page's top.
     /// </summary>
@@ -337,7 +337,7 @@ internal partial class SettingsWindow : Window
         ViewModel.Search.Clear();
         var entry = SettingsIndex.Find(page, anchor);
 
-        // Claude Usage: pick the anchor's view first. Selecting the page then refreshes that view
+        // Usage: pick the anchor's view first. Selecting the page then refreshes that view
         // once; on the page already shown, the view's own command refreshes it.
         if (page == SettingsPage.ClaudeUsage && entry?.Subsection is { } view && ViewModel.ClaudeCode.Section != view)
         {

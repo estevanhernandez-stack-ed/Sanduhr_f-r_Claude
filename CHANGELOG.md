@@ -14,9 +14,17 @@
 
 ### Changed
 
-- **The glow's switches moved to Settings ▸ Notifications** and now cover every agent. Where the glow shows stays on the Claude Code page. With the updated hook, a finished glow waits for a turn of at least a minute; choose "Every turn" under "Only for turns longer than" for the old behaviour. If you already had the glow on, it stays on, with the taskbar flash.
+- **The glow's switches moved to Settings ▸ Notifications** and now cover every agent. Where the glow shows moved there too, under Where it shows. With the updated hook, a finished glow waits for a turn of at least a minute; choose "Every turn" under "Only for turns longer than" for the old behaviour. If you already had the glow on, it stays on, with the taskbar flash.
 - **The setup window never outgrows the screen.** Its choices scroll when the window would be taller than the screen, and Continue stays in view.
 - **Claude Code's idle reminder is its own switch.** With the updated hook, the reminder Claude Code raises about a minute after a turn ends is its own switch in Settings ▸ Notifications, off by default; a permission prompt or a question still counts as waiting on you. If you had "glow when waiting" on, the reminder stays on for you.
+- **Settings is grouped for every agent.** The sidebar has an Agents group (Sources, Accounts, Claude Code, Notifications) and a Pacing & usage group (Usage, Alerts, Publish usage); Mods & Widgets sits with Widget and Themes. The Claude Usage page is now called Usage, as on the Mac. Old links and `--settings` arguments open the same places.
+- **The Desk's glow spot is called Agent glow**, since it lights for every agent. Privacy's list of switches is headed "What agents can change".
+
+### Fixes
+
+- **The session archive list follows Sources.** Switching an agent on or off in Settings ▸ Sources adds or removes its row under Usage ▸ Overview at once, without reopening Settings.
+- **Sources names every source.** Its first line and its search result named only Codex.
+- **Dialogs can be found and answered by a screen reader or an agent.** Every dialog's window is named for what it asks. A question raised by a checkbox (stop archiving a folder, follow the widget theme, an edit to the followed look) opens after the change, so a UI Automation client is no longer held in its call. The meters switch, the pack switches, Compact mode and the looks in Set up Sanduhr now act when a client toggles them.
 
 ## v4.9.0 — 2026-11-17
 

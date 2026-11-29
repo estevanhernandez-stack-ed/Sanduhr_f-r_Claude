@@ -12,7 +12,7 @@ public class SettingsReachIndexTests
     private static readonly string[] V2PageIds =
     [
         "general", "accounts", "alerts", "privacy", "claudeusage", "publish", "desk", "desklook", "deskmessage",
-        "nowplaying", "weather", "watchers", "launcher", "claudecode", "mods", "widget", "themes", "about",
+        "nowplaying", "weather", "watchers", "launcher", "claudecode", "notifications", "mods", "widget", "themes", "about",
     ];
 
     private static string AppDir()
@@ -71,7 +71,7 @@ public class SettingsReachIndexTests
         var sources = SettingsIndex.Aliases.Select(a => (a.FromPage, a.FromAnchor)).ToList();
         Assert.Equal(sources.Count, sources.Distinct().Count());
         Assert.All(SettingsIndex.Aliases, a => Assert.Contains(a.ToPageId, V2PageIds));
-        Assert.Equal(22, SettingsIndex.Aliases.Count);
+        Assert.Equal(24, SettingsIndex.Aliases.Count);
     }
 
     [Fact]

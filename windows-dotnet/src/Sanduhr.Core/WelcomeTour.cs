@@ -54,7 +54,7 @@ public static class WelcomeTour
             "Add each Claude account with its own sign-in and history, then switch from the name chip or the tray's Accounts menu.",
             "\uE716", WhatsNewPreview.AccountChip, SettingsPage.Accounts)),
         new(6, new WhatsNewCard([], "claude-code", "Claude Code, connected",
-            "The Claude Usage page shows your Claude Code tokens by day and project. The Claude Code page adds the MCP tools, the statusline and a mod, an add-on that Claude Code loads, each after you say yes.",
+            "The Usage page shows your Claude Code tokens by day and project. The Claude Code page adds the MCP tools, the statusline and a mod, an add-on that Claude Code loads, each after you say yes.",
             "\uEA86", WhatsNewPreview.None, SettingsPage.ClaudeCode)),
     ]);
 

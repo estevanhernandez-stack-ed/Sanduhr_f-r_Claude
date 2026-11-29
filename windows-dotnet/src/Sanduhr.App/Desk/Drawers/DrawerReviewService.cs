@@ -1,3 +1,4 @@
+using Sanduhr.App.Views;
 using System.IO;
 using Sanduhr.App.Services;
 using Sanduhr.Core;
@@ -403,7 +404,7 @@ internal sealed class DrawerReviewHost : IDrawerReviewHost, IDisposable
     public DrawerPlanEdits? Edit(DrawerPlan plan, IReadOnlyCollection<string> existingIds)
     {
         var w = new DrawerPlanEditWindow(plan, existingIds) { Owner = _window };
-        return w.ShowDialog() == true ? w.Result : null;
+        return Modal.Show(w) == true ? w.Result : null;
     }
 
     public void Dispose() => CloseBar();

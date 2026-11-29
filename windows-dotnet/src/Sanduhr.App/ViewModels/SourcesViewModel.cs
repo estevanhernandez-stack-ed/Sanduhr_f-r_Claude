@@ -9,7 +9,7 @@ using Sanduhr.Core;
 
 namespace Sanduhr.App.ViewModels;
 
-/// <summary>Settings, Usage, Sources (agent layer): one row per source with on, primary, color and alerts. Claude's switch goes through
+/// <summary>Settings, Sources (agent layer): one row per source with on, primary, color and alerts. Claude's switch goes through
 /// the widget's own <c>SetUsageOn</c>; Codex's is <c>setup.usage.codex</c>, and App starts or stops the Codex service when it changes
 /// (<see cref="OnOffChanged"/>). Color, primary and alerts save to <c>sources</c>. Turning the primary off moves it to
 /// <see cref="SourceSettings.PrimaryFor"/>.</summary>
@@ -57,7 +57,11 @@ public sealed partial class SourcesViewModel : ObservableObject
             System.Diagnostics.Debug.WriteLine($"[Sanduhr.Sources] not saved: {ex.Message}");   // streamer: notname - written to the log file, never drawn
             Reload();   // the switch snaps back to what is saved
         }
+        SourceSwitched?.Invoke();
     }
+
+    /// <summary>A source's switch was saved, on or off: Settings reads the session archive's list again (5.0 spec 6).</summary>
+    public Action? SourceSwitched { get; set; }
 
     /// <summary>A source was switched on or off and saved: App starts or stops the Codex service and redraws the widget.</summary>
     public Action<bool, bool>? OnOffChanged { get; set; }
@@ -159,6 +163,7 @@ public sealed partial class SourcesViewModel : ObservableObject
         Reload();
         var after = Ticked(_store.LoadSetup());
         OnOffChanged?.Invoke(wasAny, after.ClaudeUsage || after.CodexUsage);
+        SourceSwitched?.Invoke();
     }
 
     internal void SetPrimary(string source)

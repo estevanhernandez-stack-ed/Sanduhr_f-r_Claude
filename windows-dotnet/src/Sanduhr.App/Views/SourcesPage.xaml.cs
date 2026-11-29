@@ -5,7 +5,7 @@ using System.Windows.Media;
 
 namespace Sanduhr.App.Views;
 
-/// <summary>Settings, Usage, Sources (agent layer). Enter in a color box saves it, as leaving the box does; the arrow keys move
+/// <summary>Settings, Sources (agent layer). Enter in a color box saves it, as leaving the box does; the arrow keys move
 /// the Primary choice between the rows' radios.</summary>
 public partial class SourcesPage : UserControl
 {

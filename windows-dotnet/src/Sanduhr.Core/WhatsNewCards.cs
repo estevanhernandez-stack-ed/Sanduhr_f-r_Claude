@@ -11,7 +11,7 @@ public static class WhatsNewCards
 
     // 5.0.0 (spec 4, agent notifications). Names Codex (the window carries that trademark line) and not Antigravity
     // (it carries no Google line; No_card_names_Antigravity). Show me lands on Settings ▸ Notifications. The looks card
-    // (spec 5) has joined; more 5.0 cards join this list as the release's other parts land.
+    // (spec 5) and the settings card (spec 6) have joined; more 5.0 cards join this list as the release's other parts land.
     private static WhatsNewCard[] Release500() =>
     [
         WhatsNewCard.Of("5.0.0", "agent-notifications", "Know when your agent is done",
@@ -23,11 +23,16 @@ public static class WhatsNewCards
             "Pick a ready-made look in Settings, Desk and your whole Desk changes in one click, and Put my Desk back undoes it. There's a neon glow for the ink, too.",
             "", // Color
             WhatsNewPreview.None, SettingsPage.Desk),
+        // Spec 6, Settings for every agent. Show me lands on Settings > Notifications > Where it shows. Names no agent.
+        WhatsNewCard.Of("5.0.0", "settings-agents", "Settings, grouped for every agent",
+            "The sidebar has an Agents group for Sources, Accounts, Claude Code and Notifications. Where the glow shows is on Notifications now.",
+            "", // Settings
+            WhatsNewPreview.None, SettingsPage.Notifications),
     ];
 
     // 4.9.0 (spec 3, every agent's activity): Codex's local burn beside Claude Code's. Names Codex only: a card naming
     // Antigravity would need a Google trademark line the window does not carry; its Sources row carries one. Show me lands on
-    // Settings ▸ Usage ▸ Sources, where the agents are switched on.
+    // Settings ▸ Sources, where the agents are switched on.
     private static WhatsNewCard[] Release490() =>
     [
         WhatsNewCard.Of("4.9.0", "agent-activity", "Every agent's tokens, side by side",
@@ -36,7 +41,7 @@ public static class WhatsNewCards
             WhatsNewPreview.None, SettingsPage.UsageSources),
     ];
 
-    // 4.8.0 (agent layer): Codex limits beside Claude's; Show me lands on Settings ▸ Usage ▸ Sources.
+    // 4.8.0 (agent layer): Codex limits beside Claude's; Show me lands on Settings ▸ Sources.
     private static WhatsNewCard[] Release480() =>
     [
         WhatsNewCard.Of("4.8.0", "codex-limits", "Codex limits, beside Claude's",
@@ -246,6 +251,7 @@ public static class WhatsNewCards
     {
         "agent-notifications" => SettingsIndex.NotifyAgents,
         "ready-made-looks" => SettingsIndex.DeskLooks,
+        "settings-agents" => SettingsIndex.GlowWhere,
         "codex-limits" or "agent-activity" => SettingsIndex.SourcesList,
         "widget-from-file" => SettingsIndex.ModList,
         "desk-under-icons" => SettingsIndex.DeskUnderIcons,

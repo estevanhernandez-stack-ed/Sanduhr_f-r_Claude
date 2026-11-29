@@ -313,7 +313,7 @@ public sealed partial class PublishViewModel : ObservableObject
         try
         {
             var w = new PublishTokenWindow(PresetHint) { Owner = _owner };
-            if (w.ShowDialog() == true && !string.IsNullOrWhiteSpace(w.Token))
+            if (Modal.Show(w) == true && !string.IsNullOrWhiteSpace(w.Token))
             {
                 _service.SaveToken(w.Token);
                 RefreshToken();
@@ -441,7 +441,7 @@ public sealed partial class PublishViewModel : ObservableObject
             var window = new PublishSampleWindow(header, note, json);
             if (_owner is { IsLoaded: true })
                 window.Owner = _owner;
-            window.ShowDialog();
+            Modal.Show(window);
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException or JsonException)
         {
