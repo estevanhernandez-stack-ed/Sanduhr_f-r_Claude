@@ -39,6 +39,14 @@ jobs:
           name: dotnet-test-results
           path: windows-dotnet/**/TestResults/*.trx
           if-no-files-found: ignore
+      # The render harness draws the Store screenshots and the review pictures. It builds with the solution, but
+      # four of its scenarios had stopped running without anyone seeing: it loads App.xaml's resources by hand and
+      # reached three windows by reflection. Running the default set here is what notices the next one. Off
+      # screen, invented data, a scratch profile, no network.
+      - name: Render harness (default scenarios)
+        env:
+          SANDUHR_DEV_PROFILE: ${{ runner.temp }}\harness-profile
+        run: dotnet run --no-build --configuration Release --project tools/Sanduhr.RenderHarness -- --scenario all --out "$env:RUNNER_TEMP\harness-out"
       # What ships is the published app, so publish it and run it: the architecture gate, the MCP
       # server cold, and the app itself. The same four steps run on Arm below.
       - name: Restore for publish (win-x64)
