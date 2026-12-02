@@ -8,7 +8,7 @@ using Sanduhr.Core;
 namespace Sanduhr.App.ViewModels;
 
 /// <summary>
-/// Backs the Settings window's pages. It owns one view model per page (accounts, alerts, history, Claude Usage and
+/// Backs the Settings window's pages. It owns one view model per page (accounts, alerts, history, Usage and
 /// Claude Code, publish, themes, the Desk pages, Now Playing, Weather and Mods &amp; Widgets), the search box's
 /// <see cref="Search"/>, the shortcut recorder, and the commands the About page and the sidebar's foot call: What's
 /// New, the tour, open a folder or link, Reset and Quit.
@@ -21,20 +21,20 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
     /// open folder, installed-themes management.</summary>
     public ThemesViewModel Themes { get; }
 
-    /// <summary>Backs Claude Usage, Meters (the 30-day meter history; the History page until Settings v2, slice 5).
+    /// <summary>Backs Usage, Meters (the 30-day meter history; the History page until Settings v2, slice 5).
     /// The same object as ClaudeCode.Meters.</summary>
     public HistoryTabViewModel History { get; }
 
-    /// <summary>Backs Claude Usage: Meters, Overview, Trends and Sessions.</summary>
+    /// <summary>Backs Usage: Meters, Overview, Trends and Sessions.</summary>
     public ClaudeCodeTabViewModel ClaudeCode { get; }
 
-    /// <summary>Backs the Claude Code page: folders, accounts linked to them, Sanduhr's pieces and the glow.</summary>
+    /// <summary>Backs the Claude Code page: folders, accounts linked to them and Sanduhr's pieces (where the glow shows is on Notifications).</summary>
     public ClaudeCodeViewModel ClaudeCodePage { get; }
 
     /// <summary>Settings, Desk (spec 5.1).</summary>
     public DeskSettingsViewModel Desk { get; }
 
-    /// <summary>Settings, Usage, Sources (agent layer): on, primary, color and alerts for each source.</summary>
+    /// <summary>Settings, Sources (agent layer): on, primary, color and alerts for each source.</summary>
     public SourcesViewModel Sources { get; }
 
     /// <summary>Settings, Notifications (5.0 spec 4): which agents notify, where it shows and when.</summary>
@@ -251,6 +251,8 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),   // streamer: notname - only whether a Codex home exists, never drawn
             () => System.IO.Directory.Exists(AntigravityBurnSource.DefaultCliHome(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))),   // streamer: notname - only whether the folder exists, never drawn
             agent => { widget.Vault?.SetAgentVaultOn(agent); ActivitySourceChanged?.Invoke(); });
+        // The session archive lists each agent whose source is on: a switch here is read there at once (5.0 spec 6).
+        Sources.SourceSwitched = () => ClaudeCode.Overview.ReloadRoots();
         // Each row's state is read on each visit: Sources switches Codex and Antigravity, and Claude Code's hook is read from the
         // folders' own files (not the Claude Code page's cards), so it is right before that page is ever shown.
         Notifications = new NotificationsViewModel(new SettingsStore(new Paths()), agent => agent switch
@@ -281,11 +283,14 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
         // Each feature page says where its Desk piece sits and can place it (Settings v2, Principle 1): one line per piece,
         // reading and writing the same desk_layout as Desk, Pieces.
         MessagePage.Piece = Desk.PieceStatus("message");
+        // Neon glow covers the message's own glow (5.0 spec 5): the message's box on Desk Look follows the switch.
+        Desk.InkGlowChanged += () => MessagePage.SetNeonGlow(Desk.InkGlow);
+        MessagePage.SetNeonGlow(Desk.InkGlow);
         NowPlayingPage.Piece = Desk.PieceStatus("nowPlaying");
         WeatherPage.Piece = Desk.PieceStatus("weather");
-        // The glow's spot is placed by the Claude Code page through its own store: the Desk page reads it again (App replaces this
+        // The glow's spot is placed by the Notifications page through its own store: the Desk page reads it again (App replaces this
         // with one that also reloads the running Desk).
-        ClaudeCodePage.DeskReload = Desk.Reload;
+        Notifications.Glow.DeskReload = Desk.Reload;
         // The two pages share one folder list and one set of installed pieces: a card's change reloads Mods & Widgets, and a meters change
         // there reloads the cards and the snapshot switch (wired in the ModsPage setter, so a page a test puts in is wired too).
         ClaudeCodePage.FoldersChanged += () => ModsPage.ReloadLocal();

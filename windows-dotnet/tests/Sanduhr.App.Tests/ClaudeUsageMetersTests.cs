@@ -86,9 +86,9 @@ public sealed class ClaudeUsageMetersTests : AppWindowFixture
     });
 
     [Fact]
-    public void A_card_that_named_History_says_it_opens_Claude_Usage()
+    public void A_card_that_named_History_says_it_opens_Usage()
     {
         var card = WhatsNewCard.Of("3.0.0", "history-card", "Meter history", "Body.", "", WhatsNewPreview.None, SettingsPage.History);
-        Assert.Equal("Opens Settings, Claude Usage", new WhatsNewCardItem(card, null).ShowMeToolTip);
+        Assert.Equal("Opens Settings, Usage", new WhatsNewCardItem(card, null).ShowMeToolTip);
     }
 }

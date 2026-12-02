@@ -694,12 +694,12 @@ public sealed partial class ToolLogic
         }
         catch (Exception)
         {
-            return NoData("malformed", "The session archive (the vault) could not be read. See the Sanduhr widget (Settings, Claude Usage, Overview).");
+            return NoData("malformed", "The session archive (the vault) could not be read. See the Sanduhr widget (Settings, Usage, Overview).");
         }
 
         if (window.ByDay.Count == 0)
             return NoData("missing",
-                "No archived history for the consented folders. Turn on the session archive (the vault) in the Sanduhr widget (Settings, Claude Usage, Overview) and let it ingest.");
+                "No archived history for the consented folders. Turn on the session archive (the vault) in the Sanduhr widget (Settings, Usage, Overview) and let it ingest.");
 
         long total = 0;
         var days = new JsonArray();

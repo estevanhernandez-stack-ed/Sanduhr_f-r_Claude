@@ -6,7 +6,7 @@ namespace Sanduhr.Core;
 /// <summary>
 /// One searchable place in Settings: a page (no anchor), a section or a control. The anchor is
 /// page-local and marks the element Settings scrolls to. <paramref name="Subsection"/> names the
-/// Claude Usage view (Overview, Trends, Sessions) the anchor sits in, null elsewhere.
+/// Usage view (Overview, Trends, Sessions) the anchor sits in, null elsewhere.
 /// <paramref name="CollapsedIn"/> names the collapsed section it sits in ("Advanced"), so a search
 /// result can say so and opening it can unfold the section; null while it is always shown.
 /// </summary>
@@ -56,13 +56,13 @@ public static class SettingsIndex
     public const string StreamerAllowlist = "streamer-allowlist";
     public const string Network = "network";
     public const string Agents = "agents";
-    // History (retired in slice 5): kept for the aliases to Claude Usage, Meters
+    // History (retired in slice 5): kept for the aliases to Usage, Meters
     public const string Chart = "chart";
     public const string HistoryExport = "export";
-    // Usage, Sources (agent layer)
+    // Sources (agent layer)
     public const string SourcesList = "sources";
-    // Claude Usage
-    /// <summary>Claude Usage, Meters (slice 5): the meter history and its export.</summary>
+    // Usage
+    /// <summary>Usage, Meters (slice 5): the meter history and its export.</summary>
     public const string MeterHistory = "meters";
     public const string MeterHistoryExport = "meters-export";
     public const string Overview = "overview";
@@ -75,6 +75,8 @@ public static class SettingsIndex
     public const string Mcp = "mcp";
     public const string Meters = "meters";
     public const string Glow = "glow";
+    // "glow" is no longer a section (5.0 spec 6): the constant stays for its alias. The hook's own section is "hook".
+    public const string Hook = "hook";
     public const string FolderConfig = "folder-config";
     // Mods & Widgets (slice 4): meters reuses Meters ("meters"), the Installed list keeps ModList ("mods"). ConfigFiles, McpServers,
     // ClaudeMd and Retention were Mods & Config's (slice 1): kept for the aliases to the Claude Code cards.
@@ -97,6 +99,8 @@ public static class SettingsIndex
     public const string Installed = "installed";
     // Desk
     public const string DeskOn = "desk";
+    /// <summary>Desk, Looks (5.0 spec 5): six ready-made looks; the page's first section after the switch.</summary>
+    public const string DeskLooks = "looks";
     public const string DeskPieces = "pieces";
     public const string DeskLook = "look";
     public const string DeskMargins = "margins";
@@ -149,7 +153,7 @@ public static class SettingsIndex
     public const string WidgetsCatalog = "widgets-catalog";
     public const string WidgetsCompanion = "widgets-companion";
     public const string WidgetsInstalled = "widgets-installed";
-    // Claude Code (S6)
+    // Notifications (5.0 spec 6; it was on the Claude Code page)
     public const string GlowWhere = "glow-where";
     // Widget (slice 5)
     public const string WidgetOptions = "widget-options";
@@ -163,7 +167,7 @@ public static class SettingsIndex
     public const string Where = "where";
     public const string Reset = "reset";
 
-    /// <summary>The Claude Usage views an anchor can sit in.</summary>
+    /// <summary>The Usage views an anchor can sit in.</summary>
     public const string MetersView = SettingsNames.MetersView;
     public const string OverviewView = "Overview";
     public const string TrendsView = "Trends";
@@ -198,7 +202,8 @@ public static class SettingsIndex
              "sign out", "delete account", "history file", SettingsNames.LinkedFolders]),
 
         E("Alerts", SettingsPage.Alerts, Notifications,
-            ["notification", "toast", "enable alerts", "projection", "pace", "reset notifications", "Focus Assist"]),
+            ["notification", "toast", "enable alerts", "projection", "pace", "reset notifications", "Focus Assist",
+             "limit alerts", "limit warnings", "usage alerts"]),
         E("Warn at and Urgent at", SettingsPage.Alerts, Thresholds, ["threshold", "warn", "urgent", "percent"]),
         E(SettingsNames.EachLimitSection, SettingsPage.Alerts, EachLimit,
             ["limit", "limits", "each limit", "per limit", "hide", "hidden", "hidden limits", "show", "mute", "stop warnings", "warn again",
@@ -210,6 +215,8 @@ public static class SettingsIndex
             ["agent notifications", "notify", "agent", "codex", "antigravity", "claude code", "finished", "done", "working"]),
         E(SettingsNames.NotifyShowHeader, SettingsPage.Notifications, NotifyShow,
             ["toast", "windows notification", "desk card", "glow", "flash", "taskbar", "waiting", "finishes", "try it"]),
+        E(SettingsNames.GlowWhere, SettingsPage.Notifications, GlowWhere,
+            ["where the glow shows", "agent glow", "edge light", "screen edge", "monitor", "glow target", "glow place"]),
         E(SettingsNames.NotifyWhenHeader, SettingsPage.Notifications, NotifyWhen,
             ["threshold", "longer than", "every turn", "in front", "terminal", "do not disturb", "idle", "reminder",
              SettingsNames.NotifyIdle]),
@@ -228,9 +235,9 @@ public static class SettingsIndex
         E(SettingsNames.WhatClaudeCanChange, SettingsPage.Privacy, Agents,
             ["agents", "agent", "consent", "consents", "permission", "permissions", "allow", "what can Claude do"]),
 
-        E(AgentSources.Name(AgentSources.Codex), SettingsPage.UsageSources, SourcesList,
-            ["sources", "codex", "OpenAI", "primary", "primary source", "color", "colors", "colour", "hex", "reset color", "alerts", "tray",
-             "combined bars", "not installed"]),
+        E(SettingsNames.SourcesTitle, SettingsPage.UsageSources, SourcesList,
+            ["sources", "codex", "OpenAI", "antigravity", "agy", "Google", "activity only", "primary", "primary source", "color",
+             "colors", "colour", "hex", "reset color", "alerts", "tray", "combined bars", "not installed"]),
 
         E(SettingsNames.MeterHistorySection, SettingsPage.ClaudeUsage, MeterHistory,
             ["history", "30 days", "week", "month", "account", "all accounts", "chart", "graph", "meters over time"], MetersView),
@@ -249,15 +256,13 @@ public static class SettingsIndex
             ["folder", "seat", "home", ".claude", "add folder", "forget folder", "linked account", "account folder", "CLAUDE_CONFIG_DIR",
              "statusline", "status line", "prompt", "install statusline", "remove statusline", "segments", "combine", "replace",
              "MCP", "MCP server", "sanduhr-mcp", "agents", "tools", "project totals", "quota tools", "burn attribution",
-             "glow hook", SettingsNames.ClaudeCodeGlowHook, "hooks", "notifications hook", "install", "update", "remove"]),
+             "install", "update", "remove"]),
         E(SettingsNames.FolderHolds, SettingsPage.ClaudeCode, FolderConfig,
             ["settings.json", "readable", "unreadable", "statusline command", "hook groups", "plugin switches", "enabledPlugins",
              "MCP servers", "mcpServers", "CLAUDE.md", "memory", "instructions", "transcripts", "retention", "cleanupPeriodDays",
              "history kept", "refresh", "inventory", "config"]),
-        E(SettingsNames.DeskGlow, SettingsPage.ClaudeCode, Glow,
-            ["glow when Claude needs you", "glow", "edge light"]),
-        E(SettingsNames.GlowWhere, SettingsPage.ClaudeCode, GlowWhere,
-            ["where the glow shows", "screen edge", "monitor", "flash", "taskbar flash", "glow target"]),
+        E(SettingsNames.ClaudeCodeGlowHook, SettingsPage.ClaudeCode, Hook,
+            ["hook", "hooks", "glow hook", "notifications hook", "glow when Claude needs you"]),
 
         E(SettingsNames.MetersSection, SettingsPage.Mods, Meters,
             ["meters", "mod", "sanduhr-meters", "band", "above the prompt", "CLAUDE_CODE_PLUGIN_DIRS", "turn on", "turn off", "per folder",
@@ -286,6 +291,9 @@ public static class SettingsIndex
 
         E(SettingsNames.DeskSwitch, SettingsPage.Desk, DeskOn,
             ["desktop", "wallpaper", "clock", "meters", "Rainmeter", "show the Desk", "on the desktop", "off by default", "monitors"]),
+        E(SettingsNames.LooksSection, SettingsPage.Desk, DeskLooks,
+            ["looks", "look", "gallery", "presets", "preset", "styles", "style", "ready-made", "templates", "skins",
+             "Quiet corner", "Ice", "Marquee", "Terminal", "Editorial", "Dashboard", SettingsNames.PutMyDeskBack, "one click", "neon"]),
         E(SettingsNames.ArrangeDesk, SettingsPage.Desk, DeskArrange,
             ["drag", "move", "rearrange", "arrange", "reorder", "on the desktop", "layout", "arrow keys", "keyboard"]),
         E(SetupCopy.DesignWithChat, SettingsPage.Desk, DeskDesignWithChat,
@@ -323,6 +331,7 @@ public static class SettingsIndex
             [SettingsNames.ClockSize, SettingsNames.MessageSize, "time size", "size", "bigger", "smaller"]),
         E(SettingsNames.InkAndColor, SettingsPage.DeskLook, DeskInk,
             ["ink", SettingsNames.DeskInkPicker, "text color", "automatic", "light", "dark", "wallpaper", "readable", SettingsNames.DropShadow,
+             SettingsNames.NeonGlow, SettingsNames.GlowStrength, "neon", "glow",
              "shadow", "gradient", "hex", "palette", "presets", SettingsNames.MessageColor, SettingsNames.GlowAroundMessage, SettingsNames.UseThemeColors, "theme colors", "same look", "colored lines"]),
         E(SettingsNames.BackPlate, SettingsPage.DeskLook, DeskPlate,
             [SettingsNames.DeskPlateSwitch, "plate", "backdrop", "background", "contrast", "readable", "desktop icons", "files", "dark plate", "behind the text"]),
@@ -444,7 +453,7 @@ public static class SettingsIndex
         [SettingsNames.SessionArchive] = Vault,
         [SettingsNames.FoldersToShare] = Homes,
         [SettingsNames.ShowASample] = Sample,
-        [SettingsNames.ClaudeCodeGlowHook] = Folders,
+        [SettingsNames.ClaudeCodeGlowHook] = Hook,
         [SettingsNames.TranscriptsKept] = FolderConfig,
         [SettingsNames.LetClaudeReadTotals] = Folders,
         [SettingsNames.SnakeSoundAtFull] = Sound,
@@ -490,10 +499,10 @@ public static class SettingsIndex
         [SettingsPage.Accounts] = ["sign in", "account"],
         [SettingsPage.Alerts] = ["notification", "warning"],
         [SettingsPage.Notifications] = ["agent notifications", "toast", "finished", "waiting on you"],
-        [SettingsPage.Privacy] = ["privacy", "what leaves this PC", "what Claude can change", "agents", "network"],
+        [SettingsPage.Privacy] = ["privacy", "what leaves this PC", "what Claude can change", "what agents can change", "agents", "network"],
         // "vault" lives on the archive section only: as a page synonym it ties the section at rank 1 and the page row wins.
-        [SettingsPage.UsageSources] = ["sources", "codex", "primary", "colors"],
-        [SettingsPage.ClaudeUsage] = ["Claude Code", "tokens", "usage"],
+        [SettingsPage.UsageSources] = ["sources", "codex", "antigravity", "primary", "colors"],
+        [SettingsPage.ClaudeUsage] = ["Claude Code", "tokens", "usage", "claude usage"],
         [SettingsPage.ClaudeCode] = ["Claude Code folders", "folder", "seat", "pieces"],
         [SettingsPage.Mods] = ["mod", "plugin", "widget packs", "extensions", "add-ons"],
         [SettingsPage.Publish] = ["publish", "upload", "endpoint", "share"],
@@ -727,6 +736,9 @@ public static class SettingsIndex
         new(SettingsPage.ClaudeCode, Meters, "mods", "meters"),
         new(SettingsPage.ClaudeCode, Statusline, "claudecode", Folders),
         new(SettingsPage.ClaudeCode, Mcp, "claudecode", Folders),
+        // 5.0 (spec 6): the glow's place is chosen on Notifications; a link to the old glow section meant its switches.
+        new(SettingsPage.ClaudeCode, GlowWhere, "notifications", GlowWhere),
+        new(SettingsPage.ClaudeCode, Glow, "notifications", NotifyShow),
         new(SettingsPage.Mods, ConfigFiles, "claudecode", "folder-config"),
         new(SettingsPage.Mods, McpServers, "claudecode", "folder-config"),
         new(SettingsPage.Mods, ClaudeMd, "claudecode", "folder-config"),
@@ -904,7 +916,7 @@ public static class SettingsIndex
         // About (slice 6): six sections once Updates joins (slice 5 carry P5). The labels are the index titles (owner taste 9), but
         // Reset's is the section's name: the entry's own title is the command (preflight P15).
         SettingsPage.About => [.. Links(page, Version, Updates, Trademark, Where), (SettingsNames.ResetJump, Reset), .. Links(page, Notices)],
-        SettingsPage.Desk => Links(page, DeskPieces, DeskClicks, DeskDesigns, DeskAdvanced),
+        SettingsPage.Desk => Links(page, DeskLooks, DeskPieces, DeskClicks, DeskDesigns, DeskAdvanced),
         SettingsPage.Drawers => Links(page, DrawersSort, DrawersRules, DrawersList, DrawersRecent),
         SettingsPage.DeskLook => Links(page, DeskThemeMatch, DeskLook, DeskSizes, DeskInk, DeskPlate),
         // The first is named for the widget it sits in; the others read as their index rows.

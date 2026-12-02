@@ -397,3 +397,40 @@ from their own art does that with Claude outside Sanduhr; Sanduhr just uses the 
 - Unread: the manifest (`626Labs.Sanduhr.nuspec`) of an x64 package packed on an Arm machine. The
   installed record (`sq.version`) is the same as a PC-packed one. One line in the Arm check's `built`
   job that prints the manifest's rid and machine architecture settles it.
+
+## #11 — Desk looks and the glow follow-ups (5.0 spec 5)
+
+- **For the Mac agent: the Desk design field `glow` (Windows 5.0).** `false`, `true` (on at the strength already set) or a number from
+  0.2 to 1.0; on with `shadow: true` is refused. Stored on Windows as `desk_ink.glow` and `desk_ink.glow_strength`. The Mac's MCP
+  refuses the field today, as it refuses every field the Mac does not draw. Nothing to do unless the Mac ever draws a glow.
+- **Unchecked on Arm: effects in a bitmap capture.** On the hosted Arm runner, WPF's software renderer did not draw the glow's
+  blur into a bitmap (CI, 2026-11-21); the x64 runner did. The Desk under the desktop icons is drawn by such a capture, so on an
+  Arm PC the glow, and possibly the drop shadow, may be missing under the icons. The test output line "EFFECTS IN BITMAP" says
+  what each runner does. Needs a look on a real Arm PC.
+- **After 5.0: looks that bring their own wallpaper** (dashboard task `task-1795192163146-ab9ypxtf5`). The look file's wrapper
+  ignores unknown fields, so a `wallpaper` member can be added without breaking a 5.0 build.
+- **Parked from the looks plan:** an agent's design applied over an untouched look still saves "Before <name>" (rule A covers looks
+  and Switch to only); a preview on hover; the user's own looks in the gallery.
+- **Flaky App tests seen once each on the looks branch, all unrelated to it and all passing on a rerun:**
+  StreamerPrivacyTests.Shuffle_asks_first_and_cancel_changes_nothing, ShellFilesTests.Thumbnail_gives_a_frozen_image_for_a_text_file,
+  McpLaunchProbeTests (one test), beside the known CodexUsageServiceTests.After_reset_a_callback_does_no_io.
+- **Parked from the looks build:** in Arrange Desk the name placeholder of an empty message, now playing, Launcher or companion
+  piece gets neither glow nor shadow; the message's "Glow around the message" box on Desk Look is stale until the page is shown
+  again when a look changes the glow while that page is open; a font installed while Settings is open refits the looks but the
+  cards keep drawing the old family until Settings is reopened; setup shows two or three looks at a time (three per row would need
+  smaller cards).
+
+## #12 — Settings for every agent: follow-ups (5.0 spec 6)
+
+- **Hand checks on an installed test build (spec section 12):** the sidebar read with Narrator; each search in the spec's table;
+  `Sanduhr.exe --settings claudecode#glow-where` and `--settings claudeusage`; a Desk Pieces "Notifications settings…" press; a source
+  switched on with Usage, Overview open; the stop-archiving question driven by a UI Automation client in another process (Toggle
+  returns, the dialog is found by its name from the desktop root, "Keep data" is invoked); the Claude Code folder consent dialog found by
+  its heading from the desktop root with a UI Automation client.
+- **Some dialog title lines are a section or window name, not a question** ("Sign in to Claude", "Themes", the setup window's title, the
+  Follow switch's own label), so two different dialogs can share a name for a UI Automation client. A copy pass to make every title line
+  a question is its own change.
+- **The "Let Claude…" switches keep their words;** renaming them is a cross-platform call.
+- **For the Mac agent:** PRIVACY.md's paragraph "The Claude Usage page (item 48)" describes the Mac's page under its old title; the Mac
+  has no Agents group yet, and this layout is the one to match.
+- **A blanket test that toggles every Settings control was left out:** some switches write outside the scratch profile (Windows startup).

@@ -469,7 +469,7 @@ public sealed class SourcesPageTests : AppWindowFixture
     });
 
     [Fact]
-    public void The_Sources_page_opens_under_Usage_with_every_control_named() => AppHost.Run(() =>
+    public void The_Sources_page_opens_under_Agents_with_every_control_named() => AppHost.Run(() =>
     {
         var (widget, _) = ScratchWidget("Personal");
         var svm = new SettingsViewModel(widget, () => Task.CompletedTask, _ => Task.CompletedTask);
@@ -484,7 +484,7 @@ public sealed class SourcesPageTests : AppWindowFixture
             var tabs = ((TabControl)window.FindName("Tabs")).Items.OfType<TabItem>().ToList();
             var tab = tabs.Single(t => (string)t.Tag == "UsageSources");
             Assert.True(tab.IsSelected);
-            Assert.Equal("Usage", SettingsSidebar.GetGroupHeader(tab));
+            Assert.Equal("Agents", SettingsSidebar.GetGroupHeader(tab));
             Assert.NotNull(SettingsAnchor.Find((DependencyObject)tab.Content, SettingsIndex.SourcesList));
 
             var names = NamesOf(window);

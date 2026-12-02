@@ -113,7 +113,7 @@ internal partial class McpConsentDialog : Window
             dlg.Owner = owner;
         else
             dlg.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        dlg.ShowDialog();
+        Modal.Show(dlg);
 
         if (!dlg._install || dlg.SelectedHome is not { } chosen)
             return null;

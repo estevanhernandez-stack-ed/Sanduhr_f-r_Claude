@@ -46,7 +46,7 @@
                     </ItemsControl>
                 </StackPanel>
 
-                <!-- Where it shows: the four surfaces, each with its own switch. -->
+                <!-- Where it shows: the surfaces, each with its own switch, then where the glow lands, then Try it. -->
                 <StackPanel views:SettingsAnchor.Id="notify-show" Margin="0,10,0,0">
                     <TextBlock Text="{x:Static core:SettingsNames.NotifyShowHeader}" FontWeight="SemiBold" Margin="0,0,0,6"
                                AutomationProperties.HeadingLevel="Level2" Foreground="{DynamicResource Sanduhr.Brush.Text}" />
@@ -68,10 +68,29 @@
                     <CheckBox Style="{DynamicResource ThemedCheckBox}" Margin="0,0,0,8" Content="{x:Static core:SettingsNames.NotifyFlash}"
                               AutomationProperties.Name="{x:Static core:SettingsNames.NotifyFlash}"
                               IsChecked="{Binding Flash, Mode=TwoWay}" />
-                    <StackPanel Orientation="Horizontal">
-                        <Button Style="{DynamicResource SettingsLinkButton}" VerticalAlignment="Center" Content="{x:Static core:SettingsNames.NotifyGlowWhere}"
-                                views:SettingsLinkTo.Link="{Binding GlowWhereLinkText}" AutomationProperties.Name="{x:Static core:SettingsNames.NotifyGlowWhere}" />
-                        <Button Style="{DynamicResource FlatButton}" Padding="10,5" Margin="6,0,0,0" Content="{x:Static core:SettingsNames.NotifyTryFinished}"
+                    <!-- Where the glow shows (5.0 spec 6; on the Claude Code page until then). DataContext: the page's Glow. -->
+                    <StackPanel views:SettingsAnchor.Id="glow-where" Margin="0,6,0,0" DataContext="{Binding Glow}">
+                        <TextBlock Text="{x:Static core:SettingsNames.GlowWhere}" FontSize="12" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level3"
+                                   Foreground="{DynamicResource Sanduhr.Brush.Text}" Margin="0,0,0,6" />
+                        <ComboBox Style="{DynamicResource ThemedComboBox}" Width="300" HorizontalAlignment="Left"
+                                  ItemsSource="{x:Static vm:GlowPlacementViewModel.Targets}" SelectedItem="{Binding Target, Mode=TwoWay}"
+                                  AutomationProperties.Name="{x:Static core:SettingsNames.GlowWhere}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding OnEdge, Converter={StaticResource BoolVis}}">
+                            <ComboBox Style="{DynamicResource ThemedComboBox}" Width="110" ItemsSource="{x:Static vm:GlowPlacementViewModel.Sides}"
+                                      SelectedItem="{Binding Side, Mode=TwoWay}" AutomationProperties.Name="Glow edge" />
+                            <ComboBox Style="{DynamicResource ThemedComboBox}" Width="230" Margin="8,0,0,0" ItemsSource="{Binding Monitors}"
+                                      SelectedItem="{Binding Monitor, Mode=TwoWay}" AutomationProperties.Name="Glow monitor" />
+                        </StackPanel>
+                        <TextBlock FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource Sanduhr.Brush.TextDim}"
+                                   Text="{x:Static core:GlowTargetSettings.DeskCaption}" Visibility="{Binding OnDesk, Converter={StaticResource BoolVis}}" />
+                        <Border Margin="0,6,0,0" Visibility="{Binding OnDesk, Converter={StaticResource BoolVis}}">
+                            <views:DeskPieceStatusPanel DataContext="{Binding DataContext.Desk.GlowPiece, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        </Border>
+                        <TextBlock FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Sanduhr.Brush.TextDim}"
+                                   Text="{x:Static core:SettingsNames.GlowFlashCaption}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Style="{DynamicResource FlatButton}" Padding="10,5" Content="{x:Static core:SettingsNames.NotifyTryFinished}"
                                 Command="{Binding TryFinishedCommand}" AutomationProperties.Name="{x:Static core:SettingsNames.NotifyTryFinished}" />
                         <Button Style="{DynamicResource FlatButton}" Padding="10,5" Margin="6,0,0,0" Content="{x:Static core:SettingsNames.NotifyTryWaiting}"
                                 Command="{Binding TryWaitingCommand}" AutomationProperties.Name="{x:Static core:SettingsNames.NotifyTryWaiting}" />

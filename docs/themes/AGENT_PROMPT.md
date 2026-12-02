@@ -7,8 +7,7 @@ builds of Sanduhr.
 
 ## Or just ask Claude Code
 
-With the Sanduhr MCP server installed (Settings ▸ Claude Usage ▸ Install MCP
-server…), skip the paste step: tell Claude Code "make me a Sanduhr theme from
+With the Sanduhr MCP server installed (Settings ▸ Claude Code ▸ a folder's card ▸ MCP server ▸ Install…), skip the paste step: tell Claude Code "make me a Sanduhr theme from
 this image" and it calls the `propose_theme` tool with the JSON below. The
 widget lints the palette, saves it, applies it, and names the theme that was
 active before. A rejected palette comes back with the fields to fix. On the Mac

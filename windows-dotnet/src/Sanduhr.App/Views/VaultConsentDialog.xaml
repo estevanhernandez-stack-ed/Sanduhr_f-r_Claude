@@ -2,7 +2,7 @@
         x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Sanduhr" Width="420" SizeToContent="Height"
+        Title="Keep a local session archive?" Width="420" SizeToContent="Height"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize">
     <Window.Resources>
@@ -50,7 +50,7 @@
             </StackPanel>
             <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,0,0,12"
                        Foreground="{DynamicResource Sanduhr.Brush.TextSecondary}"
-                       Text="Claude Code deletes its session logs after about 30 days. Sanduhr can keep a session archive of your usage totals on this PC so your trends survive. It is never uploaded. Choose which Claude Code folders to include; you can change this or erase the archive any time in Settings, Claude Usage, Overview." />
+                       Text="Claude Code deletes its session logs after about 30 days. Sanduhr can keep a session archive of your usage totals on this PC so your trends survive. It is never uploaded. Choose which Claude Code folders to include; you can change this or erase the archive any time in Settings, Usage, Overview." />
             <StackPanel x:Name="RootsPanel" Margin="0,0,0,14" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="NotNowButton" Content="Not now" MinWidth="80" Height="30"

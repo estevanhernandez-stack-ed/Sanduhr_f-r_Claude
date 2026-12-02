@@ -190,13 +190,19 @@ public static partial class Program
         int b = xaml.IndexOf(close, StringComparison.Ordinal);
         if (a < 0 || b < a)
             throw new InvalidDataException("No <Application.Resources> block in " + appXaml);
+        // Every prefix App.xaml's root declares is carried over, so a prefix added there cannot break the harness
+        // (a hand-kept list did, when the scroll bar's part names brought in "core"). A clr-namespace with no
+        // assembly means the app's own.
+        var prefixes = new StringBuilder();
+        foreach (Match m in Regex.Matches(xaml[..a], "\\sxmlns(:\\w+)?=\"([^\"]+)\""))
+        {
+            string uri = m.Groups[2].Value;
+            if (uri.StartsWith("clr-namespace:", StringComparison.Ordinal) && !uri.Contains(";assembly=", StringComparison.Ordinal))
+                uri += ";assembly=" + assemblyName;
+            prefixes.Append(" xmlns").Append(m.Groups[1].Value).Append("=\"").Append(uri).Append('"');
+        }
         a += open.Length;
-        string dict = "<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" " +
-                      "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" " +
-                      "xmlns:local=\"clr-namespace:Sanduhr.App;assembly=" + assemblyName + "\" " +
-                      "xmlns:vm=\"clr-namespace:Sanduhr.App.ViewModels;assembly=" + assemblyName + "\" " +
-                      "xmlns:shell=\"clr-namespace:System.Windows.Shell;assembly=PresentationFramework\">" +
-                      xaml[a..b] + "</ResourceDictionary>";
+        string dict = "<ResourceDictionary" + prefixes + ">" + xaml[a..b] + "</ResourceDictionary>";
         return (ResourceDictionary)System.Windows.Markup.XamlReader.Parse(dict);
     }
 
@@ -342,10 +348,10 @@ public static partial class Program
 
             if (scenarios.Contains("whatsnew"))
             {
-                var wnType = asm.GetType("Sanduhr.App.Views.WhatsNewWindow")!;
+                // Called directly, not by reflection (the app's internals are visible here): a changed signature
+                // then fails the build, where a reflected call only failed when somebody ran the scenario.
                 var store = new Sanduhr.App.Services.SettingsStore(new Paths());
-                wnType.GetMethod("Show", [typeof(IReadOnlyList<WhatsNewCard>), typeof(string), typeof(Sanduhr.App.Services.SettingsStore), typeof(Action<SettingsPage>)])!
-                    .Invoke(null, [WhatsNewCards.Table, "Highlights in 3.5.0", store, new Action<SettingsPage>(_ => { })]);
+                Sanduhr.App.Views.WhatsNewWindow.Show(WhatsNewCards.Table, "Highlights in 3.5.0", store, (_, _) => { });
                 var ww = Find("WhatsNewWindow")!;
                 OffScreen(ww);
                 await Settle();
@@ -356,9 +362,8 @@ public static partial class Program
 
             if (scenarios.Contains("tour"))
             {
-                var wnType = asm.GetType("Sanduhr.App.Views.WhatsNewWindow")!;
                 var tour = new WelcomeTourViewModel(WelcomeTour.Steps(new HashSet<TourFeature>(), signedIn: true), vm);
-                wnType.GetMethod("ShowTour")!.Invoke(null, [tour, new Action<SettingsPage>(_ => { }), new Action<bool>(_ => { })]);
+                Sanduhr.App.Views.WhatsNewWindow.ShowTour(tour, (_, _) => { }, _ => { });
                 var tw = Find("WhatsNewWindow")!;
                 OffScreen(tw);
                 for (int i = 0; i < tour.Count; i++)
@@ -864,8 +869,7 @@ public static partial class Program
     /// so nothing can run; the window only shows what it is handed.</summary>
     static async Task RenderReset(Assembly asm)
     {
-        var rwType = asm.GetType("Sanduhr.App.Views.ResetWindow")!;
-        var rw = (Window)Activator.CreateInstance(rwType, new object?[] { null })!;
+        var rw = new Sanduhr.App.Views.ResetWindow();
         OffScreen(rw);
         rw.Show();
         rw.Left = -20000;
@@ -881,7 +885,7 @@ public static partial class Program
             ResetStepResult.Done(ResetPart.Themes),
             ResetStepResult.Done(ResetPart.Settings),
         };
-        rwType.GetMethod("ShowResults")!.Invoke(rw, [results]);
+        rw.ShowResults(results);
         await Settle();
         Save((FrameworkElement)rw.Content, "reset-results");
         rw.Close();
@@ -935,11 +939,11 @@ public static partial class Program
             }
             index++;
         }
-        // The Claude Code page with the Desk's spot chosen (it also places the spot in the dev profile's layout),
+        // The Notifications page with the Desk's spot chosen (it also places the spot in the dev profile's layout),
         // and the Desk page while Arrange mode would be running on the desktop.
-        var ccTab = tabs.Items.OfType<TabItem>().First(t => t.Tag is "ClaudeCode");
-        tabs.SelectedItem = ccTab;
-        svm.ClaudeCodePage.GlowTarget = ClaudeCodeViewModel.GlowTargets.First(c => c.Kind == GlowTargetKind.Desk);
+        var notifyTab = tabs.Items.OfType<TabItem>().First(t => t.Tag is "Notifications");
+        tabs.SelectedItem = notifyTab;
+        svm.Notifications.Glow.Target = GlowPlacementViewModel.Targets.First(c => c.Kind == GlowTargetKind.Desk);
         double h0 = sw.Height;
         sw.Height = 1900;
         await Settle();

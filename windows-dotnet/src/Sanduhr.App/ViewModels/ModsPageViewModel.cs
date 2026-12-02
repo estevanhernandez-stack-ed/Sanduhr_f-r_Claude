@@ -910,7 +910,7 @@ public sealed partial class ModsPageViewModel : ObservableObject
         // Opens in Downloads, where an emailed or Quick Shared pack lands (persona panel round 5: the picker started anywhere).
         string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");   // streamer: key - a folder the OS dialog opens in, never drawn by Sanduhr
         if (Directory.Exists(downloads)) dialog.InitialDirectory = downloads;
-        return dialog.ShowDialog() == true ? dialog.FileName : null;   // streamer: key - the picked pack path is read, never drawn
+        return Modal.Pick(dialog) == true ? dialog.FileName : null;   // streamer: key - the picked pack path is read, never drawn
     }
 
     private static string? DefaultPickImage(string title)
@@ -922,7 +922,7 @@ public sealed partial class ModsPageViewModel : ObservableObject
             CheckFileExists = true,
             Multiselect = false,
         };
-        return dialog.ShowDialog() == true ? dialog.FileName : null;   // streamer: key - the picked sprite sheet path is imported, never drawn
+        return Modal.Pick(dialog) == true ? dialog.FileName : null;   // streamer: key - the picked sprite sheet path is imported, never drawn
     }
 
     /// <summary>A pack's preview, decoded from memory so the file is never held open (Uninstall deletes it).</summary>

@@ -353,7 +353,7 @@ public sealed partial class LauncherSettingsViewModel : ObservableObject
     {
         var picker = new LauncherAppPickerWindow(Apps);
         if (_owner is { IsLoaded: true }) picker.Owner = _owner;
-        if (picker.ShowDialog() != true || picker.Chosen is not { } app) return;
+        if (Modal.Show(picker) != true || picker.Chosen is not { } app) return;
         Add(LauncherButton.Create(LauncherKind.App, app.Aumid), $"Sanduhr couldn't add {app.Name}.");
     }
 
@@ -363,7 +363,7 @@ public sealed partial class LauncherSettingsViewModel : ObservableObject
     {
         var prompt = new LauncherLinkWindow();
         if (_owner is { IsLoaded: true }) prompt.Owner = _owner;
-        if (prompt.ShowDialog() != true) return;
+        if (Modal.Show(prompt) != true) return;
         Add(LauncherButton.Create(LauncherKind.Link, prompt.Url, null, prompt.LinkLabel, null), "That link can't be added.");
     }
 
@@ -419,7 +419,7 @@ public sealed partial class LauncherSettingsViewModel : ObservableObject
             CheckFileExists = true,
             Multiselect = false,
         };
-        if (dialog.ShowDialog(_owner) != true) return;
+        if (Modal.Pick(dialog, _owner) != true) return;
         var imported = LauncherImages.Import(_paths, dialog.FileName);   // streamer: key - the picked image path is copied into the store, never drawn
         if (!imported.Ok)
         {

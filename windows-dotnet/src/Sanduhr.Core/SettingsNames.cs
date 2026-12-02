@@ -12,11 +12,18 @@ public sealed record SettingsGroup(string? Title, IReadOnlyList<SettingsPage> Pa
 /// Casing: the words follow the Mac, the casing follows Windows. Commands and control labels are
 /// sentence case ("Take the tour…", "Sign in"), as Windows writes its own. Proper names keep their
 /// capitals: Claude, Claude Code, Sanduhr, What's New (the window's name), Deep Work. The cooldown snake is a game, not a name.
-/// Page titles stay as they shipped ("Claude Usage", "Publish usage"): PRIVACY.md and the Store copy
-/// quote them.
+/// A page title may change when PRIVACY.md, the Store copy and <see cref="Retired"/> change with it: "Claude Usage" became "Usage" in
+/// 5.0 (spec 6), the Mac's word.
 /// </summary>
 public static class SettingsNames
 {
+    // ---- Slim scroll bar (its invisible track buttons are controls, so they read as words) ----
+
+    public const string ScrollPageUp = "Page up";
+    public const string ScrollPageDown = "Page down";
+    public const string ScrollPageLeft = "Page left";
+    public const string ScrollPageRight = "Page right";
+
     // ---- Local burn ledger (spec 3) ----
 
     /// <summary>A stacked project row whose sessions come from more than one agent.</summary>
@@ -28,15 +35,16 @@ public static class SettingsNames
     // ---- Pages ----
 
     /// <summary>The sidebar: six groups, each page once. Widget is a page since slice 5; Widget with no anchor still means the widget itself
-    /// (SettingsIndex.ShowsTheWidget). Settings v2 names the groups: "Extend" (Claude Code and Mods &amp; Widgets, which holds widget packs too)
-    /// and "Desktop" (the Mac's word, and no longer its first page's title). Retired pages (Widgets since slice 4, History since slice 5) stay in
+    /// (SettingsIndex.ShowsTheWidget). 5.0 (spec 6) groups it for a multi-agent app: "Agents" (who Sanduhr tracks and how they reach
+    /// you), "Pacing &amp; usage" (the limits and the record; never just "Usage", which is its first page's title), "Widget" (which
+    /// holds Mods &amp; Widgets too) and "Desktop" (the Mac's word). Retired pages (Widgets since slice 4, History since slice 5) stay in
     /// <see cref="SettingsPage"/> for their aliases but are in no group.</summary>
     public static IReadOnlyList<SettingsGroup> Sidebar { get; } =
     [
-        new(null, [SettingsPage.General, SettingsPage.Accounts, SettingsPage.Alerts, SettingsPage.Notifications, SettingsPage.Privacy]),
-        new("Usage", [SettingsPage.UsageSources, SettingsPage.ClaudeUsage, SettingsPage.Publish]),
-        new("Extend", [SettingsPage.ClaudeCode, SettingsPage.Mods]),
-        new("Widget", [SettingsPage.Widget, SettingsPage.Themes]),
+        new(null, [SettingsPage.General, SettingsPage.Privacy]),
+        new("Agents", [SettingsPage.UsageSources, SettingsPage.Accounts, SettingsPage.ClaudeCode, SettingsPage.Notifications]),
+        new("Pacing & usage", [SettingsPage.ClaudeUsage, SettingsPage.Alerts, SettingsPage.Publish]),
+        new("Widget", [SettingsPage.Widget, SettingsPage.Themes, SettingsPage.Mods]),
         new("Desktop", [SettingsPage.Desk, SettingsPage.DeskLook, SettingsPage.DeskMessage, SettingsPage.NowPlaying, SettingsPage.Weather,
             SettingsPage.Watchers, SettingsPage.Launcher, SettingsPage.Drawers]),
         new("Help", [SettingsPage.About]),
@@ -66,7 +74,7 @@ public static class SettingsNames
         SettingsPage.Notifications => NotificationsTitle,
         SettingsPage.History => "History",   // retired in slice 5: keeps its old title for aliases and logs
         SettingsPage.UsageSources => SourcesTitle,
-        SettingsPage.ClaudeUsage => "Claude Usage",
+        SettingsPage.ClaudeUsage => "Usage",
         SettingsPage.Publish => "Publish usage",
         SettingsPage.ClaudeCode => "Claude Code",
         SettingsPage.Mods => ModsAndWidgetsTitle,
@@ -133,13 +141,13 @@ public static class SettingsNames
     public const string SendTestAlert = "Send test alert";
     /// <summary>History: the 30-day meter chart as a CSV file ("meter history", WF14).</summary>
     public const string ExportMeterHistory = "Export meter history…";
-    /// <summary>Claude Usage, Sessions: the session table as a CSV file.</summary>
+    /// <summary>Usage, Sessions: the session table as a CSV file.</summary>
     public const string ExportSessions = "Export sessions…";
-    /// <summary>Claude Usage, Overview, and About: the vault of Claude Code session totals ("session archive", WF14).</summary>
+    /// <summary>Usage, Overview, and About: the vault of Claude Code session totals ("session archive", WF14).</summary>
     public const string SessionArchive = "Session archive";
     public const string EraseSessionArchive = "Erase session archive…";
     public const string OpenArchiveFolder = "Open archive folder";
-    /// <summary>The empty state of the archive: About, Where settings live (beside the dim Show in Explorer) and the Claude Usage trends chart.</summary>
+    /// <summary>The empty state of the archive: About, Where settings live (beside the dim Show in Explorer) and the Usage trends chart.</summary>
     public const string NothingArchivedYet = "Nothing archived yet.";
     /// <summary>Publish usage: the folders whose totals may leave ("Folder" is the one word, WF21).</summary>
     public const string FoldersToShare = "Folders to share (off until you tick them)";
@@ -210,8 +218,8 @@ public static class SettingsNames
     /// what the Desk draws, as the tour does (WF16).</summary>
     public const string DeskSwitch = "Desk: a clock, your meters, a message and more on the desktop";
     /// <summary>Claude Code: the install that tells Sanduhr a turn started, waits or finished (WF11). "Claude Code glow hook" until 5.0
-    /// (spec 4): it feeds the notification and the Desk card first, so it is the Claude Code hook. "Claude Code glow" is the
-    /// section and the Desk piece.</summary>
+    /// (spec 4): it feeds the notification and the Desk card first, so it is the Claude Code hook. The Desk piece is "Agent glow"
+    /// since 5.0 (spec 6): the glow lights for every agent.</summary>
     public const string ClaudeCodeGlowHook = "Claude Code hook";
     /// <summary>Claude Code: a piece installed in an older version. "Update…" beside it is the verb (WF42).</summary>
     public const string PieceOutdated = "Installed, but not the current version.";
@@ -235,7 +243,7 @@ public static class SettingsNames
     public const string DeskTelemetry = "System (CPU, RAM, disk)";
     public const string DeskWeather = "Weather";
     /// <summary>Desk, Pieces: the glow's spot (spec 7.3), named as Arrange mode labels it.</summary>
-    public const string DeskGlow = "Claude Code glow";
+    public const string DeskGlow = "Agent glow";
     /// <summary>Desk, Pieces: the watchers (spec 6.9), live cards for work an agent is watching.</summary>
     public const string DeskWatchers = "Watchers";
     /// <summary>Desk, Pieces: the Launcher, buttons that open apps and links from the desktop.</summary>
@@ -292,7 +300,7 @@ public static class SettingsNames
         "weather" => SettingsPage.Weather,
         "watchers" => SettingsPage.Watchers,
         "launcher" => SettingsPage.Launcher,
-        "glow" => SettingsPage.ClaudeCode,
+        "glow" => SettingsPage.Notifications,
         _ when DrawerPieces.IsWord(widget) => SettingsPage.Drawers,
         _ => null,
     };
@@ -422,8 +430,9 @@ public static class SettingsNames
 
     // ---- Settings v2, slice 4: the Claude Code cards (spec, Claude Code) ----
 
-    /// <summary>The Claude Code glow section: what it needs, and which folders have it (WF11).</summary>
-    public const string GlowNeedsHook = "Needs the " + ClaudeCodeGlowHook + " in a folder above.";
+    /// <summary>The Claude Code hook's section under the folder cards (5.0 spec 6): what the hook is for, then which folders have it.</summary>
+    public const string HookSectionLine =
+        "It tells Sanduhr when a Claude Code turn starts, finishes or waits on you. Install it from a folder's card above.";
     public static string GlowHookIn(IReadOnlyList<string> folders) => folders.Count switch
     {
         0 => "Not installed in any folder yet.",
@@ -458,7 +467,6 @@ public static class SettingsNames
         "A terminal or an editor in front counts for every agent. The Codex app also counts for Codex.";
     public const string NotifyIdle = "Remind me when Claude Code has waited a minute for my next prompt";
     public const string NotifyIdleCaption = "Claude Code only. Off, only a permission prompt or a question counts as waiting on you.";
-    public const string NotifyGlowWhere = "Where the glow shows…";
     public const string NotifyTryFinished = "Try it: finished";
     public const string NotifyTryWaiting = "Try it: waiting";
     public const string NotifySourceOff = "Turn it on in Sources first.";
@@ -467,12 +475,12 @@ public static class SettingsNames
         "The Claude Code hook here is an older one. Update it on the Claude Code page to get the notification and the Desk card.";
     public const string NotifyHookUnreadable = "A Claude Code folder's settings can't be read. See the Claude Code page.";
 
-    /// <summary>The Claude Code glow section's link to the switches that moved: the page's own link title.</summary>
+    /// <summary>The Claude Code hook section's link to the notification switches</summary>
     public static string NotificationsLinkTitle { get; } = LinkTitle(SettingsPage.Notifications);
 
-    /// <summary>Under Where the glow shows: since 5.0 the taskbar flash follows Notifications' Flash switch (off by default).</summary>
+    /// <summary>Under Where the glow shows, on Notifications: the taskbar flash has its own switch on the same page.</summary>
     public const string GlowFlashCaption =
-        "To flash Sanduhr in the taskbar too, turn it on in Settings, Notifications. Only flash skips the light.";
+        "To flash Sanduhr in the taskbar too, turn on the switch above. Only flash skips the light.";
 
     /// <summary>What an agent's files can tell Sanduhr (spec 4, section 6).</summary>
     public static string NotifySupports(string agent) => agent switch
@@ -685,7 +693,7 @@ public static class SettingsNames
     public const string RemoveAccountConfirm = "Remove";
     public const string RemoveAccountCancel = "Cancel";
     /// <summary>Accounts while signed out (Principle 6).</summary>
-    public const string SignedOutAccountsLine = "Claude Usage, Alerts and the meters fill in after you sign in.";
+    public const string SignedOutAccountsLine = "Usage, Alerts and the meters fill in after you sign in.";
 
     // ---- Settings v2, slice 5: Alerts, Each limit (WF13) ----
 
@@ -701,9 +709,9 @@ public static class SettingsNames
     public const string EachLimitSignedOut = "Your limits show here after you sign in.";
     public const string EachLimitNotYet = "Your limits show here after Sanduhr checks your usage.";
 
-    // ---- Settings v2, slice 5: Claude Usage, Meters (WF14, WF32) ----
+    // ---- Settings v2, slice 5: Usage, Meters (WF14, WF32) ----
 
-    /// <summary>The Meters pill in Claude Usage (P10); SettingsIndex's subsection string must be this.</summary>
+    /// <summary>The Meters pill in Usage (P10); SettingsIndex's subsection string must be this.</summary>
     public const string MetersView = "Meters";
     /// <summary>The Meters view's chart section ("meter history", WF14); was "History chart".</summary>
     public const string MeterHistorySection = "Meter history";
@@ -763,10 +771,10 @@ public static class SettingsNames
     // ---- Settings v2, slice 6: Privacy (WF6, WF10) and About, Updates. Every row says what the code does (decisions 2, 3, 9). ----
 
     /// <summary>Privacy's first line.</summary>
-    public const string PrivacyLine = "What Sanduhr sends off this PC, and what Claude can change on it.";
+    public const string PrivacyLine = "What Sanduhr sends off this PC, and what agents can change on it.";
     /// <summary>Privacy's two sections (spec, Privacy: network and agents).</summary>
     public const string WhatLeavesThisPc = "What leaves this PC";
-    public const string WhatClaudeCanChange = "What Claude can change";
+    public const string WhatClaudeCanChange = "What agents can change";
     /// <summary>What leaves this PC: each row's three lines start with these.</summary>
     public const string NetworkWhenLabel = "When:";
     public const string NetworkCarriesLabel = "Carries:";
@@ -888,7 +896,7 @@ public static class SettingsNames
 
     // What Claude can change (AgentConsents.All).
     /// <summary>The spec's line, with "in a folder" dropped: a server set up by hand outside Claude Code folders works too (decision 11).</summary>
-    public const string AgentsIntro = "Claude means any agent that uses Sanduhr's MCP server. Claude reaches these through that server, and each needs it installed.";
+    public const string AgentsIntro = "The switches below say Claude. They cover any agent that uses Sanduhr's MCP server, and each needs it installed.";
     // After an install, the launcher is started the way Claude Code starts it and asked one initialize (#144). No path in any
     // of these: they show in the status line, which streamer mode does not mask.
     public const string McpInstalledChecking = "MCP server installed. Checking that it starts…";
@@ -1126,6 +1134,11 @@ public static class SettingsNames
     /// <summary>Now playing's first jump link (its section is "Show what's playing in the widget").</summary>
     public const string NowPlayingJumpWidget = "In the widget";
 
+    /// <summary>Desk: the ready-made looks section (5.0 spec 5).</summary>
+    public const string LooksSection = "Looks";
+    public const string LooksRowName = "Ready-made looks";
+    public const string OnYourDesk = "On your Desk";
+    public const string LooksCaption = "Pick one and your whole Desk changes. Put my Desk back undoes it. Your Launcher buttons, your messages and your weather place stay as they are.";
     /// <summary>Desk: the piece rows' section (was "Where each piece sits").</summary>
     public const string PiecesSection = "Pieces";
     /// <summary>Desk: the clicks switch and the sign-in reminders.</summary>
@@ -1167,6 +1180,11 @@ public static class SettingsNames
     public const string UseThemeColorsCaption =
         "The message draws in your widget theme's message colors and glow, the same as the rest of the Desk. Your own colors and any colored lines are kept for when you turn this off.";
     public const string DropShadow = "Drop shadow under the text";
+    public const string NeonGlow = "Neon glow";
+    public const string GlowStrength = "Glow strength";
+    public const string NeonGlowCaption = "A soft light behind the Desk's text and meters, in the ink's own colors. It takes the place of the drop shadow, and it stays on while the Desk follows the widget theme.";
+    public const string CoveredByNeonGlow = "Covered by Neon glow.";
+    public const string GlowUnderIconsOneColor = "Under the desktop icons the glow is one color.";
 
     // ---- One theme for the widget and the Desk (theme match) ----
     /// <summary>Desk Look's first section (theme match).</summary>
@@ -1231,7 +1249,22 @@ public static class SettingsNames
     // ---- Drawers (5.0 drawers spec) ----
     // ---- Usage, Sources (agent layer): one row per AI plan Sanduhr tracks ----
     public const string SourcesTitle = "Sources";
-    public const string SourcesIntro = "The AI plans Sanduhr tracks. Codex is read from its own logs on this PC; nothing is sent anywhere.";
+    /// <summary>The Sources page's first line. It names every source read from its own logs (5.0 spec 6: it named only Codex), built
+    /// from <see cref="AgentSources"/> so a source added later joins the sentence. Claude's plan is not read from logs.</summary>
+    public static string SourcesIntro { get; } = SourcesIntroFor(
+        [.. AgentSources.All.Where(s => s != AgentSources.Claude).Concat(AgentSources.ActivityOnly).Select(AgentSources.Name)]);
+
+    internal static string SourcesIntroFor(IReadOnlyList<string> names)
+    {
+        string list = names.Count switch
+        {
+            0 => "Agents",
+            1 => names[0],
+            _ => $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}",
+        };
+        string verb = names.Count == 1 ? "is read from its own logs" : "are read from their own logs";
+        return $"The AI agents Sanduhr tracks. {list} {verb} on this PC; nothing is sent anywhere.";
+    }
     public const string SourcesCodexNotInstalled = "Codex isn't installed on this PC.";
     public const string SourcesPrimary = "Primary";
     /// <summary>The group the Primary radios sit in, for a screen reader.</summary>
@@ -1252,7 +1285,7 @@ public static class SettingsNames
     public const string ActivityOnlyHeader = "Activity only";
     public const string AntigravityActivityCaption = "Activity only, from the Antigravity CLI. Sanduhr can't see Antigravity's limits or the IDE's usage.";
     public const string NothingFoundYet = "Nothing found yet.";
-    /// <summary>The extra caption line under the Codex row and the Antigravity activity row on Settings, Usage, Sources.</summary>
+    /// <summary>The extra caption line under the Codex row and the Antigravity activity row on Settings, Sources.</summary>
     public const string AgentArchiveCaption = "Its token counts are kept in the session archive on this PC.";
     public const string AntigravityNotice =
         "Antigravity and Gemini are trademarks of Google LLC. Sanduhr is not affiliated with or endorsed by Google.";
@@ -1426,7 +1459,7 @@ public static class SettingsNames
         (WeatherLookUp, SettingsPage.Weather),
         (WeatherShowAs, SettingsPage.Weather),
         (NowPlayingBarsGradient, SettingsPage.NowPlaying),
-        (GlowWhere, SettingsPage.ClaudeCode),
+        (GlowWhere, SettingsPage.Notifications),
         (WidgetCatalogCheck, SettingsPage.Mods),
         (WidgetCompanionPick, SettingsPage.Desk),
         (WidgetCompanionRoam, SettingsPage.Desk),
@@ -1496,10 +1529,15 @@ public static class SettingsNames
         ("Account name", AccountLabelField, true),
         // Slice 5: History's Clear became Accounts' per-account erase (WF1).
         ("Clear history", ClearAccountHistory, true),
-        // Slice 5: the History page is Claude Usage's Meters view (WF14). Whole only: "meter history" and the Meters view's names are live.
+        // Slice 5: the History page is Usage's Meters view (WF14). Whole only: "meter history" and the Meters view's names are live.
         ("History", PageTitle(SettingsPage.ClaudeUsage), true),
         ("History chart", MeterHistorySection, true),
         ("History settings…", LinkTitle(SettingsPage.ClaudeUsage), true),
+        // 5.0 (spec 6): the page is "Usage", the Mac's word. Its id in links stays "claudeusage".
+        ("Claude Usage", PageTitle(SettingsPage.ClaudeUsage), false),
+        // 5.0 (spec 6): the glow lights for every agent, and Privacy's heading says agents.
+        ("Claude Code glow", DeskGlow, false),
+        ("What Claude can change", WhatClaudeCanChange, false),
     ];
 
     /// <summary>The retired names <paramref name="text"/> still uses, empty when it uses none.</summary>
@@ -1515,7 +1553,7 @@ public static class SettingsNames
     /// <summary>
     /// Every "<c>Page</c> settings…" in <paramref name="text"/> whose page has no sidebar title, empty
     /// when each names a real page. The page is the run of words right before " settings…" that
-    /// starts with a capital ("Claude Usage settings…", "Publish usage settings…"); a lone
+    /// starts with a capital ("Usage settings…", "Publish usage settings…"); a lone
     /// "Settings…" and Windows' own "Windows Startup settings…" pass.
     /// </summary>
     public static IReadOnlyList<string> UnknownLinks(string text)

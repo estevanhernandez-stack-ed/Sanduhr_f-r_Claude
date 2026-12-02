@@ -153,8 +153,9 @@ no snapshot, history, alert or limit state. New `settings.json` key: `tour_state
 
 ### Since 3.4.3: Mac parity, Stage 3
 
-Settings v2 (`docs/settings-v2-spec.md`): Settings is a sidebar in four groups (General,
-Accounts, Alerts; Usage: Claude Usage (its first view, Meters, is the 30-day meter history), Publish usage; Widget: Themes; Help: About) with
+Settings v2 (`docs/settings-v2-spec.md`): Settings is a sidebar in six groups: General and
+Privacy; Agents (Sources, Accounts, Claude Code, Notifications); Pacing & usage (Usage, whose first view, Meters, is the 30-day meter
+history; Alerts; Publish usage); Widget (Widget, Themes, Mods & Widgets); Desktop; Help (About), with
 a search box that finds pages, sections and controls by name and synonyms and opens them in view.
 General shows a live tray preview. About holds the version, What's New… and Take the tour…, the
 trademark notice, where settings live (with Show in Explorer) and the third-party notices.
@@ -173,7 +174,7 @@ The Claude Code side (`docs/spec.md` Stage 4, `../docs/mods-and-config-spec.md`)
   `projects/` or a `.claude.json`, the `CLAUDE_CONFIG_DIR` folder in the profile) plus folders
   added by hand (`cc_folders_added`); a linked account per folder; the MCP consent per folder;
   Install and Remove for the statusline, the MCP server, the meters mod and the Claude Code hooks, each
-  behind a consent dialog. The statusline and MCP moved here from Claude Usage.
+  behind a consent dialog. The statusline and MCP moved here from Usage (then Claude Usage).
 - **Edits with exact undo**: `JsonEdit` splices one member and keeps every other byte (LF and
   CRLF); `ConfigCommit` re-reads and compares before replacing, with backups in
   `%APPDATA%\Sanduhr\backups`; receipts in `%APPDATA%\Sanduhr\integrations\installs.json`, read
@@ -190,7 +191,7 @@ The Claude Code side (`docs/spec.md` Stage 4, `../docs/mods-and-config-spec.md`)
   (event, the session's folder, the session id, the time; never anything said; nothing is written
   once 100 are waiting). Sanduhr deletes each as it reads it. They feed the agent notifications
   (a toast, a Desk card, and when switched on the glow and the taskbar flash), whose switches are
-  on **Settings, Notifications**; where the glow shows stays on the Claude Code page. A 3.5 to 4.9
+  on **Settings, Notifications**; where the glow shows is chosen in Settings ▸ Notifications too. A 3.5 to 4.9
   hook still only touches an empty `glow-waiting.signal` or `glow-done.signal`, lights the glow in
   the theme's accent (waiting) or success color (done), and reads Outdated in Settings. The glow is
   off by default (`claude_code_glow`).
@@ -247,7 +248,7 @@ The Desk (`docs/spec.md` Stages 5 and 6), off until **Settings, Desk** turns it 
 
 ### 3.8 (in progress): the widget catalog
 
-`docs/widgets-3.8-spec.md` sections 2 and 3. **Settings, Mods & Widgets** (Extend group) lists the signed
+`docs/widgets-3.8-spec.md` sections 2 and 3. **Settings, Mods & Widgets** (Widget group) lists the signed
 `sanduhr-widgets` catalog and the installed packs, and installs, updates and uninstalls them.
 
 - **Fetch** (`Services/WidgetCatalogService.cs`, the app only, never `Sanduhr.Mcp`): `catalog.json`,

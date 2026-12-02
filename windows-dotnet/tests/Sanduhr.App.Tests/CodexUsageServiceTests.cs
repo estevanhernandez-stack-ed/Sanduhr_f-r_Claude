@@ -302,8 +302,10 @@ public sealed class CodexUsageServiceTests : IDisposable
         bool done = false;
         var (svc, history) = Make(resetDone: () => done);
         svc.Start(new[] { _home });
-        Rollout(Event(AsOf, 40, 10));
+        // Reset is done before the rollout exists. Start's own timer poll can run late on a slow runner; in the other
+        // order it could find the rollout first and write history (it did on the Arm runner).
         done = true;
+        Rollout(Event(AsOf, 40, 10));
         svc.RunCallback(svc.LiveGeneration);
         svc.Poll();
         Assert.Empty(history.Load("five_hour", CodexUsageService.CodexHistoryAccount));

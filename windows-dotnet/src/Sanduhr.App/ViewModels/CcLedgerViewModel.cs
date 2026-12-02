@@ -439,7 +439,7 @@ public sealed partial class CcLedgerViewModel : ObservableObject
             Filter = "CSV files (*.csv)|*.csv",
             FileName = $"sanduhr-sessions-{DateTime.Now:yyyyMMdd}.csv",
         };
-        bool? ok = _owner is not null ? dialog.ShowDialog(_owner) : dialog.ShowDialog();
+        bool? ok = Modal.Pick(dialog, _owner);
         if (ok != true)
             return;
         var rows = BuildCsvRows();

@@ -512,7 +512,7 @@ public sealed partial class WidgetViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>The per-account usage history store — shared with the Settings
-    /// Claude Usage, Meters (chart + CSV export) so it reads the same files the live
+    /// Usage, Meters (chart + CSV export) so it reads the same files the live
     /// widget writes.</summary>
     public UsageHistory History => _history;
 
@@ -2410,7 +2410,7 @@ public sealed partial class WidgetViewModel : ObservableObject, IDisposable
             var events = _alertEngine.Evaluate(BuildAlertSnapshots(data), _alertConfig, now);
             if (events.Count == 0)
                 return;
-            // Settings, Usage, Sources: Claude's Alerts switch. The engine has still run, so its state stays current and turning
+            // Settings, Sources: Claude's Alerts switch. The engine has still run, so its state stays current and turning
             // alerts back on does not toast what crossed meanwhile.
             if (!_settings.LoadSources().AlertsOn(AgentSources.Claude))
                 return;
