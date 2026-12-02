@@ -19,6 +19,7 @@ struct DeskLayoutSection: View {
         let arranging = DeskController.shared.model.arrange.active
         let showsDisplays = DeskDisplayChoices.shows(DeskArrangement(layout), screens: screens)
         Form {
+            DeskLooksSection()
             DeskDesignSuggestionSection()
             DeskDesignUndoSection()
             Section {
@@ -659,7 +660,9 @@ struct DeskLookSection: View {
     @AppStorage("messageColor", store: .desk) private var messageColor = "9ad7ff"
     @AppStorage(DeskMessageLook.glowKey, store: .desk) private var messageGlow = true
     @AppStorage("inkColor", store: .desk) private var inkColor = "ffffff"
-    @AppStorage("inkShadow", store: .desk) private var inkShadow = true
+    @AppStorage(DeskLook.shadowKey, store: .desk) private var inkShadow = true
+    @AppStorage(DeskLook.glowKey, store: .desk) private var inkGlow = false
+    @AppStorage(DeskLook.glowStrengthKey, store: .desk) private var glowStrength = DeskGlow.defaultStrength
     @AppStorage("plate", store: .desk) private var plate = DeskPlate.defaultOn
     @State private var families: [String] = []
 
@@ -682,6 +685,39 @@ struct DeskLookSection: View {
         ("Marquee", "ffd08a"),
         ("White", "ffffff"),
     ]
+
+    /// Neon glow and Drop shadow are one or the other (DeskGlowSwitches): each switch writes through the model.
+    private var glowSwitch: Binding<Bool> {
+        Binding(get: { inkGlow }, set: { DeskGlowSwitches.setGlow($0, in: UserDefaults.desk) })
+    }
+
+    private var shadowSwitch: Binding<Bool> {
+        Binding(get: { inkShadow }, set: { DeskGlowSwitches.setShadow($0, in: UserDefaults.desk) })
+    }
+
+    /// The message's own glow switch, covered while Neon glow is on (it shows on and is disabled; its stored value is not written).
+    @ViewBuilder
+    private var messageGlowRow: some View {
+        let shown = DeskGlowSwitches.messageSwitch(stored: messageGlow, neonOn: inkGlow)
+        Toggle("Glow around the message", isOn: shown.isOn ? .constant(true) : $messageGlow)
+            .disabled(shown.disabled)
+        if let caption = shown.caption {
+            Text(caption).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var glowRows: some View {
+        Toggle(DeskGlowSwitches.title, isOn: glowSwitch)
+        Text(DeskGlowSwitches.caption).font(.caption).foregroundStyle(.secondary)
+        if inkGlow {
+            LabeledContent(DeskGlowSwitches.strengthTitle) {
+                Slider(value: $glowStrength, in: DeskGlow.range)
+                    .accessibilityLabel(DeskGlowSwitches.strengthTitle)
+                    .accessibilityValue(DeskGlowSwitches.percent(glowStrength))
+            }
+        }
+    }
 
     var body: some View {
         Form {
@@ -707,9 +743,10 @@ struct DeskLookSection: View {
             Section("Colors") {
                 ColorRow(title: "Message", value: $messageColor, showsHex: false)
                     .settingsAnchor(SettingsAnchor.colors)
-                Toggle("Glow around the message", isOn: $messageGlow)
+                messageGlowRow
                 ColorRow(title: "Clock, date, meetings, Claude", value: $inkColor, showsHex: false)
-                Toggle(DeskInkShadow.title, isOn: $inkShadow)
+                glowRows
+                Toggle(DeskInkShadow.title, isOn: shadowSwitch)
                 Text(DeskInkShadow.caption)
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle(DeskPlate.title, isOn: $plate)
@@ -1044,6 +1081,7 @@ struct MessageSuggestionReview: View {
     @AppStorage("messageFont", store: .desk) private var messageFont = ""
     @AppStorage("messageColor", store: .desk) private var messageColor = "9ad7ff"
     @AppStorage(DeskMessageLook.glowKey, store: .desk) private var messageGlow = true
+    @AppStorage(DeskLook.glowKey, store: .desk) private var neon = false
 
     static func headline(_ p: MessageProposal) -> String {
         let n = p.messageLines.count
@@ -1087,7 +1125,8 @@ struct MessageSuggestionReview: View {
                         .font(.caption2).foregroundStyle(.white.opacity(0.55))
                 }
                 DeskMessageLine(raw: split.body, font: DeskFont.resolveMessage(saved: messageFont, desk: font), baseSize: 30,
-                                inkSpec: messageColor, globalGlow: messageGlow, alignment: .leading, paused: false)
+                                inkSpec: messageColor, globalGlow: DeskGlowStyle.messageGlows(stored: messageGlow, neonOn: neon),
+                                alignment: .leading, paused: false)
             }
         } else if !line.trimmingCharacters(in: .whitespaces).isEmpty {
             Text(line).font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.5))

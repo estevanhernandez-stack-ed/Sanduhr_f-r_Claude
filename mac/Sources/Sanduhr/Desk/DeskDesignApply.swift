@@ -15,8 +15,15 @@ struct DeskDesignLook: Equatable {
     var shadow: Bool
     /// The weather piece's nickname ("" is the place's own name), kept in the `desk_weather` member of the suite.
     var weatherNickname = ""
+    /// The neon glow (2.49) and its strength, 0.2 to 1.0. The strength is kept while the glow is off.
+    var glow = false
+    var glowStrength = DeskGlow.defaultStrength
+    /// The saved `messageColor` (Desk suite): one to four colors without the `#`, comma separated. A design that
+    /// carries `ink` sets it to that ink, as its preview paints the message; absent in the suite reads as the default.
+    var messageColor = defaultMessageColor
 
     static let defaultInk = "ffffff"
+    static let defaultMessageColor = "9ad7ff"
 
     /// The look the Desk has in `defaults` (the values it draws from when nothing is previewed).
     static func read(_ defaults: DefaultsStore) -> DeskDesignLook {
@@ -25,7 +32,10 @@ struct DeskDesignLook: Equatable {
                  ink: defaults.object(forKey: DeskLook.inkKey) as? String ?? defaultInk,
                  plate: defaults.object(forKey: DeskPlate.key) as? Bool ?? DeskPlate.defaultOn,
                  shadow: defaults.object(forKey: DeskLook.shadowKey) as? Bool ?? true,
-                 weatherNickname: DeskWeatherSettings.decode(defaults.object(forKey: DeskWeatherSettings.key) as? [String: Any]).nickname)
+                 weatherNickname: DeskWeatherSettings.decode(defaults.object(forKey: DeskWeatherSettings.key) as? [String: Any]).nickname,
+                 glow: defaults.object(forKey: DeskLook.glowKey) as? Bool ?? false,
+                 glowStrength: defaults.object(forKey: DeskLook.glowStrengthKey) as? Double ?? DeskGlow.defaultStrength,
+                 messageColor: defaults.object(forKey: DeskLook.messageColorKey) as? String ?? defaultMessageColor)
     }
 
     /// The family the Desk draws in for this look (EsteFont Pro for a font never chosen or no longer installed).
@@ -34,9 +44,14 @@ struct DeskDesignLook: Equatable {
     }
 
     /// The ink as stops with `#`, for the review's lines and the state file's shape: unreadable is white.
-    var inkWords: [String] {
-        let stops = ink.split(separator: ",").compactMap { DeskDesign.hex(String($0)) }.prefix(4)
-        return (stops.isEmpty ? [Self.defaultInk] : Array(stops)).map { "#" + $0 }
+    var inkWords: [String] { Self.words(ink, fallback: Self.defaultInk) }
+
+    /// The message color as stops with `#`, the way the Ink line shows a gradient: unreadable is the default.
+    var messageColorWords: [String] { Self.words(messageColor, fallback: Self.defaultMessageColor) }
+
+    private static func words(_ spec: String, fallback: String) -> [String] {
+        let stops = spec.split(separator: ",").compactMap { DeskDesign.hex(String($0)) }.prefix(4)
+        return (stops.isEmpty ? [fallback] : Array(stops)).map { "#" + $0 }
     }
 }
 
@@ -48,11 +63,30 @@ enum DeskDesignApply {
         var next = current
         if let layout = design.layout { next.arrangement = mergeLayout(current.arrangement, layout, screens: screens) }
         if let font = design.font { next.font = fontSetting(font) }
-        if let ink = design.ink, !ink.isEmpty { next.ink = ink.compactMap { DeskDesign.hex($0) }.prefix(4).joined(separator: ",") }
+        if let ink = design.ink, !ink.isEmpty {
+            next.ink = ink.compactMap { DeskDesign.hex($0) }.prefix(4).joined(separator: ",")
+            // The preview paints the message in the design's ink, so Apply saves it as the message color too.
+            if !next.ink.isEmpty { next.messageColor = next.ink }
+        }
         if let plate = design.plate { next.plate = plate }
-        if let shadow = design.shadow { next.shadow = shadow }
+        if let shadow = design.shadow {
+            next.shadow = shadow
+            if shadow { next.glow = false }
+        }
+        mergeGlow(design.glow, into: &next)
         if let nick = design.weatherNickname { next.weatherNickname = Weather.normalizeNickname(nick) }
         return next
+    }
+
+    /// The glow over `look`: on turns the shadow off (they are one or the other), a number sets the strength, `true`
+    /// keeps the strength already set, off keeps it too so the user's value returns.
+    private static func mergeGlow(_ glow: DeskGlow?, into look: inout DeskDesignLook) {
+        switch glow {
+        case nil: return
+        case .off?: look.glow = false
+        case .on?: look.glow = true; look.shadow = false
+        case .strength(let s)?: look.glow = true; look.shadow = false; look.glowStrength = s
+        }
     }
 
     /// The layout merged piece by piece (Windows' `MergeLayout`): a hidden piece goes; an anchor places the piece
@@ -113,6 +147,9 @@ enum DeskDesignApply {
         if next.ink != current.ink { defaults.set(next.ink, forKey: DeskLook.inkKey) }
         if next.plate != current.plate { defaults.set(next.plate, forKey: DeskPlate.key) }
         if next.shadow != current.shadow { defaults.set(next.shadow, forKey: DeskLook.shadowKey) }
+        if next.glow != current.glow { defaults.set(next.glow, forKey: DeskLook.glowKey) }
+        if next.glowStrength != current.glowStrength { defaults.set(next.glowStrength, forKey: DeskLook.glowStrengthKey) }
+        if next.messageColor != current.messageColor { defaults.set(next.messageColor, forKey: DeskLook.messageColorKey) }
         if next.weatherNickname != current.weatherNickname { writeNickname(next.weatherNickname, to: defaults) }
     }
 
@@ -137,18 +174,54 @@ enum DeskDesignApply {
         if next.ink != current.ink { keys.append(DeskLook.inkKey) }
         if next.plate != current.plate { keys.append(DeskPlate.key) }
         if next.shadow != current.shadow { keys.append(DeskLook.shadowKey) }
+        if next.glow != current.glow { keys.append(DeskLook.glowKey) }
+        if next.glowStrength != current.glowStrength { keys.append(DeskLook.glowStrengthKey) }
+        if next.messageColor != current.messageColor { keys.append(DeskLook.messageColorKey) }
         if next.weatherNickname != current.weatherNickname { keys.append(DeskWeatherSettings.key) }
         return keys
     }
 
+    /// The snapshot's `from` value when a ready-made look (2.49) took it; an agent design's snapshot has no `from`.
+    static let fromLookWord = "look"
+
     /// Saves the stored values of the keys a design is about to change (an absent key is recorded as absent), with the
     /// design's name and the time. Replaces an earlier snapshot; a design that changes nothing leaves it alone.
-    static func recordBefore(_ next: DeskDesignLook, over current: DeskDesignLook, name: String?, now: Date, in store: DefaultsStore) {
+    /// `fromLook` marks a snapshot a ready-made look took (`from: "look"`), so its caption names the look.
+    static func recordBefore(_ next: DeskDesignLook, over current: DeskDesignLook, name: String?, now: Date, in store: DefaultsStore,
+                             fromLook: Bool = false) {
         let keys = changedKeys(next, over: current)
         guard !keys.isEmpty else { return }
         var values: [String: Any] = [:]
         for k in keys { values[k] = store.object(forKey: k) ?? NSNull() }
-        let root: [String: Any] = ["name": name ?? "", "at": ISO8601.stamp(now), "keys": values]
+        var root: [String: Any] = ["name": name ?? "", "at": ISO8601.stamp(now), "keys": values]
+        if fromLook { root["from"] = fromLookWord }
+        writeBefore(root, to: store)
+    }
+
+    /// Adds to the snapshot in `store` every key `next` changes over `current` that it does not hold yet, with the
+    /// value stored now (absent recorded as absent); keys it holds keep their value, and its name, time and `from`
+    /// stay. Used while the Desk is an untouched look, whose stored values are still the user's for any key no look
+    /// wrote. With no readable snapshot nothing is written and the answer is false.
+    @discardableResult
+    static func extendBefore(_ next: DeskDesignLook, over current: DeskDesignLook, in store: DefaultsStore) -> Bool {
+        guard var root = beforeRoot(store), var values = root["keys"] as? [String: Any] else { return false }
+        let missing = changedKeys(next, over: current).filter { values[$0] == nil }
+        guard !missing.isEmpty else { return true }
+        for k in missing { values[k] = store.object(forKey: k) ?? NSNull() }
+        root["keys"] = values
+        writeBefore(root, to: store)
+        return true
+    }
+
+    /// The snapshot's JSON object, nil with none or one that cannot be read.
+    private static func beforeRoot(_ store: DefaultsStore) -> [String: Any]? {
+        guard let text = store.object(forKey: beforeKey) as? String,
+              let obj = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+              obj["keys"] is [String: Any] else { return nil }
+        return obj
+    }
+
+    private static func writeBefore(_ root: [String: Any], to store: DefaultsStore) {
         guard let data = try? JSONSerialization.data(withJSONObject: root, options: [.sortedKeys]) else { return }
         store.set(String(decoding: data, as: UTF8.self), forKey: beforeKey)
     }
@@ -157,27 +230,32 @@ enum DeskDesignApply {
     struct Undo {
         let name: String?
         let at: Date?
+        /// A ready-made look took the snapshot (`from: "look"`): its name is the first look applied since.
+        var fromLook = false
         fileprivate let values: [String: Any]
 
         /// The snapshot in `store`, nil with none (or one that cannot be read).
         static func read(_ store: DefaultsStore) -> Undo? {
-            guard let text = store.object(forKey: DeskDesignApply.beforeKey) as? String,
-                  let obj = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
-                  let keys = obj["keys"] as? [String: Any] else { return nil }
+            guard let obj = DeskDesignApply.beforeRoot(store), let keys = obj["keys"] as? [String: Any] else { return nil }
             let name = (obj["name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-            return Undo(name: name, at: (obj["at"] as? String).flatMap(ISO8601.parse), values: keys)
+            return Undo(name: name, at: (obj["at"] as? String).flatMap(ISO8601.parse),
+                        fromLook: obj["from"] as? String == DeskDesignApply.fromLookWord, values: keys)
         }
+
+        /// The keys the snapshot holds (a test seam: what Put my Desk back would write).
+        var keys: Set<String> { Set(values.keys) }
 
         /// Writes the saved values back (removing keys that were absent) and clears the snapshot; nothing else.
         func putBack(in store: DefaultsStore) {
             let known = [DeskArrangeMode.layoutKey, DeskFont.key, DeskLook.inkKey, DeskPlate.key, DeskLook.shadowKey,
-                         DeskWeatherSettings.key]
+                         DeskLook.glowKey, DeskLook.glowStrengthKey, DeskLook.messageColorKey, DeskWeatherSettings.key]
             for (k, v) in values where known.contains(k) { store.set(v is NSNull ? nil : v, forKey: k) }
             store.set(nil, forKey: DeskDesignApply.beforeKey)
         }
 
         /// The caption under the button.
         func caption(now: Date = Date()) -> String {
+            if fromLook { return "Put back your Desk from before \(name ?? "the look")." }
             let f = RelativeDateTimeFormatter()
             f.unitsStyle = .full
             let when = at.map { f.localizedString(for: $0, relativeTo: now) } ?? "earlier"
@@ -241,10 +319,21 @@ enum DeskDesignApply {
             lines.append("Font: \(fontName(fa)) to \(fontName(asked))")
         }
         if a.inkWords != b.inkWords { lines.append("Ink: \(a.inkWords.joined(separator: ", ")) to \(b.inkWords.joined(separator: ", "))") }
+        if a.messageColorWords != b.messageColorWords {
+            lines.append("Message color: \(a.messageColorWords.joined(separator: ", ")) to \(b.messageColorWords.joined(separator: ", "))")
+        }
         if a.plate != b.plate { lines.append("\(DeskPlate.title): \(b.plate ? "on" : "off")") }
         if a.shadow != b.shadow { lines.append("\(DeskInkShadow.title): \(b.shadow ? "on" : "off")") }
+        if a.glow != b.glow { lines.append("\(glowTitle): \(a.glow ? "on" : "off") to \(b.glow ? "on" : "off")") }
+        // A strength nobody can see (the glow is off after the change) is not a change worth a line.
+        if b.glow, abs(a.glowStrength - b.glowStrength) > 1e-9 {
+            lines.append("Glow strength: \(percent(a.glowStrength)) to \(percent(b.glowStrength))")
+        }
         return lines
     }
+
+    /// The Neon glow switch's name, as the what-changed lines say it.
+    static let glowTitle = "Neon glow"
 
     private static func percent(_ scale: Double) -> String { "\(Int((scale * 100).rounded()))%" }
 
@@ -286,10 +375,16 @@ final class DeskDesignPreview {
     var font: String?
     var plate: Bool?
     var shadow: Bool?
+    /// The neon glow and its strength to draw (2.49).
+    var glow: Bool?
+    var glowStrength: Double?
     /// The weather nickname to draw ("" is the place's own name).
     var weatherNickname: String?
 
-    var isShowing: Bool { layout != nil || font != nil || plate != nil || shadow != nil || weatherNickname != nil }
+    var isShowing: Bool {
+        layout != nil || font != nil || plate != nil || shadow != nil || glow != nil || glowStrength != nil
+            || weatherNickname != nil
+    }
 
     /// The layout string to draw from: the preview's, else `saved`.
     func layoutString(saved: String) -> String { layout?.string ?? saved }
@@ -299,6 +394,8 @@ final class DeskDesignPreview {
         if font != nil { font = nil }
         if plate != nil { plate = nil }
         if shadow != nil { shadow = nil }
+        if glow != nil { glow = nil }
+        if glowStrength != nil { glowStrength = nil }
         if weatherNickname != nil { weatherNickname = nil }
     }
 }

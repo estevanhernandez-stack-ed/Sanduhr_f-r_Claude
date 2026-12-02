@@ -30,9 +30,9 @@ tools the same way on either machine:
   propose_config             hands agents, skills, commands, output styles, settings keys and MCP
                              servers for one Claude Code folder to Sanduhr, which opens them for the
                              user to import or dismiss, under the same switch
-  get_desk                   the Desk as it is: layout words with tilt, style and source, ink, plate, shadow, font,
+  get_desk                   the Desk as it is: layout words with tilt, style and source, ink, plate, shadow, glow, font,
                              the pieces shown, and the limits a design must keep (from desk-state.json)
-  propose_desk               suggests a whole Desk design (layout, tilt, style, source, font, ink, plate, shadow);
+  propose_desk               suggests a whole Desk design (layout, tilt, style, source, font, ink, plate, shadow, glow);
                              checked here with the app's own rules, then previewed in Settings, Desk and
                              applied only when the user presses Apply (no switch lets Claude skip that)
   propose_widget             builds a sprite, palette or effects pack from data (no PNG, no font),
@@ -65,7 +65,7 @@ propose_install and propose_config, only while mods-agents.json says agents may 
 widget-request.json (propose_widget, always: a new pack waits for the user's Apply) and desk-request.json
 (propose_desk, always: a whole design waits for the user's Apply) and sprite-motion-request.json
 (propose_sprite_motion, always: a new motion waits for the user's Apply), atomically and owner-only; get_desk reads
-desk-state.json, which the app keeps current with the Desk settings (layout, ink, fonts, plate and shadow, no
+desk-state.json, which the app keeps current with the Desk settings (layout, ink, fonts, plate, shadow and glow, no
 usage and no message text) and each sprite made here's id, name, frame size and cell count (never its image); it never writes messages.txt, a theme or
 the saved looks. No tool takes a path. Failures are typed results (status/reason/remedy), never protocol
 errors. Python 3.9 standard library only.
@@ -422,7 +422,7 @@ DESIGN_GUIDE_READ = (
     "for claude, meters and telemetry its style (bar, slim, ring or ticks; limits.piece_style lists the pieces and "
     "the words), for claude and meters its source (combined, claude or codex; limits.piece_source lists the pieces and "
     "the words), weather.nickname (the name the weather piece shows instead of the place's, \"\" for the place's own), "
-    "font, ink, plate, shadow), pieces and anchors (the allowed words), monitors (each display: id, name, width, "
+    "font, ink, plate, shadow, glow and glow_strength), pieces and anchors (the allowed words), monitors (each display: id, name, width, "
     "height, primary, left, top; the Desk places pieces per display), fonts (installed families, and the "
     "bundled handwriting fonts EsteFont Pro and EsteFont 26), shown (the pieces the Desk draws now), "
     "message_color and notch_text_color (hex colors, read-only: propose_desk does not change them), limits and "
@@ -455,7 +455,10 @@ DESIGN_GUIDE_PROPOSE = (
     "link} with an https link to get a font the user lacks: Sanduhr never downloads it, the review shows the link "
     "and Apply waits for the font, status needs_font); ink (one #rrggbb, or a list of 2 to 4 #rrggbb for a "
     "left-to-right gradient); plate and shadow (true or false; the plate is a soft panel behind each stack of "
-    "pieces); weather {nickname} (up to 24 characters, shown on the Desk's weather piece instead of the place's "
+    "pieces); glow (false is off, true is on at the strength already set, a number from 0.2 to 1.0 is on at that "
+    "strength: a neon glow in the ink's own colors, so a gradient glows as its gradient; the glow and the shadow are "
+    "one or the other, so glow on with shadow: true in one design is refused, and turning the glow on turns the "
+    "shadow off); weather {nickname} (up to 24 characters, shown on the Desk's weather piece instead of the place's "
     "name, \"\" for the place's own name; the city and the unit stay the user's to choose in Settings, Weather). "
     "The Mac refuses, with a reason and nothing written, what only Windows has: "
     "the launcher and glow pieces, the launcher field, the messages, looks and theme fields (send message lines with propose_desk_messages, song "
@@ -851,6 +854,8 @@ TOOLS += [
                         "ink": {"description": "One #rrggbb color, or a list of 2 to 4 #rrggbb colors (gradient). The Windows words auto, light, dark and theme are refused here."},
                         "plate": {"type": "boolean"},
                         "shadow": {"type": "boolean"},
+                        "glow": {"type": ["boolean", "number"], "minimum": 0.2, "maximum": 1.0,
+                                 "description": "The neon glow on the Desk's ink: false is off, true is on at the strength already set, a number from 0.2 to 1.0 is on at that strength. A glow in the ink's own colors, so a gradient glows as its gradient. Not with shadow: true in the same design: send one of them (turning the glow on turns the shadow off)."},
                         "launcher": {"type": "object", "description": "Windows only: refused here with a reason."},
                         "messages": {"type": "object", "description": "Not part of a Mac design: refused here with a reason (use propose_desk_messages)."},
                         "looks": {"type": "array", "description": "Not part of a Mac design: refused here with a reason (use propose_now_playing_looks)."},
@@ -4000,7 +4005,9 @@ def build_propose_sprite_motion(args, now=None, paths=None, wait=MOTION_WAIT_SEC
 # changes the Desk: it validates, queues desk-request.json and waits for desk-result.json.
 
 DESIGN_ARGS = ("design", "name", "note")
-DESIGN_FIELDS = ("name", "note", "layout", "weather", "font", "ink", "plate", "shadow")
+DESIGN_FIELDS = ("name", "note", "layout", "weather", "font", "ink", "plate", "shadow", "glow")
+DESIGN_GLOW_MIN = 0.2
+DESIGN_GLOW_MAX = 1.0
 DESIGN_NAME_MAX = 40
 DESIGN_NOTE_MAX = 200
 DESIGN_FONT_FAMILY_MAX = 64
@@ -4396,6 +4403,25 @@ def design_parse_ink(node, reasons):
     return None
 
 
+def design_parse_glow(node, shadow, reasons):
+    """glow: false, true or a number from 0.2 to 1.0. On (true or a number) with shadow: true in the same design is
+    refused, naming both fields. A bool is never a number here (Python's bool is an int)."""
+    if node is None:
+        return None
+    if isinstance(node, bool):
+        glow = node
+    elif isinstance(node, (int, float)) and math.isfinite(node) \
+            and DESIGN_GLOW_MIN - 1e-9 <= node <= DESIGN_GLOW_MAX + 1e-9:
+        glow = min(max(float(node), DESIGN_GLOW_MIN), DESIGN_GLOW_MAX)
+    else:
+        reasons.append(design_reason("glow", "must be true, false, or a number from 0.2 to 1.0"))
+        return None
+    if glow is not False and shadow is True:
+        reasons.append(design_reason("glow", "is on while shadow is true; the neon glow and the drop shadow are never on together, so send one of them"))
+        return None
+    return glow
+
+
 def design_parse(node, monitors=None, current=None):
     """(design or None, reasons): shapes, ranges, words and the Mac's refusals. A field that is wrong is a reason
     and the design is None; an unknown field is a reason too, so a typo never silently does nothing."""
@@ -4414,13 +4440,14 @@ def design_parse(node, monitors=None, current=None):
     ink = design_parse_ink(node.get("ink"), r)
     plate = design_bool(node, "plate", r)
     shadow = design_bool(node, "shadow", r)
+    glow = design_parse_glow(node.get("glow"), shadow, r)
     for key in ("launcher", "messages", "looks", "theme"):
         if node.get(key) is not None:
             r.append(design_reason(key, DESIGN_WINDOWS_ONLY_FIELDS[key]))
     if r:
         return None, r[:40]
     return {"name": name, "note": note, "layout": layout, "font": font, "ink": ink, "plate": plate, "shadow": shadow,
-                 "weather_nickname": weather_nickname}, []
+                 "glow": glow, "weather_nickname": weather_nickname}, []
 
 
 def design_to_json(d):
@@ -4460,6 +4487,8 @@ def design_to_json(d):
         o["plate"] = d["plate"]
     if d["shadow"] is not None:
         o["shadow"] = d["shadow"]
+    if d.get("glow") is not None:
+        o["glow"] = design_out(d["glow"])
     return o
 
 

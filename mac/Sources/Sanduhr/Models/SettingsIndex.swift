@@ -48,6 +48,8 @@ enum SettingsAnchor {
     static let notifyTry = "try-it"
     // Desk
     static let desk = "desk"
+    /// Desk Layout, the Looks gallery at the top of the page (2.49). Now Playing has its own `looks`.
+    static let deskLooks = "desk-looks"
     static let arrange = "arrange"
     static let pieces = "pieces"
     /// The Companion's row under Where each piece sits (not searchable: Settings, Widgets links to it).
@@ -193,6 +195,8 @@ enum SettingsAnchor {
     ]
 
     private static let deskPages: [SettingsEntry] = [
+        SettingsEntry(title: "Looks", page: .deskLayout, anchor: deskLooks,
+                      synonyms: ["presets", "styles", "gallery", "ready-made", "ready made"]),
         SettingsEntry(title: SettingsNames.deskSwitch, page: .deskLayout, anchor: desk, synonyms: ["turn on", "desktop"]),
         SettingsEntry(title: "Arrange Desk…", page: .deskLayout, anchor: arrange, synonyms: ["drag", "move", "arrange"]),
         SettingsEntry(title: "Where each piece sits", page: .deskLayout, anchor: pieces,
@@ -213,7 +217,7 @@ enum SettingsAnchor {
         SettingsEntry(title: "Sizes", page: .deskLook, anchor: sizes, synonyms: ["clock size", "message size"]),
         SettingsEntry(title: "Colors", page: .deskLook, anchor: colors,
                       synonyms: ["color", "gradient", "preset", "Glow around the message", DeskInkShadow.title,
-                                 DeskPlate.title]),
+                                 DeskPlate.title, DeskGlowSwitches.title, DeskGlowSwitches.strengthTitle, "neon", "glow"]),
         SettingsEntry(title: "Hex colors", page: .deskLook, anchor: hex, synonyms: ["hex", "custom color"], advanced: true),
         SettingsEntry(title: "Add Line", page: .message, anchor: editor,
                       synonyms: ["new line", "List", "Text", "Save", "Revert", "messages.txt"]),

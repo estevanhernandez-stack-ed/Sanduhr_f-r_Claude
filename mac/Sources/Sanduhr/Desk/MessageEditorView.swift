@@ -307,6 +307,7 @@ struct MessageRowPreview: View {
     @AppStorage("messageFont", store: .desk) private var messageFont = ""
     @AppStorage("messageColor", store: .desk) private var messageColor = "9ad7ff"
     @AppStorage(DeskMessageLook.glowKey, store: .desk) private var messageGlow = true
+    @AppStorage(DeskLook.glowKey, store: .desk) private var neon = false
 
     static let baseSize: CGFloat = 22
 
@@ -315,7 +316,8 @@ struct MessageRowPreview: View {
             PreviewWallpaper()
             if let line {
                 DeskMessageLine(raw: line, font: DeskFont.resolveMessage(saved: messageFont, desk: DeskFont.resolve(saved: savedFont)),
-                                baseSize: Self.baseSize, inkSpec: messageColor, globalGlow: messageGlow,
+                                baseSize: Self.baseSize, inkSpec: messageColor,
+                                globalGlow: DeskGlowStyle.messageGlows(stored: messageGlow, neonOn: neon),
                                 alignment: .leading, paused: false, lineLimit: 1)
                     .padding(.horizontal, 12)
             } else {

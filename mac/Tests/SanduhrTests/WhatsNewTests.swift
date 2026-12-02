@@ -156,13 +156,14 @@ struct WhatsNewTableTests {
     }
 
     @Test func releasesSinceTwoFour() {
-        let releases: Set<String> = ["2.4.0", "2.5.0", "2.6.0", "2.7.0", "2.8.0", "2.9.0", "2.10.0", "2.11.0", "2.12.0", "2.13.0", "2.14.0", "2.15.0", "2.16.0", "2.17.0", "2.18.0", "2.19.0", "2.20.0", "2.21.0", "2.22.0", "2.23.0", "2.24.0", "2.25.0", "2.26.0", "2.27.0", "2.28.0", "2.29.0", "2.30.0", "2.31.0", "2.32.0", "2.33.0", "2.34.0", "2.35.0", "2.36.0", "2.37.0", "2.38.0", "2.39.0", "2.40.0", "2.41.0", "2.42.0", "2.43.0", "2.44.0", "2.45.0", "2.46.0", "2.47.0", "2.48.0"]
+        let releases: Set<String> = ["2.4.0", "2.5.0", "2.6.0", "2.7.0", "2.8.0", "2.9.0", "2.10.0", "2.11.0", "2.12.0", "2.13.0", "2.14.0", "2.15.0", "2.16.0", "2.17.0", "2.18.0", "2.19.0", "2.20.0", "2.21.0", "2.22.0", "2.23.0", "2.24.0", "2.25.0", "2.26.0", "2.27.0", "2.28.0", "2.29.0", "2.30.0", "2.31.0", "2.32.0", "2.33.0", "2.34.0", "2.35.0", "2.36.0", "2.37.0", "2.38.0", "2.39.0", "2.40.0", "2.41.0", "2.42.0", "2.43.0", "2.44.0", "2.45.0", "2.46.0", "2.47.0", "2.48.0", "2.49.0"]
         #expect(Set(table.map(\.version)) == releases)
-        #expect(table.count == 88)
+        #expect(table.count == 89)
         #expect(table.filter { $0.version == "2.23.0" }.map(\.id) == ["watch-words"])
         #expect(table.filter { $0.version == "2.24.0" }.map(\.id) == ["marketplace"])
         #expect(table.filter { $0.version == "2.25.0" }.map(\.id) == ["typed-name-blue"])
         #expect(table.filter { $0.version == "2.43.0" }.map(\.id) == ["sprites-in-and-out"])
+        #expect(table.filter { $0.version == "2.49.0" }.map(\.id) == ["desk-looks"])
         #expect(table.filter { $0.version == "2.48.0" }.map(\.id) == ["codex-everywhere"])
         #expect(table.filter { $0.version == "2.47.0" }.map(\.id) == ["agent-notifications"])
         #expect(table.filter { $0.version == "2.46.0" }.map(\.id) == ["codex-limits", "every-agents-burn"])
@@ -249,6 +250,13 @@ struct WhatsNewTableTests {
         #expect(card.body.contains("Codex"))
     }
 
+    /// 2.49.0's card opens Settings, Desk Layout, where the looks gallery lives.
+    @Test func deskLooksCardOpensDeskLayout() throws {
+        let card = try #require(table.first { $0.id == "desk-looks" })
+        #expect(card.version == "2.49.0" && card.destination == .deskLayout)
+        #expect(card.title == "Ready-made Desk looks" && card.art == .symbol("paintpalette"))
+    }
+
     @Test func onlyTheSetupCardOpensTheSetupWindow() {
         #expect(table.filter(\.opensSetup).map(\.id) == ["choose-what-shows"])
         let card = table.first { $0.id == "choose-what-shows" }!
@@ -261,6 +269,7 @@ struct WhatsNewTableTests {
     @Test func showMeLandsOnTheRightPage() {
         let dest = Dictionary(uniqueKeysWithValues: table.map { ($0.id, $0.destination) })
         #expect(dest == [
+            "desk-looks": .deskLayout,
             "codex-everywhere": .usage,
             "agent-notifications": .notifications,
             "codex-limits": .usage, "every-agents-burn": .usage,

@@ -121,6 +121,13 @@ struct DebugLinkTests {
         #expect(parse("sanduhr://debug/action?name=glow").command == .action(.glow(.alert), dir: nil))
         #expect(parse("sanduhr://debug/action?name=glow&arg=meeting").command == .action(.glow(.meeting), dir: nil))
         #expect(parse("sanduhr://debug/action?name=glow&arg=CAMERA").command == .action(.glow(.camera), dir: nil))
+        // 2.49: a ready-made look by id, and Put my Desk back. An unknown id parses; the hook answers it as an error.
+        #expect(parse("sanduhr://debug/action?name=look&arg=fold").command == .action(.look("fold"), dir: nil))
+        #expect(parse("sanduhr://debug/action?name=look&arg=Quiet-Corner").command == .action(.look("quiet-corner"), dir: nil))
+        #expect(parse("sanduhr://debug/action?name=look&arg=put-back").command == .action(.lookPutBack, dir: nil))
+        #expect(parse("sanduhr://debug/action?name=look").error?.hasPrefix("look needs arg=<look id> (one of fold, terminal") == true)
+        #expect(parse("sanduhr://debug/action?name=look&arg=../x").command == nil)
+        #expect(DebugAction.names.contains("look"))
         #expect(parse("sanduhr://debug/action?name=theme&arg=match-desk").command == .action(.theme("match-desk"), dir: nil))
         #expect(parse("sanduhr://debug/action?name=theme&arg=Obsidian").command == .action(.theme("obsidian"), dir: nil))
         #expect(parse("sanduhr://debug/action?name=account&arg=next").command == .action(.cycleAccount, dir: nil))
@@ -337,7 +344,7 @@ struct DebugStateTests {
         let yaml = YAMLEmitter.emit(DebugState.yaml(s))
         let keys = yaml.split(separator: "\n").filter { !$0.hasPrefix(" ") && !$0.hasPrefix("-") }
             .map { String($0.split(separator: ":")[0]) }
-        #expect(keys == ["desk_enabled", "desk_running", "layout", "desk_pieces", "companion", "widgets", "desk_arrange", "notch", "has_notch",
+        #expect(keys == ["desk_enabled", "desk_running", "layout", "desk_pieces", "companion", "widgets", "desk_arrange", "desk", "notch", "has_notch",
                          "notch_pill", "notch_left", "notch_right", "notch_strip", "camera_in_use", "camera_light", "now_playing", "now_playing_idle", "notch_shows", "widget_visible", "widget_visibility",
                          "menu_bar", "menu_bar_item", "settings_open", "settings_section", "settings_anchor", "settings_anchor_visible", "usage_page", "meters", "widget_warnings", "hidden_limits",
                          "temporary_limits", "silenced_limits", "meetings_count", "desk_frames", "desk_frames_ok", "desk_frames_problem", "desk_piece_clicks", "desk_plate", "desk_under_icons", "oled_care", "dock", "alerts",
@@ -562,6 +569,17 @@ struct DebugStateTests {
         #expect(yaml.contains("desk_frames_problem: null\ndesk_piece_clicks: true\ndesk_plate: false\ndesk_under_icons: false\noled_care: false\ndock:\n  side: left\n  autohide: true\n  inset: 73\nalerts:\n"))
         let rest = YAMLEmitter.emit(DebugState.yaml(DebugStateInput()))
         #expect(rest.contains("dock:\n  side: bottom\n  autohide: false\n  inset: 0\n"))
+    }
+
+    /// 2.49: `desk:` holds the saved glow, its strength, the untouched look and the last look hook's line.
+    @Test func deskLookState() {
+        let rest = YAMLEmitter.emit(DebugState.yaml(DebugStateInput()))
+        #expect(rest.contains("desk_arrange:\n"))
+        #expect(rest.contains("\ndesk:\n  glow: false\n  glow_strength: 0.6\n  look: null\n  look_line: null\nnotch:"))
+        var s = DebugStateInput()
+        s.deskLook = DeskLookDebug(glow: true, glowStrength: 0.8, look: "marquee", lookLine: "Marquee is on your Desk.")
+        let yaml = YAMLEmitter.emit(DebugState.yaml(s))
+        #expect(yaml.contains("\ndesk:\n  glow: true\n  glow_strength: 0.8\n  look: marquee\n  look_line: Marquee is on your Desk.\n"))
     }
 
     @Test func emptyState() {

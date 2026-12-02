@@ -71,6 +71,9 @@ struct DeskDesignPreviewState: Equatable {
     var plate: Bool?
     var shadow: Bool?
     var weatherNickname: String?
+    /// The neon glow and its strength (2.49): a design that sets either, or turns the glow off through `shadow: true`.
+    var glow: Bool?
+    var glowStrength: Double?
 }
 
 /// The Desk side of a review, behind a seam so the review's tests need no Desk window.
@@ -98,7 +101,7 @@ protocol DeskDesignPreviewHost: AnyObject {
 ///   the app is asked). The banner on Settings, Desk offers **Preview on the Desk**, **Apply** and **Dismiss**. Nothing is
 ///   drawn on the Desk until the user presses Preview.
 /// - **Preview on the Desk** draws the design from memory: the layout, font, plate and shadow through
-///   `DeskDesignPreview`, the ink through `DeskInkPreview` (so the notch text and the message follow). No saved setting is
+///   `DeskDesignPreview`, the ink through `DeskInkPreview` (so the message follows; the notch text does not). No saved setting is
 ///   written. Dismiss, Apply and a newer request take it down.
 /// - **Apply** writes the design into the saved Desk settings (`DeskDesignApply.write`) and answers `applied`; it waits
 ///   while a font the design names is missing. **Dismiss** answers `rejected`, `dismissed`.
@@ -310,6 +313,11 @@ final class DeskDesignProposalHandoff {
         if p.design.ink != nil { state.ink = next.ink }
         if p.design.plate != nil { state.plate = next.plate }
         if p.design.shadow != nil { state.shadow = next.shadow }
+        // The shadow and the glow are one or the other, so either field can move the glow.
+        if p.design.glow != nil || p.design.shadow != nil {
+            state.glow = next.glow
+            if p.design.glow != nil { state.glowStrength = next.glowStrength }
+        }
         if p.design.weatherNickname != nil { state.weatherNickname = next.weatherNickname }
         return state
     }
@@ -370,7 +378,7 @@ final class DeskDesignProposalHandoff {
 }
 
 /// The running app's side: the layout, font, plate and shadow go to `DeskDesignPreview`, the ink to `DeskInkPreview`
-/// (the notch text and the message follow it, as in 2.36.0). The previews are the app's shared ones; tests pass their own.
+/// (the message follows it; the notch text does not, since 2.49.0). The previews are the app's shared ones; tests pass their own.
 @MainActor
 final class DeskDesignDeskHost: DeskDesignPreviewHost {
     private let controllerOverride: DeskController?
@@ -395,13 +403,15 @@ final class DeskDesignDeskHost: DeskDesignPreviewHost {
         preview.font = state.font
         preview.plate = state.plate
         preview.shadow = state.shadow
+        preview.glow = state.glow
+        preview.glowStrength = state.glowStrength
         preview.weatherNickname = state.weatherNickname
-        ink.spec = state.ink
+        ink.showDeskDesignInk(state.ink)
     }
 
     func end() {
         preview.clear()
-        ink.spec = nil
+        ink.clear()
     }
 }
 

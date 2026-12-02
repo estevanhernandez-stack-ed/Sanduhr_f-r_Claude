@@ -6,8 +6,14 @@ struct DeskLook: Equatable {
     static let fontKey = "font"
     static let inkKey = "inkColor"
     static let shadowKey = "inkShadow"
+    /// The neon glow on the Desk's ink (2.49): off when absent, strength 0.6 when absent.
+    static let glowKey = "inkGlow"
+    static let glowStrengthKey = "inkGlowStrength"
+    /// The message's color (no `#`, a comma list for a gradient). A design's ink sets it, but Match Desk does not
+    /// follow it, so it stays out of `keys`.
+    static let messageColorKey = "messageColor"
     /// Every key Match Desk follows.
-    static let keys = [fontKey, inkKey, shadowKey]
+    static let keys = [fontKey, inkKey, shadowKey, glowKey, glowStrengthKey]
 
     var font: String = ""
     var ink: String = "ffffff"

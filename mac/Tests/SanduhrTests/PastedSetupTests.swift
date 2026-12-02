@@ -43,7 +43,9 @@ struct SetupPromptTests {
         #expect(!prompt.contains("launcher"))
         #expect(prompt.contains("monitor"))
         #expect(!prompt.contains("messages"))
-        #expect(!prompt.contains("glow"))
+        // The glow is a design field now (2.49); the Windows glow piece is still not taught.
+        #expect(!prompt.contains("glow piece"))
+        #expect(prompt.contains("glow: true, false, or 0.2 to 1.0"))
         for f in SetupPrompt.deskFields { #expect(DeskDesign.fields.contains(f)) }
     }
 

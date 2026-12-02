@@ -2484,6 +2484,32 @@ Sanduhr… ran.
   its "Before <name>" auto-save are not ported.
 - **`state.yaml`** `pending_suggestions.desk` is a flag only.
 
+## Ready-made Desk looks and the neon glow
+
+Settings, Desk Layout, Looks (anchor `desk-looks`) offers five complete looks, `fold`, `terminal`, `editorial`, `marquee` and
+`quiet-corner` (`DeskLook`; each is a `DeskDesign` that parses with `DeskDesign.parse`). A card draws the look on a
+miniature of your Desk (`DeskLayoutMap` in a fitted mode); one click applies it through `DeskLookApplier`, and **Start with a
+look** in Set up Sanduhr applies one after the choices are saved, only when the desktop choice is on.
+
+- **Fit.** `DeskLookFit` reads the wallpaper's brightness under each stack (`DeskWallpaperReader`, in memory, one reading per
+  display set, nothing stored or sent) and steps through the look's own ink, dark ink, then the plate, so the type stays readable.
+  Light and dark cells mixed across displays fall through to the plate. A picture inside Desktop, Documents, Downloads or iCloud
+  Drive is never opened (a path check, before the file is touched), and with no reading the look keeps its own ink. The first fit
+  note shows on the card and in the status line, which VoiceOver announces.
+- **Put my Desk back.** The first look records a snapshot of the Desk's settings (layout, font, ink, plate, shadow, glow and the
+  message color); flipping through more looks keeps it, and Put my Desk back writes it whole. A look is *untouched* while a fit
+  step still counts and nothing was moved, resized, tilted or recolored; changing a look by hand makes it an ordinary Desk, and an
+  agent design applied afterward records a fresh snapshot of its own.
+- **The neon glow.** Desk Look has **Neon glow** and a strength slider (0.2 to 1.0, 0.6 when absent: `inkGlowStrength`). The glow is
+  a blurred copy of the ink drawn behind it (`DeskGlowBackdrop`, a layer blur), so it takes no layout room and moves no hit
+  area. It replaces the drop shadow: switching one on switches the other off. Previews and the gallery cards carry it, the cards at
+  a smaller strength so the blur does not swallow card-size type.
+- **Claude.** `propose_desk` takes `glow` (`true`, `false` or a number from 0.2 to 1.0; refused with `shadow: true`), and
+  `get_desk` reports `glow` and `glow_strength` inside `design`. An applied design's `ink` now also writes the message color, and
+  its preview leaves the notch's text and glow outline alone (`DeskInkPreview`).
+- **Smoke.** `smoke do look <id>|put-back`, and `state.yaml`'s `desk` block (`glow`, `glow_strength`, `look`, `look_line`). The
+  walk is section 82 in `docs/mac-smoke-test.md`.
+
 ## Font packs
 
 A pack of kind `font` in the widget catalog (Settings, Widgets) is loaded for Sanduhr only (2.37.0, spec 11).

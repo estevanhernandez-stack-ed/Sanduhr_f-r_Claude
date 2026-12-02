@@ -307,7 +307,7 @@ struct NotchHaloView: View {
     @AppStorage("notchTextColor", store: .desk) private var savedTextColor = "ffffff"
     /// The saved notch color, or the palette a widget proposal is previewing with (DeskInkPreview).
     private var textColor: String {
-        NotchGlowInk.resolve(color: color, ink: DeskInkPreview.shared.resolved(saved: savedTextColor))
+        NotchGlowInk.resolve(color: color, ink: DeskInkPreview.shared.notchResolved(saved: savedTextColor))
     }
 
     var body: some View {

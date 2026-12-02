@@ -45,6 +45,20 @@
 - **A widget pack zip you made yourself installs.** Install widget from file… now reads the zips Explorer's Send to, Compressed folder, Finder's Compress and zip tools make: compressed, with the pack's folder inside (its name may have spaces, as Finder and Explorer keep it), or with a Mac's hidden `__MACOSX` and `.DS_Store` files, which are skipped. It still holds every file to the same size limits while unpacking, checks each one's checksum, and runs every pack rule, so a zip that fails installs nothing and says why. Packs from the catalog keep their own stricter format (#459).
 - **Installing the MCP server checks that it starts.** After Install in Settings ▸ Claude Code, Sanduhr starts the server the way Claude Code will and waits for it to answer, then says so: installed and answering, with its version, or installed but not starting, and why (its launcher is missing, the server file it points to is gone, it stopped at once or didn't answer). Before, a launcher that couldn't start looked to Claude Code like no server at all, and nothing said otherwise (#144).
 
+## Unreleased (mac)
+
+### New
+
+- **Ready-made Desk looks.** Settings ▸ Desk Layout has a **Looks** gallery of five complete looks, each drawn as a card over your own wallpaper: **Fold** (a slanted stack), **Terminal**, **Editorial**, **Marquee** and **Quiet corner**. One click applies one, and **Start with a look** in Set up Sanduhr picks one with the rest of your choices. A look sets the layout, size, slant, font, ink and plate together, and keeps each piece on the display and source it already had.
+- **A look fits your wallpaper.** Sanduhr reads your wallpaper's brightness on this Mac, in memory, and picks dark ink, then the plate if no ink holds, so the type stays readable on a light, dark or mixed wallpaper. Its card says so ("Uses its dark ink on your wallpaper."). Pictures in Desktop, Documents, Downloads and iCloud Drive are never read. Nothing is stored or sent.
+- **Put my Desk back.** The Desk from before your first look comes back exactly, the glow and the message color included, however many looks you flipped through. A look you then changed by hand is snapshotted like any Desk. Once it has, the button goes away until the next change.
+- **A neon glow for the Desk's ink.** Desk Look has a **Neon glow** switch and a strength slider (20 to 100 percent). It lights the ink in its own color and takes the place of the drop shadow, which switches off while the glow is on. Marquee comes with it on. Claude can set it with `glow` in `propose_desk` (`true`, `false` or a strength from 0.2 to 1.0); `get_desk` reports it.
+
+### Fixes
+
+- **An applied Desk design from Claude now colors the message as its preview did.** Apply wrote the design's ink to the Desk but left the message color behind. It now writes both, and Put my Desk back restores both.
+- **A Desk design's preview leaves the notch text alone.** The notch is its own surface, so previewing an ink on the Desk no longer recolors the notch's text or glow outline, and a widget preview restores it.
+
 ## v2.48.0-mac — 2026-11-23
 
 ### New

@@ -32,7 +32,7 @@ final class SetupWindowController: NSObject, NSWindowDelegate {
         model.onDesignWithChat = { ChatDesignWindowController.shared.show() }
         self.model = model
 
-        let w = window ?? NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 520),
+        let w = window ?? NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 640),
                                    styleMask: [.titled, .closable, .fullSizeContentView],
                                    backing: .buffered, defer: false)
         w.title = SetupCopy.title
@@ -80,6 +80,7 @@ struct SetupView: View {
                 changes
                 if !model.resultLines.isEmpty { lines(SetupCopy.whatHappened, model.resultLines) }
                 if model.showTrademark { trademark }
+                looks
                 design
             }
             Spacer(minLength: 0)
@@ -179,6 +180,11 @@ struct SetupView: View {
             .font(.system(size: 11))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Start with a look: the sideways strip of ready-made looks, above the AI chat button.
+    private var looks: some View {
+        SetupLooksStrip(model: model)
     }
 
     /// Design it with an AI chat (item 7 sets the closure; the button stays hidden until then).
