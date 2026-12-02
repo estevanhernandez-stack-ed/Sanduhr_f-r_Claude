@@ -1,0 +1,175 @@
+{
+  "run": "mac-desk-looks-2-49",
+  "repo": "~/Projects/Sanduhr_f-r_Claude",
+  "base_commit": "6eab0ecfdce129df1232e69043c4341570041979",
+  "integration_branch": "cart/mac-desk-looks-2-49",
+  "integration_worktree": "~/.cwt/sanduhr-f-r-clau-mac-desk-looks-2-49/int",
+  "worktree_root": "~/.cwt/sanduhr-f-r-clau-mac-desk-looks-2-49",
+  "builder_branch": "docs/mac-desk-looks-design",
+  "uncommitted_at_start": [],
+  "started_at": "2026-11-25T03:38:48.958Z",
+  "items": [
+    {
+      "n": 1,
+      "slug": "glow-format",
+      "title": "glow in the design format, both validators",
+      "stop_class": "go",
+      "status": "merged",
+      "branch": "cart/mac-desk-looks-2-49--01-glow-format",
+      "worktree": "",
+      "on": null,
+      "checks": [
+        {
+          "attempt": 1,
+          "command": "cd mac && ./test.sh && ruby smoke/selftest.rb && python3 -m pytest -q integrations/tests (worker: 3988 tests/431 suites, 1106 checks, 389 passed; lead re-ran pytest and the Desk filters: 389 passed, 212 tests/23 suites)",
+          "result": "pass"
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "n": 2,
+      "slug": "message-color",
+      "title": "the message color follows the ink; agent Apply matches the preview",
+      "stop_class": "go",
+      "status": "merged",
+      "branch": "cart/mac-desk-looks-2-49--02-message-color",
+      "worktree": "",
+      "on": 1,
+      "checks": [
+        {
+          "attempt": 1,
+          "command": "cd mac && ./test.sh && ruby smoke/selftest.rb && python3 -m pytest -q integrations/tests (worker: 3995/431, 1106, 389; lead re-ran the item filter: 178 tests/30 suites)",
+          "result": "pass"
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "n": 3,
+      "slug": "glow-drawing",
+      "title": "drawing the glow and its Settings",
+      "stop_class": "go",
+      "status": "merged",
+      "branch": "cart/mac-desk-looks-2-49--03-glow-drawing",
+      "worktree": "",
+      "on": 1,
+      "checks": [
+        {
+          "attempt": 1,
+          "command": "cd mac && ./test.sh && ruby smoke/selftest.rb && python3 -m pytest -q integrations/tests && ./build.sh --debug (worker: 4007/432, 1106, 389, built; lead re-ran DeskGlow|DeskDesign|DeskWindow: 126 tests/10 suites)",
+          "result": "pass"
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "n": 4,
+      "slug": "looks-fit",
+      "title": "the five looks and the fit",
+      "stop_class": "go",
+      "status": "merged",
+      "branch": "cart/mac-desk-looks-2-49--04-looks-fit",
+      "worktree": "",
+      "on": 2,
+      "checks": [
+        {
+          "attempt": 1,
+          "command": "cd mac && ./test.sh && ruby smoke/selftest.rb && python3 -m pytest -q integrations/tests (worker: 4031/434, 1106, 389; lead re-ran DeskReadyLooks|DeskLookFit: 24 tests/2 suites, and checked the look values against spec §3)",
+          "result": "pass"
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "n": 5,
+      "slug": "wallpaper-reader",
+      "title": "reading the wallpaper",
+      "stop_class": "go",
+      "status": "merged",
+      "branch": "cart/mac-desk-looks-2-49--05-wallpaper-reader",
+      "worktree": "",
+      "on": 4,
+      "checks": [
+        {
+          "attempt": 1,
+          "command": "cd mac && ./test.sh && ruby smoke/selftest.rb && python3 -m pytest -q integrations/tests (worker: 4050/435, 1106, 389; lead re-ran DeskWallpaperReader|DeskLookFit: 36 tests/2 suites)",
+          "result": "pass"
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "n": 6,
+      "slug": "apply-look",
+      "title": "applying a look and Put my Desk back",
+      "stop_class": "go",
+      "status": "merged",
+      "branch": "cart/mac-desk-looks-2-49--06-apply-look",
+      "worktree": "",
+      "on": 5,
+      "checks": [
+        {
+          "attempt": 1,
+          "command": "cd mac && ./test.sh && ruby smoke/selftest.rb && python3 -m pytest -q integrations/tests (worker: 4067/436, 1112, 389; lead: mutation of extendBefore fails flipThreeThenPutBack and extendAddsOnlyMissingKeys, restored; DeskLookApplier|Debug 92 tests/19 suites pass)",
+          "result": "pass"
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "n": 7,
+      "slug": "looks-gallery",
+      "title": "the Looks section in Settings",
+      "stop_class": "go",
+      "status": "merged",
+      "branch": "cart/mac-desk-looks-2-49--07-looks-gallery",
+      "worktree": "",
+      "on": 6,
+      "checks": [
+        {
+          "attempt": 1,
+          "command": "cd mac && ./test.sh && ruby smoke/selftest.rb && python3 -m pytest -q integrations/tests && ./build.sh --debug (worker: 4081/437, 1112, 389, built; lead re-ran DeskLooksSection|SettingsPreview|SettingsIndex: 35 tests/2 suites)",
+          "result": "pass"
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "n": 8,
+      "slug": "setup-look",
+      "title": "start with a look, in setup",
+      "stop_class": "go",
+      "status": "merged",
+      "branch": "cart/mac-desk-looks-2-49--08-setup-look",
+      "worktree": "",
+      "on": 7,
+      "checks": [
+        {
+          "attempt": 1,
+          "command": "cd mac && ./test.sh && ruby smoke/selftest.rb && python3 -m pytest -q integrations/tests && ./build.sh --debug (worker: 4085/438, 1112, 389, built; lead re-ran SetupLook|SetupDesk|SetupWindow: 40 tests/6 suites)",
+          "result": "pass"
+        }
+      ],
+      "reason": ""
+    },
+    {
+      "n": 9,
+      "slug": "release-rows",
+      "title": "2.49.0 release rows",
+      "stop_class": "go",
+      "status": "merged",
+      "branch": "cart/mac-desk-looks-2-49--09-release-rows",
+      "worktree": "",
+      "on": 8,
+      "checks": [
+        {
+          "attempt": 1,
+          "command": "cd mac && ./test.sh && ruby smoke/selftest.rb && python3 -m pytest -q integrations/tests (worker: 4086/438, 1112, 389; lead fixed two CHANGELOG lines in 8a480c99 and re-ran WhatsNew: 58 tests/3 suites)",
+          "result": "pass"
+        }
+      ],
+      "reason": ""
+    }
+  ]
+}
