@@ -34,6 +34,8 @@ struct DeskLayoutMap: View {
     static let height: CGFloat = 132
     /// A piece's label size on the map at size 1.
     static let labelSize: CGFloat = 9
+    /// What a look card's clock box shows: a time, so it reads as the clock and not as the look's name.
+    static let sampleTime = "9:41"
 
     /// One piece as the map draws it.
     struct Piece: Equatable {
@@ -41,13 +43,15 @@ struct DeskLayoutMap: View {
         var scale: Double
     }
 
-    /// A ready-made look as a card draws it: the look's own layout string, its fitted ink, and the look's name
-    /// standing where its clock stands, in its fitted font. The piece boxes are drawn in the ink, with the plate and
-    /// the glow when the fit has them, and no screen chrome: the wallpaper crop under the map is the screen.
+    /// A ready-made look as a card draws it: the look's own layout string, its fitted ink and font, each stack slanted
+    /// as the Desk slants it, and the clock's box showing a sample time. The piece boxes are drawn in the ink, with the
+    /// plate and the glow when the fit has them, and no screen chrome: the wallpaper crop under the map is the screen.
+    /// The look's name is the card's title, never a box on the map, so it can't be read as a piece.
     struct Fitted: Equatable {
         var layout: String
         var ink: [Color]
-        var clockName: String
+        /// The look's name, for the card's title (and a compact card's only text).
+        var name: String
         /// The fitted family; "" is the system font.
         var family: String
         var plate = false
@@ -89,14 +93,14 @@ struct DeskLayoutMap: View {
                         alignment: HorizontalAlignment) -> some View {
         let middle = DeskAnchor.at(side, .middle).flatMap { anchors[$0] } ?? []
         VStack(alignment: alignment, spacing: 3) {
-            stack(DeskAnchor.at(side, .top).flatMap { anchors[$0] } ?? [])
+            stack(anchors, DeskAnchor.at(side, .top), alignment: alignment)
             Spacer(minLength: 4)
-            stack(DeskAnchor.at(side, .bottom).flatMap { anchors[$0] } ?? [])
+            stack(anchors, DeskAnchor.at(side, .bottom), alignment: alignment)
         }
         .frame(maxHeight: .infinity)
         .overlay(alignment: Alignment(horizontal: alignment, vertical: .center)) {
             if !middle.isEmpty {
-                VStack(alignment: alignment, spacing: 3) { stack(middle) }.fixedSize()
+                stack(anchors, DeskAnchor.at(side, .middle), alignment: alignment).fixedSize()
             }
         }
     }
@@ -107,16 +111,34 @@ struct DeskLayoutMap: View {
         let bottom = anchors[.bc] ?? []
         if !top.isEmpty || !bottom.isEmpty {
             VStack(spacing: 3) {
-                stack(top)
+                stack(anchors, .tc, alignment: .center)
                 Spacer(minLength: 4)
-                stack(bottom)
+                stack(anchors, .bc, alignment: .center)
             }
             .padding(.top, drop)
         }
     }
 
-    private func stack(_ pieces: [Piece]) -> some View {
-        ForEach(pieces, id: \.name) { piece($0) }
+    /// One anchor's pieces as one face: on a look's card the face is sheared by its stack's tilt about its top left,
+    /// as DeskFoldStack draws it on the Desk. The Settings preview stays upright, as before.
+    private func stack(_ anchors: [DeskAnchor: [Piece]], _ anchor: DeskAnchor?, alignment: HorizontalAlignment) -> some View {
+        let pieces = anchor.flatMap { anchors[$0] } ?? []
+        let tilt = fitted.flatMap { f in anchor.flatMap { Self.tilts(layout: f.layout)[$0] } } ?? 0
+        return VStack(alignment: alignment, spacing: 3) {
+            ForEach(pieces, id: \.name) { piece($0) }
+        }
+        .transformEffect(DeskFold.transform(tilt))
+    }
+
+    /// Each anchor's slant for `layout`, in degrees: the tilt its stack draws with (DeskArrangement.tilt). An anchor
+    /// whose stack is upright is absent.
+    static func tilts(layout: String) -> [DeskAnchor: Double] {
+        let arrangement = DeskArrangement(layout)
+        var out: [DeskAnchor: Double] = [:]
+        for (anchor, stack) in arrangement.stacks() {
+            if let first = stack.first, let t = arrangement.tilt(of: first.widget), t != 0 { out[anchor] = t }
+        }
+        return out
     }
 
     @ViewBuilder
@@ -205,9 +227,8 @@ struct DeskLayoutPreview: View {
     }
 }
 
-/// One piece box on a look's card: the piece's name in the fitted ink, the clock's replaced by the look's name in the
-/// look's font. Plate behind and glow around it when the fit has them (the message keeps its own glow, so none).
-private struct DeskLayoutMapFittedPiece: View {
+/// One piece box on a look's card: the piece's name in the fitted ink and font, the clock's showing a sample time. Plate behind and glow around it when the fit has them (the message keeps its own glow, so none).
+struct DeskLayoutMapFittedPiece: View {
     let piece: DeskLayoutMap.Piece
     let fitted: DeskLayoutMap.Fitted
     /// The map's height over the Settings preview's: labels and padding shrink with the card.
@@ -237,7 +258,12 @@ private struct DeskLayoutMapFittedPiece: View {
     }
 
     private var label: some View {
-        Text(isClock ? fitted.clockName : piece.name).font(font)
+        Text(Self.text(for: piece)).font(font)
+    }
+
+    /// The box's words: the piece's name, or a sample time for the clock (never the look's name).
+    static func text(for piece: DeskLayoutMap.Piece) -> String {
+        piece.name == name(of: "clock") ? DeskLayoutMap.sampleTime : piece.name
     }
 
     private var font: Font {

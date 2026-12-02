@@ -104,7 +104,7 @@ struct DeskLooksSectionTests {
         #expect(stacks[.tc]?.map(\.name) == [names["message"]!, names["clock"]!])
         #expect(stacks[.bc]?.count == 3)
         #expect(stacks[.tl] == nil)
-        #expect(fitted.clockName == "Marquee")
+        #expect(fitted.name == "Marquee")
         #expect(fitted.family == "DIN Condensed")
         #expect(fitted.glow != nil)
         #expect(!fitted.plate)
@@ -204,5 +204,27 @@ struct DeskLooksSectionTests {
         let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
         CGImageDestinationAddImage(destination, image, nil)
         try #require(CGImageDestinationFinalize(destination))
+    }
+
+    // The look's name is the card's title, never a box on the map (owner, 2026-11-25: "the names being in the list
+    // of text is a bit confusing").
+    @Test func clockBoxShowsATimeNotTheLooksName() {
+        let clock = DeskLayoutMap.Piece(name: DeskLayout.widgets.first { $0.key == "clock" }!.name, scale: 1.6)
+        #expect(DeskLayoutMapFittedPiece.text(for: clock) == DeskLayoutMap.sampleTime)
+        let message = DeskLayoutMap.Piece(name: DeskLayout.widgets.first { $0.key == "message" }!.name, scale: 1)
+        #expect(DeskLayoutMapFittedPiece.text(for: message) == message.name)
+        for look in DeskReadyLooks.all {
+            #expect(DeskLayoutMapFittedPiece.text(for: clock) != look.name)
+        }
+    }
+
+    // The Fold card shows its fold: each stack carries the tilt the Desk draws it with.
+    @Test func cardStacksSlantAsTheDeskDoes() throws {
+        let fold = try #require(DeskReadyLooks.look("fold"))
+        let r = Rig()
+        let layout = DeskLayoutMap.Fitted(look: fold, fit: r.applier.fit(fold)).layout
+        #expect(DeskLayoutMap.tilts(layout: layout) == [.ml: -16, .mr: 16])
+        let editorial = try #require(DeskReadyLooks.look("editorial"))
+        #expect(DeskLayoutMap.tilts(layout: DeskLayoutMap.Fitted(look: editorial, fit: r.applier.fit(editorial)).layout).isEmpty)
     }
 }

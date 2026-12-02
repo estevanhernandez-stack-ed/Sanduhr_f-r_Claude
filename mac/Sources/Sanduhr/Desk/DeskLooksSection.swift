@@ -100,7 +100,7 @@ extension DeskLayoutMap.Fitted {
                                    plate: false, shadow: true)
         let design = fit.design
         self.init(layout: DeskLookApplier.applied(fit, over: blank).arrangement.string,
-                  ink: Color.inkStops(fit.messageColor, fallback: DeskDesignLook.defaultInk), clockName: look.name,
+                  ink: Color.inkStops(fit.messageColor, fallback: DeskDesignLook.defaultInk), name: look.name,
                   family: design.font?.family ?? "", plate: design.plate == true, glow: Self.glowStrength(design.glow))
     }
 
@@ -117,7 +117,7 @@ extension DeskLayoutMap.Fitted {
 
 // MARK: - The card
 
-/// One look as a button: the wallpaper crop with the piece map and the look's name where its clock stands, then the
+/// One look as a button: the wallpaper crop with the piece map, then the look's name as the title, the
 /// blurb and at most one fit note, and "On your Desk" with a check on the look the Desk is now. `compact` (setup)
 /// is the name over the crop and nothing else. Return, Space, a click and VoiceOver's press all run `action`; focus
 /// alone never does.
@@ -137,7 +137,7 @@ struct DeskLookCard: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 6) {
                 DeskLookPicture(look: look, model: model, fit: fit, crop: crop, screen: screen, compact: compact)
-                if !compact { DeskLookCaption(model: model) }
+                if !compact { DeskLookCaption(model: model, family: fit.design.font?.family ?? "") }
             }
             .padding(compact ? 4 : 8)
             .frame(width: compact ? Self.compactWidth : nil, alignment: .topLeading)
@@ -197,7 +197,7 @@ private struct DeskLookName: View {
     let fitted: DeskLayoutMap.Fitted
 
     var body: some View {
-        Text(fitted.clockName)
+        Text(fitted.name)
             .font(font)
             .foregroundStyle(LinearGradient(colors: fitted.ink.count == 1 ? fitted.ink + fitted.ink : fitted.ink,
                                             startPoint: .leading, endPoint: .trailing))
@@ -216,12 +216,16 @@ private struct DeskLookName: View {
     }
 }
 
-/// The blurb, at most one note and the current mark under a full card's picture.
+/// The look's name as the card's title, in the look's font, then the blurb, at most one note and the current mark
+/// under a full card's picture.
 private struct DeskLookCaption: View {
     let model: DeskLookCardModel
+    /// The look's fitted family; "" is the system font.
+    let family: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
+            Text(model.name).font(title)
             Text(model.blurb).font(.caption)
             if let note = model.note {
                 Text(note).font(.caption2).foregroundStyle(.secondary)
@@ -235,6 +239,10 @@ private struct DeskLookCaption: View {
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityHidden(true)
+    }
+
+    private var title: Font {
+        family.isEmpty ? .system(size: 15, weight: .semibold) : .custom(BundledFonts.face(family, bold: true), size: 15)
     }
 }
 
