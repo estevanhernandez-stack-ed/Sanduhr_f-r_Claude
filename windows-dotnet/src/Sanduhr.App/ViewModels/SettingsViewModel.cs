@@ -150,7 +150,7 @@ public sealed class SettingsViewModel : System.ComponentModel.INotifyPropertyCha
 
     /// <summary>The empty folder lists' link to the Claude Code page, in the names table's "&lt;Page&gt; settings…" form.</summary>
     public string ClaudeCodeSettingsLink => SettingsNames.LinkTitle(SettingsPage.ClaudeCode);
-    public string AboutVersionLine => $"Sanduhr für Claude {Version}";
+    public string AboutVersionLine => $"{TrayReadout.AppName} {Version}";
 
     /// <summary>About, Third-party notices: the packages the app ships with.</summary>
     public IReadOnlyList<ThirdPartyPackage> Packages => ThirdPartyNotices.Packages;

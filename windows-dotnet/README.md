@@ -1,4 +1,4 @@
-# Sanduhr für Claude — Windows (.NET 10 / WPF)
+# Sanduhr Desk — Windows (.NET 10 / WPF)
 
 The Windows build of Sanduhr, rebuilt from the original Python/PySide6 app onto
 **.NET 10 / WPF** at full behavioral parity. A floating, glass desktop widget that
@@ -424,5 +424,5 @@ generated from the committed brand art by `scripts/generate-store-assets.ps1`
 ## Trademark
 
 "Claude" and "claude.ai" are trademarks of Anthropic PBC, used nominatively to
-describe integration. Sanduhr für Claude is an independent third-party tool, not
+describe integration. Sanduhr Desk is an independent third-party tool, not
 affiliated with, endorsed by, or sponsored by Anthropic PBC.

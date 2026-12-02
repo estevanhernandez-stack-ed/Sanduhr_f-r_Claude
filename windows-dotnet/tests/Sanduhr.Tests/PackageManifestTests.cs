@@ -75,4 +75,34 @@ public class PackageManifestTests
             .Element(Foundation + "TargetDeviceFamily")!;
         Assert.Equal("10.0.17763.0", (string?)tdf.Attribute("MinVersion"));
     }
+
+    // The name is one constant. The manifest shows it in three places (the package, the Start tile, the startup task) and the
+    // widget's window shows it twice (the title and the title bar's text). A rename that misses one ships two names.
+    [Fact]
+    public void Every_display_name_is_the_app_name()
+    {
+        var manifest = LoadManifest();
+        // The COM toast activator's DisplayName is a registration label nobody sees; it stays out.
+        var names = manifest.Descendants().Where(e => e.Name.LocalName == "DisplayName").Select(e => e.Value)
+            .Concat(manifest.Descendants()
+                .Where(e => e.Name.LocalName is "VisualElements" or "StartupTask")
+                .Attributes("DisplayName").Select(a => a.Value))
+            .ToList();
+        Assert.Equal(3, names.Count);
+        Assert.All(names, n => Assert.Equal(Sanduhr.Core.TrayReadout.AppName, n));
+        Assert.Contains(Sanduhr.Core.TrayReadout.AppName + " is an independent third-party tool",
+            manifest.Descendants().Single(e => e.Name.LocalName == "Description").Value);
+    }
+
+    [Fact]
+    public void The_widget_window_carries_the_app_name()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "src", "Sanduhr.App", "MainWindow.xaml")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var xaml = File.ReadAllText(Path.Combine(dir!.FullName, "src", "Sanduhr.App", "MainWindow.xaml"));
+        Assert.Contains($"Title=\"{Sanduhr.Core.TrayReadout.AppName}\"", xaml);
+        Assert.Contains($"<TextBlock Text=\"{Sanduhr.Core.TrayReadout.AppName}\"", xaml);
+    }
 }

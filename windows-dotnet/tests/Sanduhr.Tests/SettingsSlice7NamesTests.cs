@@ -89,8 +89,8 @@ public class SettingsSlice7NamesTests
     [Fact]
     public void The_tray_tooltip_starts_with_streamer_mode_only_while_it_is_on()
     {
-        Assert.Equal("Streamer mode · Sanduhr für Claude, 5h 42%", SettingsNames.TrayTooltip(true, "Sanduhr für Claude, 5h 42%"));
-        Assert.Equal("Sanduhr für Claude, 5h 42%", SettingsNames.TrayTooltip(false, "Sanduhr für Claude, 5h 42%"));
+        Assert.Equal("Streamer mode · Sanduhr Desk, 5h 42%", SettingsNames.TrayTooltip(true, "Sanduhr Desk, 5h 42%"));
+        Assert.Equal("Sanduhr Desk, 5h 42%", SettingsNames.TrayTooltip(false, "Sanduhr Desk, 5h 42%"));
     }
 
     [Fact]

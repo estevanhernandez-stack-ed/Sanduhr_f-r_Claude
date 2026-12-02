@@ -9,7 +9,7 @@
         xmlns:conv="clr-namespace:Sanduhr.App.Converters"
         xmlns:core="clr-namespace:Sanduhr.Core;assembly=Sanduhr.Core"
         mc:Ignorable="d"
-        Title="Sanduhr für Claude"
+        Title="Sanduhr Desk"
         d:DataContext="{d:DesignInstance vm:WidgetViewModel}"
         WindowStyle="None"
         AllowsTransparency="False"
@@ -184,7 +184,7 @@
                   Background="{DynamicResource Sanduhr.Brush.TitleBg}"
                   MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
-                    <TextBlock Text="Sanduhr für Claude" VerticalAlignment="Center" Margin="12,0,0,0"
+                    <TextBlock Text="Sanduhr Desk" VerticalAlignment="Center" Margin="12,0,0,0"
                                Foreground="{DynamicResource Sanduhr.Brush.Text}" FontSize="12"
                                ToolTip="Drag to move" />
                 </StackPanel>

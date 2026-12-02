@@ -121,7 +121,7 @@ public class TrayReadoutTests
     {
         var g = TrayReadout.Glyph(usageOn: false, reading: null, demo: false);
         Assert.Equal(TrayGlyphKind.Hourglass, g.Kind);
-        Assert.Equal("Sanduhr für Claude", g.Tooltip);
+        Assert.Equal("Sanduhr Desk", g.Tooltip);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class TrayReadoutTests
     {
         var g = TrayReadout.Glyph(usageOn: true, reading: null, demo: false);
         Assert.Equal(TrayGlyphKind.NoData, g.Kind);
-        Assert.Equal("Sanduhr für Claude — no data yet", g.Tooltip);
+        Assert.Equal("Sanduhr Desk — no data yet", g.Tooltip);
     }
 
     [Fact]
@@ -138,11 +138,11 @@ public class TrayReadoutTests
         var on = TrayReadout.Glyph(usageOn: true, new TrayReading(42, "Session"), demo: false);
         Assert.Equal(TrayGlyphKind.Number, on.Kind);
         Assert.Equal(42, on.Percent);
-        Assert.Equal("Sanduhr für Claude — Session 42%", on.Tooltip);
+        Assert.Equal("Sanduhr Desk — Session 42%", on.Tooltip);
         // Demo mode draws its samples even with usage off.
         var demo = TrayReadout.Glyph(usageOn: false, new TrayReading(42, "Session"), demo: true);
         Assert.Equal(TrayGlyphKind.Number, demo.Kind);
-        Assert.Equal($"Sanduhr für Claude — {DemoMode.TrayLabel("Session", 42)}", demo.Tooltip);
+        Assert.Equal($"Sanduhr Desk — {DemoMode.TrayLabel("Session", 42)}", demo.Tooltip);
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public class TrayReadoutTests
         var g = TrayReadout.Glyph(true, new TrayReading(40, "Week"), false, beyond: "Claude week 40%. Codex week 70%.");
         Assert.EndsWith("Codex week 70%.", g.Tooltip);
         // The clause names the primary too, so it stands in for the plain reading.
-        Assert.Equal("Sanduhr für Claude — Claude week 40%. Codex week 70%.", g.Tooltip);
+        Assert.Equal("Sanduhr Desk — Claude week 40%. Codex week 70%.", g.Tooltip);
         Assert.Equal(40, g.Percent);
     }
 
@@ -160,6 +160,6 @@ public class TrayReadoutTests
     {
         var reading = new TrayReading(40, "Week");
         Assert.Equal(TrayReadout.Glyph(true, reading, false).Tooltip, TrayReadout.Glyph(true, reading, false, beyond: null).Tooltip);
-        Assert.Equal("Sanduhr für Claude — Week 40%", TrayReadout.Glyph(true, reading, false, beyond: null).Tooltip);
+        Assert.Equal("Sanduhr Desk — Week 40%", TrayReadout.Glyph(true, reading, false, beyond: null).Tooltip);
     }
 }
