@@ -98,7 +98,10 @@ public static partial class Program
         Application.Current.TryFindResource(key) is SolidColorBrush b ? b.Color : fallback;
 
     /// <summary>One frame: a dark field lit by the theme's accent, each layer at its pixel spot with a soft shadow.</summary>
-    static void Frame(string name, params (BitmapSource Img, double X, double Y)[] layers)
+    static void Frame(string name, params (BitmapSource Img, double X, double Y)[] layers) => FrameTo("store-shots", name, layers);
+
+    /// <summary>The same field, written to <c>&lt;out&gt;/&lt;folder&gt;/&lt;name&gt;.png</c> (the trailer scenario's pictures).</summary>
+    static void FrameTo(string folder, string name, params (BitmapSource Img, double X, double Y)[] layers)
     {
         var accent = Res("Sanduhr.Brush.Accent", Color.FromRgb(0x7c, 0x6c, 0xff));
         var bg = Res("Sanduhr.Brush.Bg", Color.FromRgb(0x0b, 0x0c, 0x10));
@@ -134,12 +137,12 @@ public static partial class Program
         root.UpdateLayout();
         var rtb = new RenderTargetBitmap(FrameW, FrameH, 96, 96, PixelFormats.Pbgra32);
         rtb.Render(root);
-        string path = Path.Combine(Out, "store-shots", name + ".png");
+        string path = Path.Combine(Out, folder, name + ".png");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var enc = new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(rtb));
         using (var f = File.Create(path)) enc.Save(f);
-        Log.Add($"png store-shots/{name}.png {FrameW}x{FrameH}");
+        Log.Add($"png {folder}/{name}.png {FrameW}x{FrameH}");
     }
 
     /// <summary>Settings on the left, the widget beside it, both centered on the frame.</summary>
@@ -160,7 +163,8 @@ public static partial class Program
     /// <summary>The Desk as the Store shows it: every piece in the active theme's look (follow on, the message in the theme's
     /// colors), the owner's Easter egg on Now playing, over a dark wallpaper stand-in, with the widget on top.</summary>
     static async Task RenderStoreDesk(BitmapSource? widget, string themeKey, string layout, string name, double widgetLeft, double widgetTop,
-        Sanduhr.App.Desk.CompanionService? companion = null, FrameworkElement? overlay = null)
+        Sanduhr.App.Desk.CompanionService? companion = null, FrameworkElement? overlay = null,
+        Func<DateTimeOffset, IReadOnlyList<Watcher>>? watchers = null)
     {
         // The widget's demo resets count from the real clock, so the Desk uses it too and the two agree.
         var now = DateTimeOffset.Now;
@@ -196,6 +200,7 @@ public static partial class Program
         {
             Usage = usage, Now = now, Message = message, Track = track, Bars = true, Audio = audio,
             Telemetry = telemetry, WeatherOn = true, Place = place, Weather = reading, Companion = companion,
+            Watchers = watchers?.Invoke(now) ?? [],
         }, guarded);
         view.Update(frame, new Sanduhr.App.Desk.DeskInkMap(guarded.Ink));
 
@@ -384,6 +389,56 @@ public static partial class Program
 
             // 11. A widget Claude designed: its sprite staged as the companion, the review bar over the Desk.
             await RenderStoreReview();
+
+            // 12 to 17: the 5.0 looks and pages, over a scratch settings folder and the wallpaper stand-in.
+            using var rig = new StoreLookRig();
+
+            // 12. Marquee, applied through the app's own ApplyLook: the neon glow on, the widget over it.
+            rig.Apply("marquee");
+            await RenderStoreLookDesk(rig, Widget(), "12-desk-look-marquee", 160, 150);
+
+            // 14. The gallery: the six cards over the stand-in, Marquee marked as the Desk's own.
+            var looks = new DeskLooksViewModel(() => rig.Service);
+            // Wider for this one, so the six cards sit three to a row.
+            sw.Width = 1220;
+            sw.Height = 720;
+            await Settle2();
+            await Open(SettingsPage.Desk, SettingsIndex.DeskLooks);
+            // The page's content exists only while its tab is selected, so the panel is found after the page opens.
+            Descendants<Sanduhr.App.Views.DeskLooksPanel>(c.Host).Single().DataContext = looks;
+            looks.Reload();
+            foreach (var card in looks.Cards) card.Wallpaper = StoreWallpaperBitmap();
+            await Settle2();
+            c.Select.Invoke(sw, [SettingsPage.Desk, SettingsIndex.DeskLooks]);   // the cards moved the section: scroll to it again
+            await Settle2();
+            Pair("14-looks-gallery", Settings(), null);
+            sw.Width = 900;
+            sw.Height = 820;
+            await Settle2();
+
+            // 13. Dashboard: rings, two agent cards and a launcher, on plates.
+            rig.Apply("dashboard");
+            await RenderStoreLookDesk(rig, Widget(), "13-desk-look-dashboard", 160, 150, StoreWatchers, StoreLauncher());
+
+            // 15. Notifications, every agent ready, paired with the widget.
+            var notify = new NotificationsViewModel(rig.Store, _ => AgentRowState.Ready);
+            TabOf(c, SettingsPage.Notifications).DataContext = notify;
+            await Open(SettingsPage.Notifications);
+            Pair("15-notifications", Settings(), Widget());
+
+            // 16. Sources: Claude Code, Codex and the Antigravity CLI, switched on over the scratch folder. The agents' folders are
+            // answered by hand: the real ones are never looked at.
+            rig.Store.SaveSetup(SetupChoices.FirstRun.ToSettings(null).WithCodex(true));
+            rig.Store.SaveActivity(AgentSources.Antigravity, true);
+            var sources = new SourcesViewModel(rig.Store, () => true, _ => { }, () => ["codex-home"], () => true, _ => { });
+            TabOf(c, SettingsPage.UsageSources).DataContext = sources;
+            await Open(SettingsPage.UsageSources);
+            Pair("16-sources", Settings(), null);
+
+            // 17. An agent's finished card on the Desk: Codex, pixel-garden, a 12 minute turn.
+            await RenderStoreDesk(Widget(), "obsidian",
+                "message:tr clock:tr claude:tr telemetry:tr:1:0:ring watchers:mr:1.7 meters:br nowPlaying:bc", "17-desk-agent-card", 160, 150,
+                watchers: StoreAgentCard);
         }
         finally
         {
