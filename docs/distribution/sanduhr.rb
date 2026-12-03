@@ -1,6 +1,6 @@
 cask "sanduhr" do
-  version "2.48.0"
-  sha256 "c2dce03ef5ed0d92d672056ddaf6ba85da579e85d9582dce416c0c41c11494d4"
+  version "2.49.0"
+  sha256 "c90a45ded28b850d8032711747b7457679664931d07bb8d727127b788bf39b0b"
 
   url "https://github.com/estevanhernandez-stack-ed/Sanduhr_f-r_Claude/releases/download/v#{version}-mac/Sanduhr-#{version}.dmg"
   name "Sanduhr für Claude"
