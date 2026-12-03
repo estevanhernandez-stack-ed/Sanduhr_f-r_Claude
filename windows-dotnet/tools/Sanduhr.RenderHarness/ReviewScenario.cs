@@ -46,7 +46,8 @@ public static partial class Program
         var store = new SettingsStore(paths);
         store.SaveDesk(DeskSettings.Default with { Enabled = true, Layout = "clock:bl claude:bl", Font = "Segoe UI" });
         store.SaveDeskDirect(true);
-        using var service = new DeskDesignService(paths, store) { InstalledFonts = () => ["Segoe UI", "Georgia"] };
+        // The looks gallery fits to the wallpaper stand-in, never this PC's wallpaper (store-shots has the same rule).
+        using var service = new DeskDesignService(paths, store) { InstalledFonts = () => ["Segoe UI", "Georgia"], LookWallpaper = StoreWallpaperOverview };
         DeskDesignService.Current = service;
         try
         {
