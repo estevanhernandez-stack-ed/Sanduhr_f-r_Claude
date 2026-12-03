@@ -20,13 +20,13 @@
     ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>Sanduhr für Claude</DisplayName>
+    <DisplayName>Sanduhr Desk</DisplayName>
     <PublisherDisplayName>626Labs LLC</PublisherDisplayName>
     <Logo>Package\Logos\StoreLogo.png</Logo>
     <!-- Trademark disclaimer is required for nominative-use of "Claude" / "claude.ai" per the
          Store playbook (10.1.4.4.a). Long-form disclaimer lives in the Store description +
          privacy policy; this is the abbreviated manifest form. -->
-    <Description>Native Windows desktop widget that tracks Claude.ai subscription usage with burn-rate projections, pace markers, sparklines, and Win11 Mica glass. "Claude" and "claude.ai" are trademarks of Anthropic PBC, used nominatively; Sanduhr für Claude is an independent third-party tool. A 626 Labs product.</Description>
+    <Description>Native Windows desktop widget that tracks Claude.ai subscription usage with burn-rate projections, pace markers, sparklines, and Win11 Mica glass. "Claude" and "claude.ai" are trademarks of Anthropic PBC, used nominatively; Sanduhr Desk is an independent third-party tool. A 626 Labs product.</Description>
     <!-- AppData stays virtualized, on purpose. The Store build's private data (settings, history,
          themes, logs, WebView2 profiles) lives in package storage, under
          %LOCALAPPDATA%\Packages\<PFN>\LocalCache, and goes away with the app. Every file that
@@ -52,7 +52,7 @@
                  Executable="Sanduhr.exe"
                  EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="Sanduhr für Claude"
+        DisplayName="Sanduhr Desk"
         Description="Claude.ai usage tracker widget"
         BackgroundColor="#0f182b"
         Square150x150Logo="Package\Logos\Square150x150Logo.png"
@@ -83,7 +83,7 @@
           <desktop:StartupTask
             TaskId="SanduhrAutoStart"
             Enabled="false"
-            DisplayName="Sanduhr für Claude" />
+            DisplayName="Sanduhr Desk" />
         </desktop:Extension>
 
         <!-- WS-B toast click-to-focus: COM activator so a packaged (MSIX) install

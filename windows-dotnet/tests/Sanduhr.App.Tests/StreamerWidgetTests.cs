@@ -131,7 +131,7 @@ public sealed class StreamerWidgetTests : AppWindowFixture
     [Fact]
     public void The_tray_tooltip_and_its_item_follow_the_switch()
     {
-        Assert.StartsWith("Streamer mode · ", SettingsNames.TrayTooltip(true, "Sanduhr für Claude — wk 42%"));
+        Assert.StartsWith("Streamer mode · ", SettingsNames.TrayTooltip(true, "Sanduhr Desk — wk 42%"));
         Assert.Equal(SettingsNames.StreamerSection, SettingsNames.StreamerMenuItemHeader);
     }
 

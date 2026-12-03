@@ -85,7 +85,7 @@ public static class TrayReadout
         }
     }
 
-    public const string AppName = "Sanduhr für Claude";
+    public const string AppName = "Sanduhr Desk";
 
     /// <summary>The tray icon for a reading. A reading always shows its number (demo samples draw with usage off). No reading: the
     /// hourglass while usage is off, since no number is coming, and "--" while it is on, the not-connected tell.

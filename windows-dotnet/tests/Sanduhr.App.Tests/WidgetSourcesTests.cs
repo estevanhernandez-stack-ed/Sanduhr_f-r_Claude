@@ -278,11 +278,11 @@ public sealed class WidgetSourcesTests : AppWindowFixture
             widget.ApplyClaudeForTests(ClaudeData(10, 30));
             widget.ApplyCodex(CodexOk(20, 55));
             Assert.Equal(55, widget.CurrentTrayReading!.Percent);
-            Assert.DoesNotContain("Claude", widget.CurrentTrayGlyph.Tooltip.Replace("Sanduhr für Claude", ""));
+            Assert.DoesNotContain("Claude", widget.CurrentTrayGlyph.Tooltip.Replace("Sanduhr Desk", ""));
 
             widget.ApplyClaudeForTests(ClaudeData(10, 80));
             Assert.Equal(55, widget.CurrentTrayReading!.Percent);
-            Assert.Equal("Sanduhr für Claude — Codex week 55%. Claude week 80%.", widget.CurrentTrayGlyph.Tooltip);
+            Assert.Equal("Sanduhr Desk — Codex week 55%. Claude week 80%.", widget.CurrentTrayGlyph.Tooltip);
         }
         finally { widget.Dispose(); }
     });
@@ -328,13 +328,13 @@ public sealed class WidgetSourcesTests : AppWindowFixture
             widget.TrayMode = TrayMode.Weekly;
             widget.ApplyClaudeForTests(ClaudeData(10, 5));
             widget.ApplyCodex(CodexOk(20, 12, fresh: false));
-            Assert.Equal("Sanduhr für Claude — Codex week 12%, as of earlier.", widget.CurrentTrayGlyph.Tooltip);
+            Assert.Equal("Sanduhr Desk — Codex week 12%, as of earlier.", widget.CurrentTrayGlyph.Tooltip);
 
             widget.ApplyClaudeForTests(ClaudeData(10, 51));
-            Assert.Equal("Sanduhr für Claude — Codex week 12%, as of earlier. Claude week 51%.", widget.CurrentTrayGlyph.Tooltip);
+            Assert.Equal("Sanduhr Desk — Codex week 12%, as of earlier. Claude week 51%.", widget.CurrentTrayGlyph.Tooltip);
 
             widget.ApplyCodex(CodexOk(20, 12));
-            Assert.Equal("Sanduhr für Claude — Codex week 12%. Claude week 51%.", widget.CurrentTrayGlyph.Tooltip);
+            Assert.Equal("Sanduhr Desk — Codex week 12%. Claude week 51%.", widget.CurrentTrayGlyph.Tooltip);
         }
         finally { widget.Dispose(); }
     });
@@ -352,7 +352,7 @@ public sealed class WidgetSourcesTests : AppWindowFixture
             Assert.Equal(30, widget.CurrentTrayReading!.Percent);
             Assert.DoesNotContain("Codex week", widget.CurrentTrayGlyph.Tooltip);
             widget.ApplyCodex(CodexOk(20, 55));
-            Assert.Equal("Sanduhr für Claude — Claude week 30%. Codex week 55%.", widget.CurrentTrayGlyph.Tooltip);
+            Assert.Equal("Sanduhr Desk — Claude week 30%. Codex week 55%.", widget.CurrentTrayGlyph.Tooltip);
         }
         finally { widget.Dispose(); }
     });

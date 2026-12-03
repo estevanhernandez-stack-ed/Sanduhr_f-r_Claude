@@ -174,7 +174,7 @@ public class SettingsNamesTests
     {
         Assert.Equal(
             "\"Claude\" and \"claude.ai\" are trademarks of Anthropic PBC, used nominatively. "
-            + "Sanduhr f\u00fcr Claude is an independent third-party tool, not affiliated with, endorsed by, "
+            + "Sanduhr Desk is an independent third-party tool, not affiliated with, endorsed by, "
             + "or associated with Anthropic PBC.",
             SettingsNames.TrademarkNotice);
     }

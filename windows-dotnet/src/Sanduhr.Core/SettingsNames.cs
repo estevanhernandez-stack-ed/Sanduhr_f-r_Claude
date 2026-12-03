@@ -1293,7 +1293,7 @@ public static class SettingsNames
     /// <summary>The disclaimer for Codex, in the wording of <see cref="TrademarkNotice"/>; shown where Codex is named.</summary>
     public const string CodexNotice =
         "\"Codex\" is a trademark of OpenAI, used nominatively. "
-        + "Sanduhr für Claude is an independent third-party tool, not affiliated with, endorsed by, "
+        + "Sanduhr Desk is an independent third-party tool, not affiliated with, endorsed by, "
         + "or associated with OpenAI.";
 
     public const string DrawersTitle = "Drawers";
@@ -1396,7 +1396,7 @@ public static class SettingsNames
     /// <summary>The trademark disclaimer, the standard text, word for word (About carries it).</summary>
     public const string TrademarkNotice =
         "\"Claude\" and \"claude.ai\" are trademarks of Anthropic PBC, used nominatively. "
-        + "Sanduhr für Claude is an independent third-party tool, not affiliated with, endorsed by, "
+        + "Sanduhr Desk is an independent third-party tool, not affiliated with, endorsed by, "
         + "or associated with Anthropic PBC.";
 
     /// <summary>Every control name with the page it lives on (menu-only commands have none).</summary>
