@@ -223,6 +223,28 @@ struct SettingsPreviewTests {
         }
     }
 
+    /// A bottom-center piece and a bottom-right one met on the map: the labels keep their size while the map
+    /// shrinks the screen, so on a 1512-wide screen "Companion" ran into "Clock and date". A crowded row's labels
+    /// now shrink until the centered stack clears both sides; a row with room keeps its size.
+    @Test func layoutMapRowsNeverOverlap() {
+        let layout = "message:bl clock:br claude:bl:1:0:slim meters:tl:1:0:ring nowPlaying:tl meetings:bl companion:bc"
+        let map = DeskLayoutMap.anchors(layout: layout, showMeetings: true, showClaude: true)
+        let scale = DeskLayoutMap.height / 982
+        let inner = 1512 * scale - (88 + 52) * scale
+        let wide = { (a: DeskAnchor) in (map[a] ?? []).map(DeskLayoutMap.labelWidth).max() ?? 0 }
+        let gap = DeskLayoutMap.rowGap
+        // Unshrunk, the two bottom stacks overlap: the bug as seen.
+        #expect(wide(.bc) / 2 + wide(.br) + gap > inner / 2)
+        let rows = DeskLayoutMap.rowScales(map, inner: inner)
+        let f = try! #require(rows[.bottom])
+        #expect(f < 1)
+        #expect(wide(.bc) * f / 2 + max(wide(.bl), wide(.br)) * f + gap <= inner / 2 + 0.01)
+        #expect(rows[.top] == nil)
+        // The standard layout has room on the default screen: nothing shrinks.
+        let standard = DeskLayoutMap.anchors(layout: DeskLayout.standard, showMeetings: true, showClaude: true)
+        #expect(DeskLayoutMap.rowScales(standard, inner: 1512 * scale - 104 * scale).isEmpty)
+    }
+
     @Test func layoutMapMarginsAddTheDock() {
         let i = DeskLayoutMap.insets(left: 52, right: 52, top: 40, bottom: 60, dock: .bottom, reach: 70, scale: 0.5)
         #expect(i.bottom == 65)

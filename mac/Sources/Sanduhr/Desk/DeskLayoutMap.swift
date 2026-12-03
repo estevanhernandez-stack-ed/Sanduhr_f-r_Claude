@@ -67,6 +67,9 @@ struct DeskLayoutMap: View {
                                  dock: dock.side, reach: dockReach, scale: scale)
         let notchBottom = DeskAnchorGeometry.notchBottom(notch: notch, island: island, chin: chin)
         let drop = DeskAnchorGeometry.centerDrop(contentTop: CGFloat(top) + menuBar, notchBottom: notchBottom) * scale
+        // The labels keep their size while the map shrinks the screen, so a crowded row shrinks its labels instead
+        // of letting its stacks meet. A look's card sizes its own labels, so it is left as it was.
+        let rows = fitted == nil ? Self.rowScales(anchors, inner: width - insets.leading - insets.trailing) : [:]
         ZStack(alignment: .topLeading) {
             if fitted == nil {
                 RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.06))
@@ -75,11 +78,11 @@ struct DeskLayoutMap: View {
                 dockBand(width: width, scale: scale)
             }
             HStack(alignment: .top, spacing: 0) {
-                column(anchors, .left, alignment: .leading)
+                column(anchors, .left, alignment: .leading, rows: rows)
                 Spacer(minLength: 8)
-                column(anchors, .right, alignment: .trailing)
+                column(anchors, .right, alignment: .trailing, rows: rows)
             }
-            .overlay { centerColumn(anchors, drop: drop) }
+            .overlay { centerColumn(anchors, drop: drop, rows: rows) }
             .padding(insets)
         }
         .frame(width: width, height: mapHeight)
@@ -90,30 +93,30 @@ struct DeskLayoutMap: View {
 
     @ViewBuilder
     private func column(_ anchors: [DeskAnchor: [Piece]], _ side: DeskAnchor.Column,
-                        alignment: HorizontalAlignment) -> some View {
+                        alignment: HorizontalAlignment, rows: [DeskAnchor.Row: CGFloat]) -> some View {
         let middle = DeskAnchor.at(side, .middle).flatMap { anchors[$0] } ?? []
         VStack(alignment: alignment, spacing: 3) {
-            stack(anchors, DeskAnchor.at(side, .top), alignment: alignment)
+            stack(anchors, DeskAnchor.at(side, .top), alignment: alignment, rows: rows)
             Spacer(minLength: 4)
-            stack(anchors, DeskAnchor.at(side, .bottom), alignment: alignment)
+            stack(anchors, DeskAnchor.at(side, .bottom), alignment: alignment, rows: rows)
         }
         .frame(maxHeight: .infinity)
         .overlay(alignment: Alignment(horizontal: alignment, vertical: .center)) {
             if !middle.isEmpty {
-                stack(anchors, DeskAnchor.at(side, .middle), alignment: alignment).fixedSize()
+                stack(anchors, DeskAnchor.at(side, .middle), alignment: alignment, rows: rows).fixedSize()
             }
         }
     }
 
     @ViewBuilder
-    private func centerColumn(_ anchors: [DeskAnchor: [Piece]], drop: CGFloat) -> some View {
+    private func centerColumn(_ anchors: [DeskAnchor: [Piece]], drop: CGFloat, rows: [DeskAnchor.Row: CGFloat]) -> some View {
         let top = anchors[.tc] ?? []
         let bottom = anchors[.bc] ?? []
         if !top.isEmpty || !bottom.isEmpty {
             VStack(spacing: 3) {
-                stack(anchors, .tc, alignment: .center)
+                stack(anchors, .tc, alignment: .center, rows: rows)
                 Spacer(minLength: 4)
-                stack(anchors, .bc, alignment: .center)
+                stack(anchors, .bc, alignment: .center, rows: rows)
             }
             .padding(.top, drop)
         }
@@ -121,11 +124,13 @@ struct DeskLayoutMap: View {
 
     /// One anchor's pieces as one face: on a look's card the face is sheared by its stack's tilt about its top left,
     /// as DeskFoldStack draws it on the Desk. The Settings preview stays upright, as before.
-    private func stack(_ anchors: [DeskAnchor: [Piece]], _ anchor: DeskAnchor?, alignment: HorizontalAlignment) -> some View {
+    private func stack(_ anchors: [DeskAnchor: [Piece]], _ anchor: DeskAnchor?, alignment: HorizontalAlignment,
+                       rows: [DeskAnchor.Row: CGFloat]) -> some View {
         let pieces = anchor.flatMap { anchors[$0] } ?? []
         let tilt = fitted.flatMap { f in anchor.flatMap { Self.tilts(layout: f.layout)[$0] } } ?? 0
+        let shrink = anchor.flatMap { rows[$0.row] } ?? 1
         return VStack(alignment: alignment, spacing: 3) {
-            ForEach(pieces, id: \.name) { piece($0) }
+            ForEach(pieces, id: \.name) { piece($0, shrink: shrink) }
         }
         .transformEffect(DeskFold.transform(tilt))
     }
@@ -142,22 +147,23 @@ struct DeskLayoutMap: View {
     }
 
     @ViewBuilder
-    private func piece(_ p: Piece) -> some View {
+    private func piece(_ p: Piece, shrink: CGFloat) -> some View {
         if let fitted {
             DeskLayoutMapFittedPiece(piece: p, fitted: fitted, labelScale: mapHeight / Self.height)
         } else {
-            plainPiece(p)
+            plainPiece(p, shrink: shrink)
         }
     }
 
-    private func plainPiece(_ p: Piece) -> some View {
-        Text(p.name)
-            .font(.system(size: Self.labelSize * CGFloat(p.scale), weight: .medium))
+    private func plainPiece(_ p: Piece, shrink: CGFloat) -> some View {
+        let s = CGFloat(p.scale) * shrink
+        return Text(p.name)
+            .font(.system(size: Self.labelSize * s, weight: .medium))
             .foregroundStyle(.white.opacity(0.9))
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, 5 * CGFloat(p.scale))
-            .padding(.vertical, 2 * CGFloat(p.scale))
+            .padding(.horizontal, 5 * s)
+            .padding(.vertical, 2 * s)
             .background(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.white.opacity(0.7), lineWidth: 0.75))
     }
 
@@ -197,6 +203,33 @@ struct DeskLayoutMap: View {
         let names = Dictionary(uniqueKeysWithValues: DeskLayout.widgets.map { ($0.key, $0.name) })
         return DeskArrangement(layout).stacks(showMeetings: showMeetings, showClaude: showClaude)
             .mapValues { stack in stack.map { Piece(name: names[$0.widget] ?? $0.widget, scale: $0.scale) } }
+    }
+
+    /// The room kept between two stacks in one row of the Settings map.
+    static let rowGap: CGFloat = 4
+
+    /// A piece's box width on the Settings map at full size: its label plus the box's padding, as plainPiece draws it.
+    static func labelWidth(_ p: Piece) -> CGFloat {
+        let s = CGFloat(p.scale)
+        let font = NSFont.systemFont(ofSize: labelSize * s, weight: .medium)
+        return ceil((p.name as NSString).size(withAttributes: [.font: font]).width) + 10 * s
+    }
+
+    /// How far each crowded row's labels shrink on the Settings map, keyed by row; a row with room is absent. A row
+    /// with a center stack needs half of it plus the wider side to fit in half the width (the center stays
+    /// centered); a row without one needs both sides to fit side by side. `inner` is the map's width inside its
+    /// margins.
+    static func rowScales(_ anchors: [DeskAnchor: [Piece]], inner: CGFloat) -> [DeskAnchor.Row: CGFloat] {
+        let wide = { (a: DeskAnchor?) -> CGFloat in (a.flatMap { anchors[$0] } ?? []).map(labelWidth).max() ?? 0 }
+        var out: [DeskAnchor.Row: CGFloat] = [:]
+        for row in [DeskAnchor.Row.top, .middle, .bottom] {
+            let left = wide(DeskAnchor.at(.left, row)), right = wide(DeskAnchor.at(.right, row))
+            let center = wide(DeskAnchor.at(.center, row))
+            let need = center > 0 ? center / 2 + max(left, right) : left + right
+            let room = center > 0 ? inner / 2 - rowGap : inner - rowGap
+            if need > room, room > 0 { out[row] = room / need }
+        }
+        return out
     }
 
     /// The margins on the map: the saved ones (top below the menu bar) and the Dock's reach on its
