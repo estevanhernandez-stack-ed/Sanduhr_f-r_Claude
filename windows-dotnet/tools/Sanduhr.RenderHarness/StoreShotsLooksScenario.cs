@@ -145,7 +145,7 @@ public static partial class Program
     /// brightness, the frame as it is.</summary>
     static async Task RenderStoreLookDesk(StoreLookRig rig, BitmapSource? widget, string name, double widgetLeft, double widgetTop,
         Func<DateTimeOffset, IReadOnlyList<Watcher>>? watchers = null, DeskLauncherFrame? launcher = null,
-        DateTimeOffset? at = null, string folder = "store-shots")
+        DateTimeOffset? at = null, string folder = "store-shots", int width = FrameW)
     {
         // The trailer passes one moment for every picture; store-shots reads the clock, as before.
         var now = at ?? DateTimeOffset.Now;
@@ -203,15 +203,18 @@ public static partial class Program
         root.Arrange(new Rect(0, 0, 1920, 1080));
         await Settle2();
         AssertNoUserName(root);
-        double s = FrameW / 1920.0;
-        var rtb = new RenderTargetBitmap(FrameW, FrameH, 96 * s, 96 * s, PixelFormats.Pbgra32);
+        // The Desk is laid out at 1920x1080 and drawn at the picture's size, so a wider picture is the same Desk with more pixels:
+        // the trailer asks for one where a shot frames a small part of the screen.
+        int height = width * FrameH / FrameW;
+        double s = width / 1920.0;
+        var rtb = new RenderTargetBitmap(width, height, 96 * s, 96 * s, PixelFormats.Pbgra32);
         rtb.Render(root);
         string path = Path.Combine(Out, folder, name + ".png");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var enc = new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(rtb));
         using (var f = File.Create(path)) enc.Save(f);
-        Log.Add($"png {folder}/{name}.png {FrameW}x{FrameH}");
+        Log.Add($"png {folder}/{name}.png {width}x{height}");
         view.Dispose();
         audio.Dispose();
         telemetry.Dispose();

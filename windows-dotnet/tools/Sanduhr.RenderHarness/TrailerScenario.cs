@@ -12,12 +12,15 @@ using Sanduhr.Core;
 //
 //   --scenario trailer
 //
-// PNGs: looks/<look>.png (six ready-made looks through ApplyLook, no widget), looks/marquee-glow-off.png, cards/desk-0..3.png
-// (Dashboard with 0 to 3 agent cards), widget/f000..f059.png (the meters filling, ease-out) and widget/still.png.
+// PNGs: looks/<look>.png (six ready-made looks through ApplyLook, no widget), looks/marquee-glow-off.png and
+// looks/marquee-glow-full.png (Marquee with its glow off, and on at full strength), glow/off.png and glow/on.png (the same two at
+// 3840x2160, for the shot that frames the clock), cards/desk-0..3.png
+// (Dashboard with its clock moved to the bottom right, its rings to the top right, and 0 to 3 agent cards above the clock), widget/f000..f059.png (the meters filling, ease-out) and widget/still.png.
 public static partial class Program
 {
     const int TrailerSweepFrames = 60;
     const double TrailerWidgetScale = 2.4;
+    const int TrailerGlowWidth = 3840;
 
     /// <summary>One agent turn as the app's own notifier would put it on the board: the board's ApplyTurn with the notifier's words.</summary>
     static void TrailerTurn(WatcherBoard board, string agent, AgentTurnKind kind, string project, TimeSpan? took, DateTimeOffset now) =>
@@ -47,9 +50,29 @@ public static partial class Program
             rig.Store.SaveDeskInk(rig.Store.LoadDeskInk() with { Glow = false });
             await RenderStoreLookDesk(rig, null, "looks/marquee-glow-off", 0, 0, null, null, at, "trailer");
 
+            // The glow shot frames the clock alone, so its two pictures are drawn at 3840x2160: glow off, then the glow on at the
+            // top of its slider (Settings, Desk, Look, Glow strength at 100%). The look turns it on at 70%, which at a video's
+            // size reads as brighter type more than as a glow.
+            await RenderStoreLookDesk(rig, null, "glow/off", 0, 0, null, null, at, "trailer", TrailerGlowWidth);
+            rig.Store.SaveDeskInk(rig.Store.LoadDeskInk().WithGlow(true).WithGlowStrength(DeskGlow.MaxStrength));
+            await RenderStoreLookDesk(rig, null, "glow/on", 0, 0, null, null, at, "trailer", TrailerGlowWidth);
+            await RenderStoreLookDesk(rig, null, "looks/marquee-glow-full", 0, 0, null, null, at, "trailer");
+
             // Dashboard with the board growing one card at a time. Everything else is the same. The cards arrive in the order the
             // trailer's voice names them ("Codex finished. Claude Code is waiting on you."); the third arrives after the line.
+            // The shot closes in on the bottom right corner while the voice says "Sanduhr Desk tells the time", so the clock is
+            // moved into that corner first, with the layout's own Put (what dragging the piece in Settings, Desk, Layout writes).
+            // It goes to the bottom of the stack: a bottom corner grows upward, so the clock stays where it is as cards arrive.
+            // The rings take the clock's old corner. Left in the middle of the right edge they shift as the corner under them
+            // grows, and the shot's frame would cut through them.
             rig.Apply("dashboard");
+            var desk = rig.Store.LoadDesk();
+            var arranged = new DeskArrangement(desk.Layout);
+            arranged.Put("clock", DeskAnchor.BR, null);
+            arranged.Put("meters", DeskAnchor.TR, null);
+            arranged.Put("telemetry", DeskAnchor.TR, null);
+            rig.Store.SaveDesk(desk with { Layout = arranged.Layout });
+            Log.Add($"trailer cards layout: {arranged.Layout}");
             var board = new WatcherBoard();
             for (int n = 0; n <= 3; n++)
             {
