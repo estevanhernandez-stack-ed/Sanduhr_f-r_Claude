@@ -393,9 +393,14 @@ public static partial class Program
             // 12 to 17: the 5.0 looks and pages, over a scratch settings folder and the wallpaper stand-in.
             using var rig = new StoreLookRig();
 
-            // 12. Marquee, applied through the app's own ApplyLook: the neon glow on, the widget over it.
+            // 12. Marquee, applied through the app's own ApplyLook, the widget over it. The look turns the neon glow on at 70%,
+            // which at a screenshot's size reads as brighter type more than as a glow, so this frame moves it to the top of its
+            // slider (Settings, Desk, Look, Glow strength), as the trailer's glow shot does.
             rig.Apply("marquee");
+            rig.Store.SaveDeskInk(rig.Store.LoadDeskInk().WithGlowStrength(DeskGlow.MaxStrength));
             await RenderStoreLookDesk(rig, Widget(), "12-desk-look-marquee", 160, 150);
+            // The look again as it applies, so the gallery below marks Marquee as the Desk's own.
+            rig.Apply("marquee");
 
             // 14. The gallery: the six cards over the stand-in, Marquee marked as the Desk's own.
             var looks = new DeskLooksViewModel(() => rig.Service);
