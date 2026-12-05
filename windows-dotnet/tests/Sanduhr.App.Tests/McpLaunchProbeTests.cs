@@ -51,6 +51,34 @@ public sealed class McpLaunchProbeTests : IDisposable
         Assert.True(result.Ok, result.Reason);
     }
 
+    /// <summary>The probe with the launcher let run to its end before the request is written: the order a fast launcher and a slow
+    /// probe fall into by chance. The write then fails, because the launcher's input is closed.</summary>
+    private static McpProbeResult CheckAfterExit(string launcher) =>
+        McpLaunchProbe.CheckAsync(launcher, TimeSpan.FromSeconds(15), beforeRequest: p => p.WaitForExitAsync()).GetAwaiter().GetResult();
+
+    [Fact]
+    public void An_answer_printed_before_the_request_could_be_written_is_still_read()
+    {
+        // The stand-in launchers answer without reading their input, so cmd can be gone before the probe writes. This failed in CI
+        // as "Windows couldn't run its launcher" (A_notification_before_the_answer_is_read_past, 2026-12-05).
+        var result = CheckAfterExit(Launcher(
+            "echo {\"jsonrpc\":\"2.0\",\"method\":\"notifications/message\",\"params\":{}}\r\n" +
+            "echo {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"serverInfo\":{\"name\":\"sanduhr\",\"version\":\"1.0\"}}}"));
+
+        Assert.True(result.Ok, result.Reason);
+        Assert.Equal("1.0", result.Version);
+    }
+
+    [Fact]
+    public void A_server_that_is_gone_says_so_even_when_its_launcher_ended_before_the_request()
+    {
+        // The real case behind the same race: a launcher whose target is missing ends at once.
+        var result = CheckAfterExit(Launcher($"\"{Path.Combine(_root, "mcp", "4.0.0", "sanduhr-mcp.exe")}\" %*"));
+
+        Assert.False(result.Ok);
+        Assert.Equal(SettingsNames.McpProbeTargetMissing, result.Reason);
+    }
+
     [Fact]
     public void A_different_server_answering_is_not_ok()
     {
