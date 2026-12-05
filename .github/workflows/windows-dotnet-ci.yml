@@ -37,7 +37,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dotnet-test-results
-          path: windows-dotnet/**/TestResults/*.trx
+          # The pictures are the Desk under the desktop icons as this runner draws it (InkFxTests): on Arm, the only look there is.
+          path: |
+            windows-dotnet/**/TestResults/*.trx
+            windows-dotnet/**/TestResults/under-icons-*.png
           if-no-files-found: ignore
       # The render harness draws the Store screenshots and the review pictures. It builds with the solution, but
       # four of its scenarios had stopped running without anyone seeing: it loads App.xaml's resources by hand and
@@ -84,7 +87,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dotnet-test-results-arm64
-          path: windows-dotnet/**/TestResults/*.trx
+          # The pictures are the Desk under the desktop icons as this runner draws it (InkFxTests): on Arm, the only look there is.
+          path: |
+            windows-dotnet/**/TestResults/*.trx
+            windows-dotnet/**/TestResults/under-icons-*.png
           if-no-files-found: ignore
       - name: Restore for publish (win-arm64)
         run: dotnet restore src/Sanduhr.App/Sanduhr.App.csproj /p:RuntimeIdentifier=win-arm64 /p:SelfContained=true /p:PublishReadyToRun=true
