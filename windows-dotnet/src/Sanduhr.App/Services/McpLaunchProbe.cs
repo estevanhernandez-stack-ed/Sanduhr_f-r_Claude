@@ -38,7 +38,9 @@ internal static class McpLaunchProbe
     public static Task<McpProbeResult> CheckAsync(string launcherPath) =>
         Override is { } fake ? fake(launcherPath) : CheckAsync(launcherPath, DefaultTimeout);
 
-    public static async Task<McpProbeResult> CheckAsync(string launcherPath, TimeSpan timeout)
+    /// <param name="beforeRequest">Test seam: awaited with the started process before the request is written, so a test can let
+    /// the launcher exit first. Null everywhere else.</param>
+    public static async Task<McpProbeResult> CheckAsync(string launcherPath, TimeSpan timeout, Func<Process, Task>? beforeRequest = null)
     {
         if (!File.Exists(launcherPath))
             return McpProbeResult.Failed(SettingsNames.McpProbeNoLauncher);
@@ -74,8 +76,18 @@ internal static class McpLaunchProbe
 
             // Drained so a chatty server can't block on a full pipe; never shown (it can name a path, and streamer mode hides paths).
             _ = process.StandardError.ReadToEndAsync();
-            await process.StandardInput.WriteLineAsync(Initialize).ConfigureAwait(false);
-            await process.StandardInput.FlushAsync().ConfigureAwait(false);
+            if (beforeRequest is not null)
+                await beforeRequest(process).ConfigureAwait(false);
+            try
+            {
+                await process.StandardInput.WriteLineAsync(Initialize).ConfigureAwait(false);
+                await process.StandardInput.FlushAsync().ConfigureAwait(false);
+            }
+            catch (IOException)
+            {
+                // The launcher closed its input before the request got there: it has ended, or is ending. That is not a failure
+                // to start. What it wrote, or how it ended, is still on its output, and the loop below reports that.
+            }
 
             using var cts = new CancellationTokenSource(timeout);
             while (true)
