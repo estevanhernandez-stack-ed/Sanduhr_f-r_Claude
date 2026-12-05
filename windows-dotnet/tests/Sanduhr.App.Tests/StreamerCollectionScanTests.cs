@@ -5,8 +5,10 @@ namespace Sanduhr.App.Tests;
 
 /// <summary>
 /// Settings v2, slice 7 (preflight P6): StreamerMode is process-wide, so a test that sets or reads it must run in the
-/// SettingsWindow collection, or it races the classes that run in parallel. The six classes that read the mask through the
-/// Mods, Companion and Desk pages are named too: they carry the collection from slice 7 on.
+/// SettingsWindow collection, or it races the classes that run in parallel. The classes that read the mask without naming it
+/// (through the Mods, Companion and Desk pages, and the Desk's Launcher piece) are named too: the first six carry the collection
+/// from slice 7 on. LauncherPieceTests joined after it failed in CI beside a streamer test: its unlabelled link was named by a
+/// codename. A class belongs in this list when one of its assertions is on a value the mask changes.
 /// </summary>
 public sealed class StreamerCollectionScanTests
 {
@@ -15,7 +17,7 @@ public sealed class StreamerCollectionScanTests
     private static readonly string[] ReadMask =
     [
         "WidgetCatalogServiceTests", "CompanionPieceTests", "DeskFollowThemeTests", "DeskReviewPlacementTests",
-        "OledCareTests", "WidgetReviewServiceTests",
+        "OledCareTests", "WidgetReviewServiceTests", "LauncherPieceTests",
     ];
 
     private static string TestDir()
