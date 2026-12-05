@@ -13,7 +13,10 @@ namespace Sanduhr.App.Tests;
 /// The Launcher piece on the Desk (spec, Desk Launcher): real <see cref="DeskView"/> layouts on an STA thread. One
 /// automation element per button, named by its label or the app's name; one hit region per button, exactly as the
 /// layout says; a missing app draws dimmed; the Launcher always takes clicks.
+/// In the SettingsWindow collection because a button's name goes through the process-wide streamer mask: run beside a test
+/// that turns streamer mode on, an unlabelled link is named by a codename, not its site (StreamerCollectionScanTests names this class).
 /// </summary>
+[Collection("SettingsWindow")]
 public class LauncherPieceTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 21, 12, 0, 0, TimeSpan.Zero);
