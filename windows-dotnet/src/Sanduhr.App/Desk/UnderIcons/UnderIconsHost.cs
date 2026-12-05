@@ -33,6 +33,8 @@ internal sealed class UnderIconsHost : IDeskHost
     private readonly Dictionary<int, Shot> _shots = [];
     private InkLayer? _ink;
     private bool _inkReady;
+    /// <summary>True on a PC whose bitmap renderer draws no effects (Arm): the host draws the shadow, glow and plate itself (<see cref="InkFx"/>).</summary>
+    private readonly bool _fxByHost = InkFx.ByHost;
     private bool _disposed;
     /// <summary>When the next copy runs: on a change, not on the clock (<see cref="InkCadence"/>).</summary>
     private readonly InkCadence _cadence = new();
@@ -41,8 +43,9 @@ internal sealed class UnderIconsHost : IDeskHost
     /// <summary>The island roots whose layout passes wake the copy.</summary>
     private readonly List<FrameworkElement> _watched = [];
     private int _wakes;
-    /// <summary>Per island: the capture bitmap and the buffer it is read into, reused while the island keeps its size.</summary>
-    private readonly Dictionary<int, (RenderTargetBitmap Rtb, byte[] Scratch)> _canvas = [];
+    /// <summary>Per island: the capture bitmap and the buffer it is read into, reused while the island keeps its size, and the
+    /// painter that keeps the island's effect shapes where the host draws them.</summary>
+    private readonly Dictionary<int, (RenderTargetBitmap Rtb, byte[] Scratch, InkEffectPainter Fx)> _canvas = [];
     private int _ticks, _sent;
     private double _shootMs;
     private DateTime _statsSince = DateTime.UtcNow;
@@ -98,6 +101,7 @@ internal sealed class UnderIconsHost : IDeskHost
         }).ToList();
         _above.Show(mapped);
         _islands = [.. mapped.SelectMany(s => s.Islands)];
+        if (_fxByHost) RestoreEffects(aboveOnly: true);
         WatchLayout();
         if (_ink is { } ink)
         {
@@ -177,8 +181,21 @@ internal sealed class UnderIconsHost : IDeskHost
         _ink?.Clear();
         _shots.Clear();
         _canvas.Clear();
+        if (_fxByHost) RestoreEffects(aboveOnly: false);
         UnavailableChanged?.Invoke();
         ScreensChanged?.Invoke();   // the controller redraws, and nothing is flagged any more
+    }
+
+    /// <summary>Gives the islands that draw in their own windows their effects back: all of them once the ink layer has failed,
+    /// otherwise the ones not under the icons (an island keeps its content when only its place in the layers changes).</summary>
+    private void RestoreEffects(bool aboveOnly)
+    {
+        var sources = _above.Sources;
+        for (int i = 0; i < sources.Count; i++)
+        {
+            if (aboveOnly && i < _islands.Count && _islands[i].UnderIcons) continue;
+            if (!sources[i].IsDisposed && sources[i].RootVisual is FrameworkElement root) InkFx.Restore(root);
+        }
     }
 
     // ---- frames ----
@@ -267,10 +284,12 @@ internal sealed class UnderIconsHost : IDeskHost
         if (!_canvas.TryGetValue(id, out var canvas) || canvas.Rtb.PixelWidth != rect.Width || canvas.Rtb.PixelHeight != rect.Height)
         {
             _canvas[id] = canvas = (new RenderTargetBitmap(rect.Width, rect.Height, 96, 96, PixelFormats.Pbgra32),
-                new byte[rect.Width * rect.Height * 4]);
+                new byte[rect.Width * rect.Height * 4], new InkEffectPainter());
             double wpf = src.CompositionTarget?.TransformToDevice.M11 ?? 0;
             Log($"island {id}: window {rect.Width}x{rect.Height} px, root {root.ActualWidth:F0}x{root.ActualHeight:F0} DIPs, WPF scale {wpf:F2}");
         }
+        // Where this PC's bitmap renderer draws no effects, they come off the pieces here and are drawn into the pixels below.
+        IReadOnlyList<InkEffect> fx = _fxByHost ? InkFx.Collect(root, rect.Width / root.ActualWidth, rect.Height / root.ActualHeight) : [];
         // The root's own box, stretched onto exactly the window's physical pixels: right at any DPI, whatever mix of the window's DPI
         // and the Desk's own scale (the root's LayoutTransform) WPF applies. Rendering the root directly drew 1.25x too big at 125%.
         var brush = new VisualBrush(root)
@@ -286,14 +305,20 @@ internal sealed class UnderIconsHost : IDeskHost
         canvas.Rtb.CopyPixels(canvas.Scratch, rect.Width * 4, 0);
         _shots.TryGetValue(id, out var last);
         bool moved = last is null || last.Rect != rect;
-        if (!force && !moved && last!.Pixels.AsSpan().SequenceEqual(canvas.Scratch)) return false;
+        if (!force && !moved && last!.Pixels.AsSpan().SequenceEqual(canvas.Scratch) && last.Fx.SequenceEqual(fx)) return false;
         // A frame that is sent gets its own array: the ink thread reads it after this returns, and the scratch is drawn over next check.
-        var px = canvas.Scratch.ToArray();
+        var raw = canvas.Scratch.ToArray();
+        var px = raw;
+        if (fx.Count > 0)
+        {
+            px = raw.ToArray();
+            canvas.Fx.Apply(px, rect.Width, rect.Height, fx);
+        }
         if (moved) _ink!.Place(id, rect);
         _ink!.Frame(id, rect.Width, rect.Height, px);
         var alpha = new byte[rect.Width * rect.Height];
         for (int i = 0, j = 3; i < alpha.Length; i++, j += 4) alpha[i] = px[j];
-        _shots[id] = new Shot(rect, px, alpha, Regions(_islands[id], root, rect));
+        _shots[id] = new Shot(rect, raw, alpha, Regions(_islands[id], root, rect), fx);
         return true;
     }
 
@@ -385,5 +410,7 @@ internal sealed class UnderIconsHost : IDeskHost
 
     private void Log(string message) => Trace?.Invoke(message);
 
-    private sealed record Shot(PxRect Rect, byte[] Pixels, byte[] Alpha, IReadOnlyList<UnderIconsRegion> Regions);
+    /// <summary>An island's last frame: its pixels as captured (what the next capture is compared with), the alpha of what was sent,
+    /// and the effects the host drew under it.</summary>
+    private sealed record Shot(PxRect Rect, byte[] Pixels, byte[] Alpha, IReadOnlyList<UnderIconsRegion> Regions, IReadOnlyList<InkEffect> Fx);
 }
