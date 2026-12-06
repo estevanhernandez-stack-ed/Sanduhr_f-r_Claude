@@ -181,6 +181,12 @@ public sealed partial class HistoryTabViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Store screenshots only: invented chart rows for demo mode, given week mode. The
+    /// RenderHarness sets it; the app never does, so demo mode charts nothing there.
+    /// </summary>
+    internal static Func<bool, IReadOnlyList<ChartRow>>? DemoRowsForShots { get; set; }
+
+    /// <summary>
     /// Assemble the chart rows from the shared history store. Single-account mode
     /// loads one window per tier (accent line); all-accounts mode overlays one
     /// per-account series per tier (registry order → stable colors). A tier with
@@ -189,8 +195,9 @@ public sealed partial class HistoryTabViewModel : ObservableObject
     private IReadOnlyList<ChartRow> Rows()
     {
         // Demo mode charts nothing: a sample label could match a real account's history file.
+        // The Store screenshots alone hand in invented rows (see DemoRowsForShots).
         if (_widget.IsDemo)
-            return [];
+            return DemoRowsForShots?.Invoke(WeekMode) ?? [];
         int days = WeekMode ? 7 : 30;
         var accounts = _widget.ShownAccounts;   // streamer: key - label list keyed to the chart series; the legend draws codenames (CP 3)
         string? selected = SelectedOption?.Account;

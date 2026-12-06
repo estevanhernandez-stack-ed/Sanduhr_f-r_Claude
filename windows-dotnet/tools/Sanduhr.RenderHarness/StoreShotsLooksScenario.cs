@@ -140,12 +140,16 @@ public static partial class Program
         return board.Ordered();
     }
 
+    /// <summary>The track a Look plays when its strip shows the whole title (Marquee, Quiet corner): an invented song.
+    /// Layouts that cut the title off keep the default one.</summary>
+    static readonly (string Title, string Artist) MarqueeSong = ("Slow Hours", "Kettle & Brass");
+
     /// <summary>The Desk wearing the look the rig applied last, over the wallpaper stand-in, the widget on top. Drawn the way the
     /// Desk controller draws a Desk that does not follow the theme: the saved settings, the saved ink read over the wallpaper's
     /// brightness, the frame as it is.</summary>
     static async Task RenderStoreLookDesk(StoreLookRig rig, BitmapSource? widget, string name, double widgetLeft, double widgetTop,
         Func<DateTimeOffset, IReadOnlyList<Watcher>>? watchers = null, DeskLauncherFrame? launcher = null,
-        DateTimeOffset? at = null, string folder = "store-shots", int width = FrameW)
+        DateTimeOffset? at = null, string folder = "store-shots", int width = FrameW, (string Title, string Artist)? song = null)
     {
         // The trailer passes one moment for every picture; store-shots reads the clock, as before.
         var now = at ?? DateTimeOffset.Now;
@@ -158,7 +162,8 @@ public static partial class Program
         var message = new DeskMessageFrame(new MessageToday(usual: "keep building."), DeskMessageSettings.Default);
         var track = new NowPlayingInfo
         {
-            Title = "I Constantly Thank God for Esteban", Artist = "Panic! At The Disco", Duration = 210, Elapsed = 180, ElapsedAt = now, Playing = true,
+            Title = song?.Title ?? "I Constantly Thank God for Esteban", Artist = song?.Artist ?? "Panic! At The Disco",
+            Duration = 210, Elapsed = 180, ElapsedAt = now, Playing = true,
         };
         var audio = new AudioLevelSource();
         float[] levels = [0.1f, 0.35f, 0.6f, 0.45f, 0.85f, 0.55f, 0.95f, 0.7f, 0.4f, 0.8f, 0.6f, 0.3f, 0.7f, 0.5f, 0.75f, 0.35f];
