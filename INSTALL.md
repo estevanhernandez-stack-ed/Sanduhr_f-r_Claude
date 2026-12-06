@@ -47,9 +47,8 @@ Not sure which you have? Settings → System → About → **System type** says 
 
 **An Arm PC that already has the x64 build.** Sanduhr installed before 5.0 on an Arm PC is the x64
 build, which Windows runs through emulation, and it keeps updating as x64. To move to the native
-build, quit Sanduhr (right-click the tray icon and choose Exit), then run
-`626Labs.Sanduhr-win-arm64-Setup.exe` once. Quitting first is required: the switch has been checked
-only with Sanduhr closed. It replaces the x64 build where it is, and your settings and history stay.
+build, run `626Labs.Sanduhr-win-arm64-Setup.exe` once. Sanduhr can be running: the Setup closes it.
+It replaces the x64 build where it is, and your settings and history stay.
 From 5.0 the x64 build says so once, and Settings → About → Updates carries the same link.
 
 ### Sideloading the `.msix`
