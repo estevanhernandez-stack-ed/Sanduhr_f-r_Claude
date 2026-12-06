@@ -56,8 +56,9 @@ param(
     # Tests: run the clean step alone and exit.
     [switch]$CleanOnly,
     # The name on the Start menu shortcut, the uninstall entry and the notifications. Releases pass none and keep the
-    # default; check-title-rename.ps1 packs a second title to see what an update does to an existing install's shortcuts.
-    [string]$PackTitle = 'Sanduhr für Claude'
+    # default, the short name since 5.0; check-title-rename.ps1 showed an update renames an existing install's shortcuts
+    # and uninstall entry cleanly, and its CI job packs the 4.x title to keep showing it.
+    [string]$PackTitle = 'Sanduhr'
 )
 
 $ErrorActionPreference = 'Stop'

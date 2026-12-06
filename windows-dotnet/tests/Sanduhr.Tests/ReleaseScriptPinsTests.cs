@@ -107,13 +107,14 @@ public class ReleaseScriptPinsTests
         Assert.True(refusal < firstStop, $"The GITHUB_ACTIONS refusal (code line {refusal}) must come before the first Stop-Sanduhr (code line {firstStop}).");
     }
 
-    // The 5.0 rename to the short name waits on check-title-rename.ps1. Until it lands on purpose, releases pack the
-    // 4.x title: the parameter defaults to it and the pack command uses the parameter.
+    // 5.0 renames the pack title to the short name, after check-title-rename.ps1 showed an update renames an existing
+    // install's shortcuts and uninstall entry cleanly. Releases pack it: the parameter defaults to it and the pack
+    // command uses the parameter. Changing it again is a decision that must break this test.
     [Fact]
-    public void Releases_pack_the_old_title_until_the_rename_lands()
+    public void Releases_pack_the_short_title()
     {
         var code = Code(Script("build-velopack-release.ps1"));
-        Assert.Contains(code, l => l.Trim() == "[string]$PackTitle = 'Sanduhr für Claude'");
+        Assert.Contains(code, l => l.Trim() == "[string]$PackTitle = 'Sanduhr'");
         Assert.Contains(code, l => l.Trim() == "'--packTitle',   $PackTitle");
     }
 
