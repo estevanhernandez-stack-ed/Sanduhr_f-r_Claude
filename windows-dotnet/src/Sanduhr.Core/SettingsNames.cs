@@ -820,7 +820,7 @@ public static class SettingsNames
     public const string NetUpdates = "GitHub, updates";
     public static string NetUpdatesWhen =>
         $"Installs from GitHub only: at most once every {(int)UpdateCheck.Interval.TotalHours} hours, when Sanduhr starts or while it runs, "
-        + "and whenever you press Check now. A newer release downloads in the background and installs only when you choose Restart to update.";
+        + "and whenever you press Check now. A newer release downloads in the background and installs when you choose Restart to update, or the next time Sanduhr starts.";
     public const string NetUpdatesCarries = "A request for Sanduhr's list of releases and, when one is newer, its files. No account, usage or file of yours.";
     public static string NetUpdatesOff => $"Turn off {CheckForUpdatesDaily}. Check now still asks once when you press it.";
 
@@ -974,7 +974,7 @@ public static class SettingsNames
     public const string CheckForUpdatesDaily = "Check for updates once a day";
     public static string UpdatesCaption =>
         $"Sanduhr asks GitHub for a newer release at most once every {(int)UpdateCheck.Interval.TotalHours} hours, when it starts or while it runs. "
-        + "A new version downloads in the background and installs only when you choose Restart to update.";
+        + "A new version downloads in the background and installs when you choose Restart to update, or the next time Sanduhr starts.";
     public const string CheckNow = "Check now";
     public const string CheckNowCaption = "Check now asks once, even with the switch off.";
     public const string UpdateChecking = "Checking GitHub for a newer Sanduhr…";

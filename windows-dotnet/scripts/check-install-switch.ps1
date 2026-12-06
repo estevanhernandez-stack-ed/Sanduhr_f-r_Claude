@@ -87,6 +87,14 @@ function Assert-Installed {
     Write-Output "[switch] installed: version $($meta.version), channel $($meta.channel), rid $($meta.rid), machineArchitecture $($meta.machineArchitecture)"
 }
 
+# The packages Velopack has downloaded and will apply at the next start (its default, SetAutoApplyOnStartup).
+function Show-Packages {
+    param([string]$When)
+    $dir = Join-Path $installRoot 'packages'
+    $names = @(Get-ChildItem -LiteralPath $dir -Filter '*.nupkg' -ErrorAction SilentlyContinue | ForEach-Object Name)
+    Write-Output "[switch] downloaded packages $When`: $(if ($names) { $names -join ', ' } else { 'none' })"
+}
+
 function Test-NoticeDue {
     return (Test-Path -LiteralPath $logFile) -and [bool](Select-String -LiteralPath $logFile -SimpleMatch $dueLine -Quiet)
 }
@@ -94,12 +102,21 @@ function Test-NoticeDue {
 if (Test-Path -LiteralPath $installRoot) { throw "Sanduhr is already installed at $installRoot. This check is for a clean runner." }
 Stop-Sanduhr
 
+# The test builds are 0.9.0 and the real feed offers newer ones. A launch with the daily update check on downloads one, and Velopack
+# applies a downloaded update at the next start (its default), which restarts the app as the real release: that is why the x64 copy
+# used to exit by itself on its second launch here (2026-11-20). The check is switched off before any launch, so every launch below
+# is the build under test. settings.json "update_check", on when absent (SettingsStore.LoadUpdateCheck).
+$settingsDir = Join-Path $env:APPDATA 'Sanduhr'
+New-Item -ItemType Directory -Path $settingsDir -Force | Out-Null
+Set-Content -LiteralPath (Join-Path $settingsDir 'settings.json') -Value '{ "update_check": false }' -Encoding utf8
+
 # 1. The x64 build. On an Arm PC it runs through emulation and must say the notice was due.
 Install-Setup $X64Setup
 Assert-Installed -Runtime 'win-x64' -Channel 'win'
 & (Join-Path $PSScriptRoot 'smoke-launch.ps1') -Exe $exe
 if (-not (Test-NoticeDue)) { throw 'The x64 Sanduhr on an Arm PC did not record that the Arm build notice was due.' }
 Write-Output '[switch] the x64 build on Arm recorded the notice as due'
+Show-Packages 'after the x64 launch'
 
 # 2. Markers in every data folder, and a fresh log for the arm64 build.
 foreach ($d in $dataDirs) {
@@ -108,13 +125,19 @@ foreach ($d in $dataDirs) {
 }
 if (Test-Path -LiteralPath $logFile) { Remove-Item -LiteralPath $logFile -Force }
 
-# 3. The arm64 build over it, in place, with the app stopped first (Install-Setup stops it after the x64
-# install). An install over a running x64 app, the path a person takes when the notice arrives, is not
-# checked. Tried in the final review pass (2026-11-20, Arm check runs 44664851838 and 44665589849): the
-# x64 app started here with --demo, right after the launch check had stopped its own copy, exited with
-# code 0 within about two seconds, with no other Sanduhr process running, so the arm64 Setup never ran
-# over it. The cause is not known. INSTALL.md says to quit Sanduhr before running the Setup.
+# 3. The arm64 build over a RUNNING x64 app, in place: the path a person takes when the notice arrives.
+$running = Start-Process -FilePath $exe -ArgumentList '--demo' -PassThru
+$null = $running.Handle
+[System.Threading.Thread]::Sleep(15000)
+$running.Refresh()
+if ($running.HasExited) {
+    Show-Packages 'when the x64 app exited'
+    throw "The x64 app exited by itself before the arm64 Setup ran (code $($running.ExitCode))."
+}
+Write-Output '[switch] the x64 app is running; the arm64 Setup runs over it'
 Install-Setup $Arm64Setup
+$running.Refresh()
+Write-Output "[switch] the x64 app $(if ($running.HasExited) { 'was closed by the Setup' } else { 'was still running after the Setup' })"
 Assert-Installed -Runtime 'win-arm64' -Channel 'win-arm64'
 foreach ($d in $dataDirs) {
     if (-not (Test-Path -LiteralPath (Join-Path $d 'arm-check-marker.txt'))) { throw "The marker in $d did not survive the switch." }
