@@ -54,7 +54,10 @@ param(
     # Tests: where the packages land. Defaults to windows-dotnet/dist/release.
     [string]$ReleaseDir,
     # Tests: run the clean step alone and exit.
-    [switch]$CleanOnly
+    [switch]$CleanOnly,
+    # The name on the Start menu shortcut, the uninstall entry and the notifications. Releases pass none and keep the
+    # default; check-title-rename.ps1 packs a second title to see what an update does to an existing install's shortcuts.
+    [string]$PackTitle = 'Sanduhr für Claude'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -176,7 +179,7 @@ $vpkArgs = @(
     '--packVersion', $packVersion
     '--packDir',     $publishDir
     '--mainExe',     'Sanduhr.exe'
-    '--packTitle',   'Sanduhr für Claude'
+    '--packTitle',   $PackTitle
     '--packAuthors', '626 Labs'
     '--icon',        $icoOutPath
     '--outputDir',   $releaseDir

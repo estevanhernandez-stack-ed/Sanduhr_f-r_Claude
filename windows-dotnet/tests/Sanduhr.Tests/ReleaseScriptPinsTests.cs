@@ -99,6 +99,25 @@ public class ReleaseScriptPinsTests
     }
 
     [Fact]
+    public void Title_check_refuses_off_a_runner_before_it_stops_anything()
+    {
+        var code = Code(Script("check-title-rename.ps1"));
+        var refusal = IndexOf(code, l => l.Contains(CiOnlyRefusal, StringComparison.Ordinal) && l.Contains("if (", StringComparison.Ordinal), "with the GITHUB_ACTIONS refusal");
+        var firstStop = IndexOf(code, l => l.StartsWith("Stop-Sanduhr", StringComparison.Ordinal), "calling Stop-Sanduhr at script level");
+        Assert.True(refusal < firstStop, $"The GITHUB_ACTIONS refusal (code line {refusal}) must come before the first Stop-Sanduhr (code line {firstStop}).");
+    }
+
+    // The 5.0 rename to the short name waits on check-title-rename.ps1. Until it lands on purpose, releases pack the
+    // 4.x title: the parameter defaults to it and the pack command uses the parameter.
+    [Fact]
+    public void Releases_pack_the_old_title_until_the_rename_lands()
+    {
+        var code = Code(Script("build-velopack-release.ps1"));
+        Assert.Contains(code, l => l.Trim() == "[string]$PackTitle = 'Sanduhr für Claude'");
+        Assert.Contains(code, l => l.Trim() == "'--packTitle',   $PackTitle");
+    }
+
+    [Fact]
     public void Install_switch_has_no_uninstall_first_path()
         => Assert.DoesNotContain("UninstallFirst", Script("check-install-switch.ps1"), StringComparison.Ordinal);
 
