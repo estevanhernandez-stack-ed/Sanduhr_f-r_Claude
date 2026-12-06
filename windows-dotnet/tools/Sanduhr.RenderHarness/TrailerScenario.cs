@@ -42,21 +42,22 @@ public static partial class Program
                 rig.Apply(id);
                 bool dashboard = id == "dashboard";
                 await RenderStoreLookDesk(rig, null, "looks/" + id, 0, 0,
-                    dashboard ? StoreWatchers : null, dashboard ? StoreLauncher() : null, at, "trailer");
+                    dashboard ? StoreWatchers : null, dashboard ? StoreLauncher() : null, at, "trailer",
+                    song: id is "marquee" or "quiet-corner" ? MarqueeSong : null);
             }
 
             // Marquee again, the same way, then its glow switched off in the Desk's own ink setting.
             rig.Apply("marquee");
             rig.Store.SaveDeskInk(rig.Store.LoadDeskInk() with { Glow = false });
-            await RenderStoreLookDesk(rig, null, "looks/marquee-glow-off", 0, 0, null, null, at, "trailer");
+            await RenderStoreLookDesk(rig, null, "looks/marquee-glow-off", 0, 0, null, null, at, "trailer", song: MarqueeSong);
 
             // The glow shot frames the clock alone, so its two pictures are drawn at 3840x2160: glow off, then the glow on at the
             // top of its slider (Settings, Desk, Look, Glow strength at 100%). The look turns it on at 70%, which at a video's
             // size reads as brighter type more than as a glow.
-            await RenderStoreLookDesk(rig, null, "glow/off", 0, 0, null, null, at, "trailer", TrailerGlowWidth);
+            await RenderStoreLookDesk(rig, null, "glow/off", 0, 0, null, null, at, "trailer", TrailerGlowWidth, MarqueeSong);
             rig.Store.SaveDeskInk(rig.Store.LoadDeskInk().WithGlow(true).WithGlowStrength(DeskGlow.MaxStrength));
-            await RenderStoreLookDesk(rig, null, "glow/on", 0, 0, null, null, at, "trailer", TrailerGlowWidth);
-            await RenderStoreLookDesk(rig, null, "looks/marquee-glow-full", 0, 0, null, null, at, "trailer");
+            await RenderStoreLookDesk(rig, null, "glow/on", 0, 0, null, null, at, "trailer", TrailerGlowWidth, MarqueeSong);
+            await RenderStoreLookDesk(rig, null, "looks/marquee-glow-full", 0, 0, null, null, at, "trailer", song: MarqueeSong);
 
             // Dashboard with the board growing one card at a time. Everything else is the same. The cards arrive in the order the
             // trailer's voice names them ("Codex finished. Claude Code is waiting on you."); the third arrives after the line.

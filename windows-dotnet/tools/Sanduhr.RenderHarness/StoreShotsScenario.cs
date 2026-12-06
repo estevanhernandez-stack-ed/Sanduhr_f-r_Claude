@@ -344,7 +344,8 @@ public static partial class Program
             await Open(SettingsPage.ClaudeUsage, view: SettingsIndex.OverviewView);
             Pair("02-overview", Settings(), Widget());
 
-            // 3. Claude Usage, Meters.
+            // 3. Claude Usage, Meters: invented history for the sample accounts.
+            HistoryTabViewModel.DemoRowsForShots = StoreMeterRows;
             await Open(SettingsPage.ClaudeUsage, view: SettingsIndex.MetersView);
             Pair("03-meters", Settings(), null);
 
@@ -398,7 +399,7 @@ public static partial class Program
             // slider (Settings, Desk, Look, Glow strength), as the trailer's glow shot does.
             rig.Apply("marquee");
             rig.Store.SaveDeskInk(rig.Store.LoadDeskInk().WithGlowStrength(DeskGlow.MaxStrength));
-            await RenderStoreLookDesk(rig, Widget(), "12-desk-look-marquee", 160, 150);
+            await RenderStoreLookDesk(rig, Widget(), "12-desk-look-marquee", 160, 150, song: MarqueeSong);
             // The look again as it applies, so the gallery below marks Marquee as the Desk's own.
             rig.Apply("marquee");
 
@@ -447,8 +448,50 @@ public static partial class Program
         }
         finally
         {
+            HistoryTabViewModel.DemoRowsForShots = null;
             main.Close();
             sw.Close();
         }
+    }
+
+    /// <summary>
+    /// The Meters frame's chart: made-up points for the sample accounts on the two plain
+    /// tiers (no tier named for a model). Work runs busy, Personal light; one point every
+    /// two hours, five-hour windows filling and resetting, the week climbing.
+    /// </summary>
+    static IReadOnlyList<Sanduhr.App.Views.ChartRow> StoreMeterRows(bool week)
+    {
+        int days = week ? 7 : 30;
+        int count = days * 12;
+        var accounts = DemoMode.Accounts;
+        var start = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+        var rows = new List<Sanduhr.App.Views.ChartRow>();
+        foreach (var key in new[] { TierModel.FiveHour, TierModel.SevenDay })
+        {
+            var series = new List<Sanduhr.App.Views.ChartSeries>();
+            for (int a = 0; a < accounts.Count; a++)
+            {
+                double scale = a == 0 ? 1.0 : 0.45;
+                var pts = new List<HistoryPoint>(count);
+                for (int i = 0; i < count; i++)
+                {
+                    // Fixed noise, so every render draws the same picture.
+                    double noise = (Math.Sin(i * 12.9898 + a * 78.233) * 43758.5453) % 1.0;
+                    int hour = (2 * i) % 24;
+                    bool awake = hour >= 8 && hour <= 22;
+                    double v = key == TierModel.FiveHour
+                        ? (awake ? 25 + 45 * Math.Sin((hour - 8) / 14.0 * Math.PI) + 25 * noise : 2)
+                        : (i % 84) / 84.0 * 70 + 6 + 4 * Math.Sin(i / 9.0 + a);
+                    pts.Add(new HistoryPoint
+                    {
+                        T = start.AddHours(2 * i).ToString("yyyy-MM-ddTHH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture),
+                        V = (int)Math.Clamp(Math.Round(v * scale), 0, 100),
+                    });
+                }
+                series.Add(new Sanduhr.App.Views.ChartSeries(Sanduhr.App.Views.AccountColors.ColorFor(accounts[a], accounts), pts));
+            }
+            rows.Add(new Sanduhr.App.Views.ChartRow(TierModel.Label(key), series));
+        }
+        return rows;
     }
 }
