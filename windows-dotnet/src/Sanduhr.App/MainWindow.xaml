@@ -394,7 +394,7 @@
                                Visibility="{Binding StatusText, Converter={StaticResource StrVis}}" />
 
                     <!-- A notice with one action: the usage connection stopped (Restart), or an update is
-                         ready (Restart to update). Nothing happens until the button is clicked. -->
+                         ready (Restart to update). The click installs it now; otherwise the next start does. -->
                     <Border x:Name="ActionNoticeBar" Margin="2,2,2,8" Padding="10,6" CornerRadius="6" BorderThickness="1"
                             BorderBrush="{DynamicResource Sanduhr.Brush.Accent}"
                             Background="{DynamicResource Sanduhr.Brush.CardGlass}"

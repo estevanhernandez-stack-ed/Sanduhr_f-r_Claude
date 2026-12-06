@@ -202,8 +202,9 @@ public sealed class RestartToUpdate
     /// <summary>The button, everywhere (toast, tray, widget), on both channels.</summary>
     public const string ButtonText = "Restart to update";
 
-    /// <summary>The toast's second line: what the click does.</summary>
-    public const string ToastBody = "Sanduhr closes, the update installs, and Sanduhr opens again. Nothing happens until you click.";
+    /// <summary>The toast's second line: what the click does, and what happens without it. On the GitHub build Velopack applies a
+    /// downloaded update when the app next starts (its default), so "Later" is not "never".</summary>
+    public const string ToastBody = "Sanduhr closes, the update installs, and Sanduhr opens again. Later installs it the next time Sanduhr starts.";
 
     /// <summary>The toast's second button.</summary>
     public const string LaterText = "Later";

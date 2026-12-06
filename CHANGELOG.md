@@ -23,6 +23,7 @@
 
 ### Fixes
 
+- **Settings and the update toast say when an update installs.** On the GitHub build a downloaded update installs when you choose Restart to update, or the next time Sanduhr starts. Settings ▸ About, the network list, the toast and the privacy page used to say only the click installs it.
 - **The session archive list follows Sources.** Switching an agent on or off in Settings ▸ Sources adds or removes its row under Usage ▸ Overview at once, without reopening Settings.
 - **Sources names every source.** Its first line and its search result named only Codex.
 - **Dialogs can be found and answered by a screen reader or an agent.** Every dialog's window is named for what it asks. A question raised by a checkbox (stop archiving a folder, follow the widget theme, an edit to the followed look) opens after the change, so a UI Automation client is no longer held in its call. The meters switch, the pack switches, Compact mode and the looks in Set up Sanduhr now act when a client toggles them.

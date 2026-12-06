@@ -121,7 +121,7 @@ public static class WhatsNewCards
             "", // Robot
             WhatsNewPreview.None, SettingsPage.Widgets),
         WhatsNewCard.Of("3.8.0", "restart-to-update", "Restart to update",
-            "When an update is ready, Sanduhr asks, then closes, installs it and opens on the new version. Nothing happens until you click.",
+            "When an update is ready, Sanduhr asks, then closes, installs it and opens on the new version. Otherwise it installs the next time Sanduhr starts.",
             "", // UpdateRestore
             WhatsNewPreview.None, SettingsPage.About),
         WhatsNewCard.Of("3.8.0", "desk-fold", "Fold your Desk",
