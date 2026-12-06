@@ -357,7 +357,7 @@ public class SettingsSourceScanTests
         var cs = CsStrings().ToList();
         var xaml = XamlStrings().ToList();
         Assert.Contains(cs, x => x.Where.StartsWith("App.xaml.cs", StringComparison.Ordinal) && x.Text == "Show");
-        Assert.Contains(xaml, x => x.Text == "Sanduhr — Settings");
+        Assert.Contains(xaml, x => x.Text == "Sanduhr Desk — Settings");
         Assert.True(cs.Count > 200 && xaml.Count > 100, $"scanned {cs.Count} C# and {xaml.Count} XAML strings");
     }
 

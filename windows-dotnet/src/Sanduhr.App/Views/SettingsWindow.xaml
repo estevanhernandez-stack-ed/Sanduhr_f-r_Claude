@@ -12,7 +12,7 @@
         xmlns:core="clr-namespace:Sanduhr.Core;assembly=Sanduhr.Core"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance vm:SettingsViewModel}"
-        Title="Sanduhr — Settings"
+        Title="Sanduhr Desk — Settings"
         Height="800" Width="780"
         MinHeight="520" MinWidth="680"
         WindowStartupLocation="CenterScreen"
@@ -806,7 +806,7 @@
             <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="34"
                   Background="{DynamicResource Sanduhr.Brush.TitleBg}"
                   MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
-                <TextBlock Text="Sanduhr — Settings" VerticalAlignment="Center" Margin="14,0,0,0"
+                <TextBlock Text="Sanduhr Desk — Settings" VerticalAlignment="Center" Margin="14,0,0,0"
                            HorizontalAlignment="Left"
                            Foreground="{DynamicResource Sanduhr.Brush.Text}" FontSize="12"
                            ToolTip="Drag to move" />
