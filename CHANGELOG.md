@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v5.0.0 — 2026-12-06
 
 ### New
 
@@ -14,7 +14,7 @@
 
 ### Changed
 
-- **Sanduhr für Claude is now Sanduhr Desk.** The widget's title bar, the tray tooltip and Settings ▸ About carry the new name, and so do the Start menu entry and the startup task on the Microsoft Store build. Same app, same data: your settings, your history and your sign-in stay where they are.
+- **Sanduhr für Claude is now Sanduhr Desk.** The widget's title bar, the tray tooltip and Settings ▸ About carry the new name, and so do the Start menu entry and the startup task on the Microsoft Store build. On the GitHub build the Start menu and desktop shortcuts and the Installed apps entry are renamed Sanduhr when the update installs. Same app, same data: your settings, your history and your sign-in stay where they are.
 - **The glow's switches moved to Settings ▸ Notifications** and now cover every agent. Where the glow shows moved there too, under Where it shows. With the updated hook, a finished glow waits for a turn of at least a minute; choose "Every turn" under "Only for turns longer than" for the old behaviour. If you already had the glow on, it stays on, with the taskbar flash.
 - **The setup window never outgrows the screen.** Its choices scroll when the window would be taller than the screen, and Continue stays in view.
 - **Claude Code's idle reminder is its own switch.** With the updated hook, the reminder Claude Code raises about a minute after a turn ends is its own switch in Settings ▸ Notifications, off by default; a permission prompt or a question still counts as waiting on you. If you had "glow when waiting" on, the reminder stays on for you.

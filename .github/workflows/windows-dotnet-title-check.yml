@@ -1,10 +1,10 @@
 name: Windows .NET title check
 
-# The Velopack pack title is the name on the Start menu shortcut, the uninstall entry and the notifications. Before the
-# 5.0 release renames it to the short name, this shows what an update does to an install made under the old title:
+# The Velopack pack title is the name on the Start menu shortcut, the uninstall entry and the notifications. 5.0 renames
+# it to the short name; this shows what an update does to an install made under the 4.x title:
 # the update the app applies itself, and the new Setup run over the old install. It fails on a duplicate Start menu
 # shortcut, a shortcut that points at nothing, or an uninstall that leaves one behind; a shortcut that keeps the old
-# name is a warning. The release's own title is not changed here: build-velopack-release.ps1 still defaults to it.
+# name is a warning. Releases pack build-velopack-release.ps1's default title; this job passes both titles itself.
 
 on:
   workflow_dispatch:
