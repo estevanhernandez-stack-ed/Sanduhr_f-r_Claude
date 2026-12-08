@@ -315,7 +315,8 @@ public class SettingsSourceScanTests
         // The strip's tooltips lead with the same words, and the pin says what it does in both states.
         Assert.Contains("ToolTip\" Value=\"Graph style: classic line (click to cycle)\"", strip);
         Assert.Contains("ToolTip\" Value=\"Graph style: horizon bands (click to cycle)\"", strip);
-        Assert.Contains("ToolTip\" Value=\"{x:Static core:SettingsNames.KeepWidgetOnTop}\"", strip);
+        Assert.Contains("ToolTip\" Value=\"Keep the widget on top (off, click to turn on)\"", strip);
+        Assert.Contains("ToolTip\" Value=\"Keep the widget on top (on, click to turn off)\"", strip);
 
         var whatsNew = File.ReadAllText(Path.Combine(AppDir(), "Views", "WhatsNewWindow.xaml"));
         var box = Regex.Match(whatsNew, "<CheckBox\\b[^>]*HideAfterUpdates[^>]*>", RegexOptions.Singleline);

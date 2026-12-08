@@ -304,19 +304,40 @@
                             Command="{Binding RefreshCommand}"
                             ToolTip="{x:Static core:SettingsNames.RefreshUsageNow}" AutomationProperties.Name="{x:Static core:SettingsNames.RefreshUsageNow}" />
 
-                    <Button Command="{Binding TogglePinCommand}"
+                    <!-- Pin: the one strip icon with an on state you need to see. While pinned an accent chip
+                         sits behind the glyph (a colour emoji ignores Foreground, so the chip carries the state),
+                         and ItemStatus tells a screen reader On or Off. Settings' SetPinned stays the source. -->
+                    <Button x:Name="PinButton" Command="{Binding TogglePinCommand}"
                             AutomationProperties.Name="{x:Static core:SettingsNames.KeepWidgetOnTop}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource IconStripButton}">
-                                <Setter Property="Content" Value="📌" />
-                                <Setter Property="ToolTip" Value="{x:Static core:SettingsNames.KeepWidgetOnTop}" />
+                                <Setter Property="ToolTip" Value="Keep the widget on top (off, click to turn on)" />
+                                <Setter Property="AutomationProperties.ItemStatus" Value="Off" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Pinned}" Value="True">
                                         <Setter Property="ToolTip" Value="Keep the widget on top (on, click to turn off)" />
+                                        <Setter Property="AutomationProperties.ItemStatus" Value="On" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
+                        <Grid Width="30" Height="24">
+                            <Grid x:Name="PinChip" IsHitTestVisible="False">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Setter Property="Visibility" Value="Hidden" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Pinned}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
+                                <Border CornerRadius="6" Background="{DynamicResource Sanduhr.Brush.Accent}" Opacity="0.28" />
+                                <Border CornerRadius="6" BorderBrush="{DynamicResource Sanduhr.Brush.Accent}" BorderThickness="1.5" />
+                            </Grid>
+                            <TextBlock Text="📌" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
                     </Button>
                 </StackPanel>
             </Border>
