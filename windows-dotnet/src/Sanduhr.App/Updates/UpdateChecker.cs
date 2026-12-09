@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using Sanduhr.App.Services;
 using Sanduhr.Core;
 using Velopack;
@@ -33,6 +34,43 @@ public interface IUpdateProbe
 }
 
 /// <summary>
+/// Velopack's <see cref="GithubSource"/> with a wider window. Velopack 0.0.1298 reads one page of 10 releases, newest first, and the Mac
+/// app releases on the same repo with no assets, so ten Mac releases after a Windows one would hide every Windows feed and GitHub installs
+/// would stop updating without a word. This reads 100 (the API's most, still one request) and keeps the newest 10 that carry a Windows
+/// feed: what Velopack sees with no Mac release in the way. Same destination, api.github.com, so the disclosure row is unchanged.
+/// </summary>
+public sealed class WindowsGithubSource : GithubSource
+{
+    /// <summary>Releases kept after the filter: Velopack's own page size, so delta chains reach as far back as they always did.</summary>
+    public const int WindowSize = 10;
+    private const int PerPage = 100;
+
+    public WindowsGithubSource(string repoUrl, IFileDownloader? downloader = null)
+        : base(repoUrl, accessToken: null, prerelease: false, downloader)
+    {
+    }
+
+    protected override async Task<GithubRelease[]> GetReleases(bool includePrereleases)
+    {
+        var uri = new Uri(GetApiBaseUrl(RepoUri), $"repos{RepoUri.AbsolutePath}/releases?per_page={PerPage}&page=1");
+        // network: github-update
+        var json = await Downloader.DownloadString(uri.ToString(), GetRequestHeaders("application/vnd.github.v3+json")).ConfigureAwait(false);
+        var releases = JsonSerializer.Deserialize<GithubRelease[]>(json);
+        return Window(releases ?? [], includePrereleases);
+    }
+
+    /// <summary>The newest <see cref="WindowSize"/> releases that carry a Windows feed (releases.win*.json, x64 or arm64), newest first.</summary>
+    public static GithubRelease[] Window(GithubRelease[] releases, bool includePrereleases) =>
+        [.. releases
+            .Where(r => includePrereleases || !r.Prerelease)
+            .Where(r => r.Assets?.Any(a => a.Name is { } n
+                && n.StartsWith("releases.win", StringComparison.OrdinalIgnoreCase)
+                && n.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) == true)
+            .OrderByDescending(r => r.PublishedAt)
+            .Take(WindowSize)];
+}
+
+/// <summary>
 /// The GitHub release feed through Velopack, for the Setup.exe / delta install (not the Store MSIX, which the Store updates). A newer release
 /// is downloaded in the background and handed back for Restart to update (<see cref="Services.RestartToUpdateService"/>): nothing installs until
 /// the person clicks. Never throws.
@@ -46,7 +84,7 @@ public sealed class VelopackUpdateProbe : IUpdateProbe
         try
         {
             // network: github-update
-            var source = new GithubSource(GitHubRepoUrl, accessToken: null, prerelease: false);
+            var source = new WindowsGithubSource(GitHubRepoUrl);
             // network: github-update
             var manager = new UpdateManager(source);
             // IsInstalled is false during dev (bin\Debug) and for the Store/MSIX install: no network call in either.

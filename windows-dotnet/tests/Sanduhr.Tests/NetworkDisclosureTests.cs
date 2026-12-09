@@ -32,7 +32,7 @@ public class NetworkDisclosureTests
         @"new\s+HttpClient\s*\("
         + @"|\.(?:GetAsync|GetStringAsync|GetByteArrayAsync|GetStreamAsync|PostAsync|PutAsync|PatchAsync|DeleteAsync|SendAsync)\s*\("
         + @"|\.Navigate\s*\(|\.NavigateToString\s*\(|ExecuteScriptAsync\s*\("
-        + @"|new\s+GithubSource\s*\(|new\s+UpdateManager\s*\(|\.CheckForUpdatesAsync\s*\(|\.DownloadUpdatesAsync\s*\("
+        + @"|new\s+\w*GithubSource\s*\(|new\s+UpdateManager\s*\(|\.CheckForUpdatesAsync\s*\(|\.DownloadUpdatesAsync\s*\(|\.DownloadString\s*\("
         + @"|GetAppAndOptionalStorePackageUpdatesAsync\s*\(|RequestDownloadAndInstallStorePackageUpdatesAsync\s*\("
         + @"|\bDns\.|new\s+(?:TcpClient|UdpClient|Socket|ClientWebSocket|WebClient|Ping)\s*\(|WebRequest\.Create|\bHttpWebRequest\b"
         + @"|Process\.Start\s*\(|LaunchUriAsync\s*\("
@@ -101,7 +101,7 @@ public class NetworkDisclosureTests
         ("Sanduhr.App/Views/SignInWindow.xaml.cs", "claude-sign-in", 6),
         ("Sanduhr.App/Desk/WeatherService.cs", "open-meteo", 3),
         ("Sanduhr.App/Services/WidgetCatalogService.cs", "widget-catalog", 2),
-        ("Sanduhr.App/Updates/UpdateChecker.cs", "github-update", 4),
+        ("Sanduhr.App/Updates/UpdateChecker.cs", "github-update", 5),
         ("Sanduhr.App/Services/StoreUpdateService.cs", "store-update", 3),
         ("Sanduhr.Core/UsagePublisher.cs", "publish-usage", 2),
         ("Sanduhr.Core/UsagePublisher.cs", "publish-agent", 2),
@@ -140,7 +140,7 @@ public class NetworkDisclosureTests
         ("Sanduhr.App/Services/VaultService.cs", 1),
         ("Sanduhr.App/Services/WebView2ApiClient.cs", 2),
         ("Sanduhr.App/Services/WidgetCatalogService.cs", 2),
-        ("Sanduhr.App/Updates/UpdateChecker.cs", 4),
+        ("Sanduhr.App/Updates/UpdateChecker.cs", 5),
         ("Sanduhr.App/ViewModels/SettingsViewModel.cs", 2),
         ("Sanduhr.App/ViewModels/ThemesViewModel.cs", 1),
         ("Sanduhr.App/Views/SettingsWindow.xaml.cs", 1),
@@ -150,10 +150,10 @@ public class NetworkDisclosureTests
         ("Sanduhr.Core/UsagePublisher.cs", 2),
     ];
 
-    /// <summary>Lines the scan must find: 25 calls Sanduhr makes, 7 browser hand-offs (the 7th: the Arm build notice's
+    /// <summary>Lines the scan must find: 26 calls Sanduhr makes (the 26th: WindowsGithubSource's release list, read past the Mac releases), 7 browser hand-offs (the 7th: the Arm build notice's
     /// link, 5.0 spec 7), 11 local (the 11th: #144's MCP launch check).</summary>
-    private const int KnownSites = 43;
-    private const int KnownOutboundSites = 25;
+    private const int KnownSites = 44;
+    private const int KnownOutboundSites = 26;
 
     private static HashSet<string> Allowed() =>
         [.. NetworkDisclosure.All.Where(r => r.Caller == NetworkCaller.Sanduhr).Select(r => r.Id), NetworkDisclosure.YourBrowser, NetworkDisclosure.LocalOnly];
@@ -228,6 +228,8 @@ public class NetworkDisclosureTests
     [InlineData("WebView.CoreWebView2?.Navigate(ClaudeSignIn.LoginUrl);", true)]
     [InlineData("await core.ExecuteScriptAsync(BuildFetchScript(id, url, headers));", true)]
     [InlineData("var manager = new UpdateManager(source);", true)]
+    [InlineData("var source = new WindowsGithubSource(GitHubRepoUrl);", true)]
+    [InlineData("var json = await Downloader.DownloadString(uri.ToString(), headers).ConfigureAwait(false);", true)]
     [InlineData("var updates = await context.GetAppAndOptionalStorePackageUpdatesAsync();", true)]
     [InlineData("using var q = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });", true)]
     [InlineData("var ip = Dns.GetHostAddresses(host);", true)]
