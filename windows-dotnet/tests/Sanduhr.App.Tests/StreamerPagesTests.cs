@@ -143,6 +143,57 @@ public sealed class StreamerPagesTests : AppWindowFixture
     });
 
     [Fact]
+    public void Places_found_read_as_region_and_country_while_streamer_mode_is_on() => AppHost.Run(() =>
+    {
+        var (svm, widget, _, _) = Make();
+        try
+        {
+            var weather = svm.WeatherPage;
+            widget.Streamer.SetOn(true);
+            var a = WeatherPlace.Create("Qxspring", "Illinois", "United States", 39.8, -89.65);
+            var b = WeatherPlace.Create("Qxspring", "Missouri", "United States", 37.2, -93.29);
+            var c = WeatherPlace.Create("Qxspring", "Illinois", "United States", 40.1, -88.2);
+            weather.ShowResultsForTests([a, b, c]);
+            Assert.Equal(["Illinois, United States", "Missouri, United States", "Illinois, United States (2)"], weather.Results.Select(r => r.Shown));
+            Assert.Equal([a, b, c], weather.Results.Select(r => r.Place));   // each row still carries its real place
+            Assert.True(weather.PlacesHidden);
+            weather.Picked = c;
+            Assert.Empty(weather.Results);   // picking a numbered row saves that place and closes the list
+            Assert.True(weather.HasPlace);
+            widget.Streamer.SetOn(false);
+            weather.ShowResultsForTests([a]);
+            Assert.Equal("Qxspring, Illinois, United States", weather.Results[0].Shown);
+        }
+        finally { widget.Dispose(); }
+    });
+
+    [Fact]
+    public void Weather_says_why_the_Desk_shows_no_weather() => AppHost.Run(() =>
+    {
+        var (svm, widget, _, _) = Make();
+        try
+        {
+            var weather = svm.WeatherPage;
+            svm.Desk.Enabled = false;
+            Assert.Equal(SettingsNames.WeatherNeedsCityAndDesk, weather.NoWeatherLine);
+            Assert.True(weather.HasNoWeatherLine);
+            var seen = new List<string?>();
+            weather.PropertyChanged += (_, e) => seen.Add(e.PropertyName);
+            svm.Desk.Enabled = true;
+            Assert.Equal(SettingsNames.WeatherNeedsCity, weather.NoWeatherLine);
+            Assert.Contains(nameof(WeatherPageViewModel.NoWeatherLine), seen);
+            weather.Picked = WeatherPlace.Create("Qxcity", "Texas", "United States", 32.75, -97.33);
+            Assert.Null(weather.NoWeatherLine);
+            Assert.False(weather.HasNoWeatherLine);
+            svm.Desk.Enabled = false;
+            Assert.Equal(SettingsNames.WeatherNeedsDesk, weather.NoWeatherLine);
+            weather.ClearCommand.Execute(null);
+            Assert.Equal(SettingsNames.WeatherNeedsCityAndDesk, weather.NoWeatherLine);
+        }
+        finally { widget.Dispose(); }
+    });
+
+    [Fact]
     public void The_runner_line_names_runners_by_codename()
     {
         StreamerMode.Use(new StreamerMask(true, CodenameBook.New(), Profile));
