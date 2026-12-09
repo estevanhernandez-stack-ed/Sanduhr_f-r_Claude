@@ -299,8 +299,36 @@ public sealed partial class WeatherPageViewModel : ObservableObject
     /// <summary>Called after every saved change (the Desk follows).</summary>
     public Action? Changed { get; set; }
 
-    /// <summary>The Weather piece's line at the page top (set by <see cref="SettingsViewModel"/>).</summary>
-    public DeskPieceStatusViewModel? Piece { get; internal set; }
+    /// <summary>The Weather piece's line at the page top (set by <see cref="SettingsViewModel"/>). The page follows its Desk switch.</summary>
+    public DeskPieceStatusViewModel? Piece
+    {
+        get => _piece;
+        internal set
+        {
+            if (_piece is not null) _piece.PropertyChanged -= OnPieceChanged;
+            _piece = value;
+            if (_piece is not null) _piece.PropertyChanged += OnPieceChanged;
+            OnNoWeatherLineChanged();
+        }
+    }
+
+    private DeskPieceStatusViewModel? _piece;
+
+    private void OnPieceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DeskPieceStatusViewModel.DeskOn)) OnNoWeatherLineChanged();
+    }
+
+    /// <summary>Why the Desk shows no weather (no city, the Desk off, or both); null when both are set. A hidden piece is the piece line's job.</summary>
+    public string? NoWeatherLine => WeatherPicker.WhyNoWeather(HasPlace, _piece?.DeskOn ?? true);
+
+    public bool HasNoWeatherLine => NoWeatherLine is not null;
+
+    private void OnNoWeatherLineChanged()
+    {
+        OnPropertyChanged(nameof(NoWeatherLine));
+        OnPropertyChanged(nameof(HasNoWeatherLine));
+    }
 
     [ObservableProperty] private string _city = "";
     [ObservableProperty] private string _note = "";
@@ -310,29 +338,31 @@ public sealed partial class WeatherPageViewModel : ObservableObject
 
     public ObservableCollection<PlaceChoice> Results { get; } = [];
 
-    /// <summary>Places found are codenames: the note under the list says so (owner taste 11).</summary>
+    /// <summary>Places found read as region and country: the note under the list says so (owner taste 11).</summary>
     public bool PlacesHidden => StreamerMode.On && Results.Count > 0;
 
     /// <summary>Streamer mode moved (slice 7).</summary>
     public void RefreshNames()
     {
-        var places = Results.Select(r => r.Place).ToList();
-        Results.Clear();
-        foreach (var p in places) Results.Add(Choice(p));
+        ShowResults(Results.Select(r => r.Place).ToList());
         OnPropertyChanged(nameof(PlaceText));
-        OnPropertyChanged(nameof(PlacesHidden));
     }
 
-    private static PlaceChoice Choice(WeatherPlace p) =>
-        new(p, StreamerMode.On ? StreamerMode.Mask.Name(CodenameCategory.City, p.Label) : p.Label);
+    /// <summary>
+    /// Fills the list. While streamer mode is on a place reads as its region and country (spec, Weather; decided 2026-12-09), so the
+    /// right one can be picked on stream; a place with neither reads as its codename, and one the allowlist shows keeps its name.
+    /// </summary>
+    private void ShowResults(IReadOnlyList<WeatherPlace> places)
+    {
+        var mask = StreamerMode.Mask;
+        var rows = WeatherPicker.Rows(places, p => mask.Hides(CodenameCategory.City, p.Label), p => mask.Name(CodenameCategory.City, p.Label));
+        Results.Clear();
+        for (int i = 0; i < places.Count; i++) Results.Add(new PlaceChoice(places[i], rows[i]));
+        OnPropertyChanged(nameof(PlacesHidden));
+    }
 
     /// <summary>Tests fill the list as Look up does.</summary>
-    internal void ShowResultsForTests(IEnumerable<WeatherPlace> places)
-    {
-        Results.Clear();
-        foreach (var p in places) Results.Add(Choice(p));
-        OnPropertyChanged(nameof(PlacesHidden));
-    }
+    internal void ShowResultsForTests(IEnumerable<WeatherPlace> places) => ShowResults(places.ToList());
 
     /// <summary>"Fort Worth, Texas, United States", or "No city set". While streamer mode is on: the "Show it as" name, else the city's
     /// codename (spec, Weather; slice 7, CP 21).</summary>
@@ -354,8 +384,7 @@ public sealed partial class WeatherPageViewModel : ObservableObject
         {
             var places = await WeatherService.LookUp(City, cts.Token);
             if (cts.IsCancellationRequested) return;
-            foreach (var p in places) Results.Add(Choice(p));
-            OnPropertyChanged(nameof(PlacesHidden));
+            ShowResults(places);
             Note = places.Count == 0 ? "No place by that name. Try the city with its country." : "Pick your place:";
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or OperationCanceledException)
@@ -401,6 +430,7 @@ public sealed partial class WeatherPageViewModel : ObservableObject
         _store.SaveDeskWeather(next);
         OnPropertyChanged(nameof(PlaceText));
         OnPropertyChanged(nameof(HasPlace));
+        OnNoWeatherLineChanged();
         Changed?.Invoke();
     }
 }

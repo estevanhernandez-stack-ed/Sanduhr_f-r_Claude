@@ -28,6 +28,9 @@ public sealed partial class DeskPieceStatusViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsHidden))] private bool _isPlaced;
     [ObservableProperty] private string _text = "";
 
+    /// <summary>The Desk switch, for a page that says why its piece shows nothing (Weather).</summary>
+    [ObservableProperty] private bool _deskOn;
+
     public bool IsHidden => !IsPlaced;
 
     /// <summary>"Place it on the Desk" is live while the piece is hidden and no Arrange session runs (Done would overwrite it).</summary>
@@ -48,6 +51,7 @@ public sealed partial class DeskPieceStatusViewModel : ObservableObject
     {
         var placed = new DeskArrangement(_desk.Layout).Placement(Widget);
         IsPlaced = placed is not null;
+        DeskOn = _desk.Enabled;
         Text = SettingsNames.PieceStatus(placed is null ? null : DeskAnchors.Name(placed.Anchor), _desk.Enabled);
         OnPropertyChanged(nameof(CanPlace));
         PlaceCommand.NotifyCanExecuteChanged();

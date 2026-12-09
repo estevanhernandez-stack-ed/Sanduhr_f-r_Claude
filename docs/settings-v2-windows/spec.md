@@ -318,7 +318,7 @@ As today, plus:
 | Claude Code | Folder card titles and paths, the linked account, every consent dialog's folder text, and spoken names ("Forget folder Ember Lark") |
 | Mods & Widgets | Folder names in scope summaries; plugin and marketplace names for non-allowlisted items; packs "made here" |
 | About | Paths show `%USERPROFILE%` in place of the profile folder; the Credential Manager target shows the codename |
-| Weather | City and Places found: the "Show it as" name if set, else the city codename |
+| Weather | City: the "Show it as" name if set, else the city codename. Places found: each place's region and country, numbered when two read the same; the codename only for a place with neither (decided 2026-12-09) |
 | Watchers | The CI runners status line (runner codename) |
 | Desk, Message, Now playing, General, Alerts, Themes, Widget, Launcher | Nothing on the page. Message lines are your own words and stay; songs stay (live data) |
 

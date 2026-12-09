@@ -1070,7 +1070,11 @@ public static class SettingsNames
     public const string ExportsKeepRealNames = "Exports keep real names.";
     /// <summary>Shown in place of a sample's machine name while streamer mode is on (owner taste 13).</summary>
     public const string StreamerThisPc = "this PC";
-    public const string PlacesHiddenNote = "Streamer mode shows places as codenames. Turn it off to see their names.";
+    public const string PlacesHiddenNote = "Streamer mode hides city names and shows each place's region and country. Turn it off to see the names.";
+    /// <summary>Settings, Weather: why the Desk shows no weather (<see cref="WeatherPicker.WhyNoWeather"/>).</summary>
+    public const string WeatherNeedsCityAndDesk = "No weather on the Desk yet: pick a city below, and turn the Desk on in Settings, Desk.";
+    public const string WeatherNeedsCity = "Pick a city below to see the weather on the Desk.";
+    public const string WeatherNeedsDesk = "The Desk is off, so the weather isn't showing. Turn it on in Settings, Desk.";
     public const string EndpointHiddenNote = "Streamer mode hides the address. Turn it off to edit it.";
 
     // ---- Settings v2, slice 8: Reset's folders (WF20, R12) and About's caption ----

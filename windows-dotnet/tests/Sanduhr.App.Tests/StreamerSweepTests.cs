@@ -278,7 +278,7 @@ public sealed class StreamerSweepTests : AppWindowFixture
             AssertSeen(seen, mask.Folder(Path.Combine(Profile, ".claude")), "Claude Code");
             AssertSeen(seen, mask.Name(CodenameCategory.Runner, "qxrunner-1"), "Watchers");
             AssertSeen(seen, mask.Name(CodenameCategory.City, r.Svm.WeatherPage.Picked!.Label), "Weather");
-            AssertSeen(seen, mask.Name(CodenameCategory.City, WeatherPlace.Create("Qxtown", null, "Germany", 50.1, 8.7).Label), "Weather (places found)");
+            AssertSeen(seen, "Germany", "Weather (places found)");   // a place found reads as its region and country, never its name
             AssertSeen(seen, mask.Name(CodenameCategory.Host, "qxhost.example"), "Publish usage");
             foreach (var project in new[] { "qxproject", SpaceProject, ApostropheProject })
                 AssertSeen(seen, mask.Name(CodenameCategory.Project, project), "Usage");
