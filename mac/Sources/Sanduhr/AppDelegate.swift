@@ -336,7 +336,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// One agent turn event to the notifier, remembering the decision for the smoke's state.yaml (`agent_notifications`).
-    private func routeAgentEvent(_ e: AgentTurnEvent) {
+    private func routeAgentEvent(_ raised: AgentTurnEvent) {
+        let e = raised.masked(StreamerMode.shared.mask) // streamer: masked — the one place a turn's project becomes a banner and a card
         let decision = agentNotifier.handle(e)
         agentEventCount += 1
         lastAgentDecision = .of(e, decision)
@@ -426,13 +427,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var streamerSink: AnyCancellable?
 
-    /// The Desk's Claude line follows streamer mode: the switch, a shuffle, a rename or a shown change
-    /// hands it the mask again, so the account name flips at once. The hop lets the change land first.
+    /// The Desk's Claude line, meetings, watchers and weather follow streamer mode: the switch, a shuffle, a rename or a
+    /// shown change hands it the mask again, so the names flip at once. The hop lets the change land first.
     private func followStreamerMode() {
         DeskController.shared.model.streamerMask = StreamerMode.shared.mask
         streamerSink = StreamerMode.shared.objectWillChange.sink { _ in
             DispatchQueue.main.async {
                 DeskController.shared.model.streamerMask = StreamerMode.shared.mask
+                // band.json names watchers: rewrite it so a switch never leaves the other mode's titles in it.
+                BandFileWriter.shared.refresh()
             }
         }
     }
