@@ -49,6 +49,11 @@
 
 ## Unreleased (mac)
 
+### New
+
+- **Sanduhr für Claude is now Sanduhr Desk.** The name matches the Windows app: Finder, About, the Quit item and Settings carry it, and so does the Homebrew cask. Same app, same data: your settings, your history, your sign-in and your update channel stay where they are, and the app is still `Sanduhr.app`.
+- **Two more ready-made looks: Ice and Dashboard.** Ice writes the message and the clock in Sanduhr's handwriting in a cold violet-to-cyan gradient, with the weather across the corner. Dashboard puts the meters and telemetry in rings, with the clock, your watchers and your meetings, on plates. Both fit your wallpaper and undo with Put my Desk back like the other five.
+
 ### Fixes
 
 - **The Desk Layout map no longer draws pieces into each other.** The map shrinks your screen but kept each label at full size, so a bottom-center piece could run into a bottom-right one (Companion into Clock and date). A crowded row's labels now shrink until its pieces clear each other; a row with room is unchanged.

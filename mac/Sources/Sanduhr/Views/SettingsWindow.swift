@@ -467,8 +467,8 @@ private struct SettingsSidebar: View {
             }
             .buttonStyle(.borderless)
             .foregroundStyle(.secondary)
-            .help("Quit Sanduhr für Claude (⌘Q): closes the widget, the Desk and the notch.")
-            .accessibilityLabel("Quit Sanduhr für Claude")
+            .help("Quit Sanduhr Desk (⌘Q): closes the widget, the Desk and the notch.")
+            .accessibilityLabel("Quit Sanduhr Desk")
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
         }

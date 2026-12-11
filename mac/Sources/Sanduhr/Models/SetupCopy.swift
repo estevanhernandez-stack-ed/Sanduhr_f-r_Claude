@@ -15,7 +15,7 @@ enum SetupCopy {
     /// Greyed under the Codex choice when there is no Codex folder to read.
     static let codexNotInstalled = "Codex isn't installed on this Mac."
     /// Shown wherever Codex is named (nominative use, as on Windows).
-    static let codexTrademark = "\"Codex\" is a trademark of OpenAI, used nominatively. Sanduhr für Claude is an independent third-party tool, not affiliated with, endorsed by, or associated with OpenAI."
+    static let codexTrademark = "\"Codex\" is a trademark of OpenAI, used nominatively. Sanduhr Desk is an independent third-party tool, not affiliated with, endorsed by, or associated with OpenAI."
     static let continueTitle = "Continue"
     static let notNow = "Not now"
     static let cancel = "Cancel"

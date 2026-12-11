@@ -162,7 +162,7 @@ enum SettingsAnchor {
         SettingsEntry(title: "Shortcuts", page: .general, anchor: shortcuts,
                       synonyms: ["Option+S", "Option+J", "⌥S", "⌥J", "hotkey", "keyboard", "shortcut", "record", "keys",
                                  "Accessibility", "app menus"]),
-        SettingsEntry(title: "Quit Sanduhr für Claude", page: .general, anchor: quit, synonyms: ["quit", "exit"]),
+        SettingsEntry(title: "Quit Sanduhr Desk", page: .general, anchor: quit, synonyms: ["quit", "exit"]),
     ]
 
     private static let accountsAndAlerts: [SettingsEntry] = [

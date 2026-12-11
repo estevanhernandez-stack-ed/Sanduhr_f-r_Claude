@@ -37,10 +37,10 @@ struct DeskLooksSectionTests {
 
     // MARK: - The cards
 
-    @Test func fiveCardsInOrder() {
+    @Test func sevenCardsInOrder() {
         let cards = Rig().cards()
-        #expect(cards.map(\.id) == ["fold", "terminal", "editorial", "marquee", "quiet-corner"])
-        #expect(cards.map(\.name) == ["Fold", "Terminal", "Editorial", "Marquee", "Quiet corner"])
+        #expect(cards.map(\.id) == ["fold", "ice", "terminal", "editorial", "marquee", "quiet-corner", "dashboard"])
+        #expect(cards.map(\.name) == ["Fold", "Ice", "Terminal", "Editorial", "Marquee", "Quiet corner", "Dashboard"])
     }
 
     @Test func labelReadsNameBlurbNote() throws {

@@ -113,7 +113,7 @@ struct DeskLookFitTests {
             let r = fit(l, nil)
             #expect(r.step == .noReading, "\(l.id)")
             #expect(r.notes.isEmpty, "\(l.id)")
-            #expect(r.design.ink == l.design.ink && r.design.plate == false, "\(l.id)")
+            #expect(r.design.ink == l.design.ink && r.design.plate == l.design.plate, "\(l.id)")
         }
         // A reading with nothing under the look's stacks is no reading either.
         #expect(fit(look("terminal"), DeskWallpaperReading(luminance: [:])).step == .noReading)

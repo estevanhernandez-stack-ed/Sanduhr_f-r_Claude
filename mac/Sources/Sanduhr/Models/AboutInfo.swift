@@ -20,7 +20,7 @@ struct AppInfo: Equatable {
     /// "Version 2.3.0 (build 6)".
     var versionLine: String { "Version \(versionAndBuild)" }
 
-    static let name = "Sanduhr für Claude"
+    static let name = "Sanduhr Desk"
     static let tagline = "Pacing for your Claude subscription: the widget, Desk and the notch."
     /// Store and trademark requirement: on every surface that names Claude.
     static let independence = "Independent third-party tool. Not affiliated with Anthropic. Works with a paid Claude plan (Pro, Max, Team or Enterprise)."
