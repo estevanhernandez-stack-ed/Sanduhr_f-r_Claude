@@ -1436,7 +1436,7 @@ struct GeneralSection: View {
             ShortcutsSection()
             Section {
                 HStack {
-                    Button("Quit Sanduhr für Claude") { AppQuit.now() }
+                    Button("Quit Sanduhr Desk") { AppQuit.now() }
                         .settingsAnchor(SettingsAnchor.quit)
                     Spacer()
                     Text("Sanduhr \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")

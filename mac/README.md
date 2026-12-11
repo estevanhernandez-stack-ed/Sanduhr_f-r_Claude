@@ -1,4 +1,4 @@
-# Sanduhr für Claude — macOS (SwiftUI)
+# Sanduhr Desk — macOS (SwiftUI)
 
 Native Mac rewrite of the legacy Python/tkinter widget (`sanduhr.py`, removed from the tree on
 2026-09-13 and kept at git tag `legacy/python-v2.3.0`). Feature parity

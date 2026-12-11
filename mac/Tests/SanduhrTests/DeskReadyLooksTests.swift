@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Sanduhr
 
-/// The five ready-made Desk looks (2.49, spec 3): the data, the Must carry and Must not carry lists, and the values of
+/// The seven ready-made Desk looks (2.49, spec 3): the data, the Must carry and Must not carry lists, and the values of
 /// the table as auditioned.
 @Suite("Desk ready-made looks")
 struct DeskReadyLooksTests {
@@ -25,6 +25,9 @@ struct DeskReadyLooksTests {
                  lightInk: ["#9b1f86", "#3b2a9e", "#0b6f8a"], shadow: true, glow: .off, placed: [
                     Placed("message", .ml, 1.0, -16), Placed("clock", .ml, 1.4, -16), Placed("meetings", .ml, 0.9, -16),
                     Placed("meters", .mr, 1.1, 16, .ring), Placed("claude", .mr, 1.0, 16, .slim), Placed("nowPlaying", .mr, 0.9, 16)]),
+        Expected(id: "ice", font: "EsteFont Pro", ink: ["#9d6ef0", "#5f86ff", "#33fdff"],
+                 lightInk: ["#5b2a9e", "#1f3fa8", "#0b6f8a"], shadow: true, glow: .off, placed: [
+                    Placed("message", .bl, 1.0, 0), Placed("clock", .bl, 1.3, 0), Placed("weather", .tr, 1.0, 0)]),
         Expected(id: "terminal", font: "Menlo", ink: ["#7cfc9a"], lightInk: ["#0b5d2a"], shadow: true, glow: .off, placed: [
             Placed("message", .tl, 0.9, -6), Placed("clock", .tl, 1.2, -6), Placed("claude", .tl, 1.0, -6, .slim),
             Placed("meters", .tl, 1.0, -6, .ticks), Placed("telemetry", .tl, 0.9, -6, .ticks),
@@ -39,11 +42,16 @@ struct DeskReadyLooksTests {
         Expected(id: "quiet-corner", font: "Avenir Next", ink: ["#eef2f7"], lightInk: ["#1e2530"], shadow: true, glow: .off, placed: [
             Placed("message", .bl, 0.8, 0), Placed("clock", .bl, 0.8, 0), Placed("claude", .bl, 0.8, 0, .slim),
             Placed("nowPlaying", .bl, 0.8, 0), Placed("meetings", .bl, 0.8, 0)]),
+        Expected(id: "dashboard", font: "", ink: ["#eef2f7"], lightInk: ["#1e2530"], shadow: true, glow: .off, placed: [
+            Placed("clock", .tr, 1.0, 0), Placed("meters", .mr, 1.0, 0, .ring), Placed("telemetry", .mr, 1.0, 0, .ring),
+            Placed("watchers", .br, 1.0, 0), Placed("meetings", .bc, 1.0, 0)]),
     ]
 
-    @Test func idsAreTheFiveInOrder() {
-        #expect(DeskReadyLooks.all.map(\.id) == ["fold", "terminal", "editorial", "marquee", "quiet-corner"])
-        #expect(DeskReadyLooks.all.map(\.name) == ["Fold", "Terminal", "Editorial", "Marquee", "Quiet corner"])
+    @Test func idsAreTheSevenInOrder() {
+        #expect(DeskReadyLooks.all.map(\.id) == ["fold", "ice", "terminal", "editorial", "marquee", "quiet-corner", "dashboard"])
+        #expect(DeskReadyLooks.all.map(\.name) == ["Fold", "Ice", "Terminal", "Editorial", "Marquee", "Quiet corner", "Dashboard"])
+        #expect(DeskReadyLooks.look("ice")?.blurb == "Handwriting in a cold gradient.")
+        #expect(DeskReadyLooks.look("dashboard")?.blurb == "Rings, watchers and meetings on plates.")
         #expect(DeskReadyLooks.look("marquee")?.name == "Marquee")
         #expect(DeskReadyLooks.look("nope") == nil)
         #expect(DeskReadyLooks.all.allSatisfy { $0.blurb.hasSuffix(".") && !$0.blurb.isEmpty })
@@ -76,7 +84,8 @@ struct DeskReadyLooksTests {
                     #expect(p.anchor == nil && p.size == nil && p.tilt == nil && p.style == nil, "\(look.id) \(p.piece)")
                 }
             }
-            #expect(look.design.font != nil && look.design.ink != nil && look.design.plate == false)
+            #expect(look.design.font != nil && look.design.ink != nil)
+            #expect(look.design.plate == (look.id == "dashboard"), "\(look.id) plate")
             #expect(look.design.shadow != nil && look.design.glow != nil)
         }
     }
@@ -110,7 +119,7 @@ struct DeskReadyLooksTests {
     @Test func marqueeShipsGlowAndNoShadow() throws {
         let m = try #require(DeskReadyLooks.look("marquee")).design
         #expect(m.glow == .strength(0.6) && m.shadow == false)
-        for id in ["fold", "terminal", "editorial", "quiet-corner"] {
+        for id in ["fold", "ice", "terminal", "editorial", "quiet-corner", "dashboard"] {
             let d = try #require(DeskReadyLooks.look(id)).design
             #expect(d.shadow == true && d.glow == DeskGlow.off, "\(id)")
         }
@@ -119,6 +128,8 @@ struct DeskReadyLooksTests {
     @Test func fontsShipOnMacOS14() {
         for look in DeskReadyLooks.all {
             let family = look.design.font?.family ?? ""
+            // The system font ("") and the bundled handwriting (registered at launch) need no lookup.
+            if family.isEmpty || BundledFonts.bundled(family) != nil { continue }
             #expect(DeskFont.isAvailable(family), "\(look.id): \(family)")
         }
     }

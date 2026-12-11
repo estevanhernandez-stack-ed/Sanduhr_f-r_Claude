@@ -297,7 +297,7 @@ struct KeychainBackend: CredentialBackend {
         var add = query(account)
         add[kSecValueData as String] = data
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        add[kSecAttrLabel as String] = "Sanduhr für Claude (\(account))"
+        add[kSecAttrLabel as String] = "Sanduhr Desk (\(account))"
         let added = SecItemAdd(add as CFDictionary, nil)
         guard added == errSecSuccess else { throw Failure(operation: "add", status: added) }
     }

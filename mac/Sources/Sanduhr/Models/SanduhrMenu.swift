@@ -63,7 +63,7 @@ enum SanduhrMenu {
                 MenuEntry(command: .tour, title: "Take the Tour…"),
             ]),
             MenuGroup(entries: [
-                MenuEntry(command: .quit, title: "Quit Sanduhr für Claude", key: "q"),
+                MenuEntry(command: .quit, title: "Quit Sanduhr Desk", key: "q"),
             ]),
         ]
     }

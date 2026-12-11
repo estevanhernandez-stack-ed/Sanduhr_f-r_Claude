@@ -8,7 +8,7 @@ enum AgentPrompt {
     static let text: String = """
 # Sanduhr Theme Builder — AI Prompt
 
-You are designing a color theme for Sanduhr für Claude — a small
+You are designing a color theme for Sanduhr Desk — a small
 always-on-top desktop widget that shows Claude.ai usage bars. It runs on
 macOS (SwiftUI with NSVisualEffectView vibrancy) and Windows (Qt with
 Win11 Mica glass). Themes are JSON dicts with hex colors and a few

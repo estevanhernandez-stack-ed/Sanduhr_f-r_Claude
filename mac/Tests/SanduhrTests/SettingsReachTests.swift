@@ -78,7 +78,7 @@ struct SettingsSearchTests {
         #expect(SettingsSearch.matches(SettingsSearch.words("men bar"), "Menu Bar Shows"))
         #expect(SettingsSearch.matches(SettingsSearch.words("BAR SHO"), "Menu Bar Shows"))
         #expect(!SettingsSearch.matches(SettingsSearch.words("enu"), "Menu Bar Shows"))
-        #expect(SettingsSearch.matches(SettingsSearch.words("fur"), "Quit Sanduhr für Claude"))
+        #expect(SettingsSearch.matches(SettingsSearch.words("desk"), "Quit Sanduhr Desk"))
         #expect(SettingsSearch.hits("").isEmpty)
         #expect(SettingsSearch.hits("   ").isEmpty)
         #expect(SettingsSearch.hits("zzzz").isEmpty)

@@ -1,7 +1,7 @@
-Sanduhr für Claude: third-party notices
+Sanduhr Desk: third-party notices
 =======================================
 
-Sanduhr für Claude is MIT-licensed (LICENSE at the root of the repository). It ships with the
+Sanduhr Desk is MIT-licensed (LICENSE at the root of the repository). It ships with the
 following third-party software, under their own licenses.
 
 

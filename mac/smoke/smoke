@@ -26,7 +26,7 @@ module Smoke
                             camera-light on|off,
                             glow [alert|meeting|camera],
                             look <id>|put-back (a ready-made Desk look applied as its card does:
-                            fold, terminal, editorial, marquee, quiet-corner; put-back is Put my
+                            fold, ice, terminal, editorial, marquee, quiet-corner, dashboard; put-back is Put my
                             Desk back; the status line is state.yaml desk.look_line),
                             demo on|off (sample data on every surface, in memory),
                             account next (the next account, as the widget's chip),
