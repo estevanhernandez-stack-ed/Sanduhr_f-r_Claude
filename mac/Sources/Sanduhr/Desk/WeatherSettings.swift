@@ -32,8 +32,8 @@ final class WeatherPageModel {
 
     static let nicknameHint = "Shown on the Desk instead of the city's name, up to \(Weather.nicknameMax) characters. It is never sent to the weather service, which still gets the city you picked; Claude can read it when you use Sanduhr's MCP server."
 
-    /// "Fort Worth, Texas, United States", or "No city set".
-    var placeText: String { saved.place?.label ?? "No city set" }
+    /// "Fort Worth, Texas, United States", or "No city set". Real: the page shows `placeText(mask:)`.
+    var placeText: String { saved.place?.label ?? "No city set" } // streamer: masked — the page calls placeText(mask:), which reads this only while off
     var hasPlace: Bool { saved.place != nil }
     var unit: WeatherUnit { saved.unit(isMetric: isMetric()) }
     var nickname: String { saved.nickname }
@@ -137,10 +137,17 @@ struct WeatherSection: View {
 
 private struct WeatherPlaceSection: View {
     @Bindable var model: WeatherPageModel
+    @ObservedObject private var streamer = StreamerMode.shared
+
+    /// The places found as the list draws them: region and country while streamer mode is on.
+    private var labels: [String] { WeatherPicker.labels(for: model.results, mask: streamer.mask) }
 
     var body: some View {
         Section {
-            LabeledContent("Place", value: model.placeText)
+            LabeledContent("Place", value: model.placeText(mask: streamer.mask))
+            if !model.hasPlace, let why = WeatherPicker.whyNoWeather(hasPlace: false, deskOn: true) {
+                Text(why).font(.caption).foregroundStyle(.secondary)
+            }
             HStack {
                 TextField("City", text: $model.city, prompt: Text("Type a city, then Look up"))
                     .onSubmit { model.lookUp() }
@@ -149,9 +156,12 @@ private struct WeatherPlaceSection: View {
             }
             .settingsAnchor(SettingsAnchor.weatherPlace)
             if !model.note.isEmpty { Text(model.note).font(.caption).foregroundStyle(.secondary) }
-            ForEach(Array(model.results.enumerated()), id: \.offset) { _, place in
-                Button(place.label) { model.pick(place) }
+            ForEach(Array(labels.enumerated()), id: \.offset) { i, label in
+                Button(label) { model.pick(model.results[i]) }
                     .buttonStyle(.link)
+            }
+            if streamer.mask.on, !model.results.isEmpty {
+                Text(WeatherPicker.placesHiddenNote).font(.caption).foregroundStyle(.secondary)
             }
             Text("Look up sends the name you typed, and only that, to Open-Meteo's place search. The forecast then asks for the place's coordinates, rounded to about 1 km, every 30 minutes while it shows. No Location Services, no account.")
                 .font(.caption).foregroundStyle(.secondary)

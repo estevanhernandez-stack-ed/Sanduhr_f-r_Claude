@@ -17,7 +17,9 @@ enum WidgetFileInstall {
 
     static let tooLarge = "The file is larger than a widget pack can be, so nothing was installed."
 
-    static func install(zip: Data, store: WidgetStore, supported: String = PackFormat.supported) -> Outcome {
+    /// `showName` draws a pack's name in a refusal's sentence (Settings passes the streamer mask).
+    static func install(zip: Data, store: WidgetStore, supported: String = PackFormat.supported,
+                        showName: (String) -> String = { $0 }) -> Outcome {
         guard zip.count <= WidgetZip.maxZipBytes else { return .refused(tooLarge) }
 
         let files: [String: Data]
@@ -30,7 +32,7 @@ enum WidgetFileInstall {
         // for reasons that only say "newer". The validator's manifest exists only for a pack that
         // passed, so this reads the two keys it needs from pack.json.
         if let need = floor(files), !WidgetCatalog.meetsMinimum(need.min, supported: supported) {
-            return .refused("\(need.name) needs a newer Sanduhr (it asks for widget format \(need.min)).")
+            return .refused("\(showName(need.name)) needs a newer Sanduhr (it asks for widget format \(need.min)).")
         }
 
         let folder = floor(files)?.id
@@ -53,8 +55,8 @@ enum WidgetFileInstall {
     /// The status sentence for an installed pack. `isSprite` packs become the companion, so the line
     /// says where they went; any other kind stays as it was.
     static func line(for manifest: PackManifest, wasUpdate: Bool, isSprite: Bool,
-                     deskOn: Bool, companionShown: Bool) -> String {
-        let name = manifest.name
+                     deskOn: Bool, companionShown: Bool, showName: (String) -> String = { $0 }) -> String {
+        let name = showName(manifest.name)
         guard isSprite else {
             return "\(name) is \(wasUpdate ? "updated" : "installed") from your file. It stays on this Mac."
         }

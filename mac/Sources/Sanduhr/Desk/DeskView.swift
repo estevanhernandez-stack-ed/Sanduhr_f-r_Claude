@@ -337,7 +337,8 @@ struct DeskPiece: View {
     private var shownWeather: DeskWeatherShown {
         var shown = model.weather
         if let nick = DeskDesignPreview.shared.weatherNickname { shown.nickname = nick }
-        return shown
+        _ = model.streamerStamp // redraw when streamer mode changes
+        return shown.masked(model.streamerMask)
     }
 
     /// Every piece, the message included, over its plate (DeskPlate) when the plate is on.

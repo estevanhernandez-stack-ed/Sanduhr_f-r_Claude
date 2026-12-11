@@ -27,6 +27,23 @@ final class WidgetsModel {
 
         /// "from the catalog" or "made here".
         var sourceText: String { madeHere ? "made here" : "from the catalog" }
+
+        /// The name as the page draws it: a pack made on this Mac reads as its add-on codename while streamer mode is
+        /// on; a catalog pack is public and keeps its name.
+        func shownName(_ mask: StreamerMask) -> String {
+            madeHere ? mask.name(.addon, name) : name // streamer: masked — a pack made on this Mac
+        }
+    }
+
+    /// Streamer mode's mask, read each time a sentence is built. Tests set it.
+    @ObservationIgnored var mask: () -> StreamerMask = { StreamerMode.shared.mask }
+
+    /// A pack's name for a sentence or a label: its row's `shownName`, or (a pack no longer listed) its id as an add-on name.
+    func shownName(_ id: String) -> String {
+        guard let row = installed.first(where: { $0.id == id }) else {
+            return mask().name(.addon, id) // streamer: masked — a pack id no longer listed
+        }
+        return row.shownName(mask())
     }
 
     static let effectsNote = "Effects packs don't draw yet."
@@ -215,7 +232,7 @@ final class WidgetsModel {
     /// pack can't be read or isn't a made-here sprite.
     func ownArtPrompts(for id: String) -> [OwnArtPrompt]? {
         ownArtStatus = nil
-        let name = installed.first { $0.id == id }?.name ?? id
+        let name = shownName(id)
         guard let row = installed.first(where: { $0.id == id }), canUseOwnArt(row),
               let files = store.readFiles(id), let sprite = WidgetOwnArt.sprite(files) else {
             ownArtStatus = "\(name) couldn't be read, so it is unchanged."
@@ -240,7 +257,7 @@ final class WidgetsModel {
     /// goes through `useOwnArt`, the one install path. Nil, with the status set, when the pack can't be read.
     func ownArtStagesModel(for id: String) -> OwnArtStagesModel? {
         ownArtStatus = nil
-        let name = installed.first { $0.id == id }?.name ?? id
+        let name = shownName(id)
         guard let row = installed.first(where: { $0.id == id }), canUseOwnArt(row), let files = store.readFiles(id),
               let stages = OwnArtStagesModel(files: files, apply: { [weak self] art in self?.useOwnArt(id: id, art: art) ?? false })
         else {
@@ -253,7 +270,7 @@ final class WidgetsModel {
     /// One picked file against the pack image rules, before it is kept: nil when it may be used, else the sentence
     /// (also left in `ownArtStatus`). `data` nil: the file couldn't be read.
     func checkOwnArt(id: String, stageId: String, data: Data?) -> String? {
-        let name = installed.first { $0.id == id }?.name ?? id
+        let name = shownName(id)
         var why: String?
         if let data {
             if let files = store.readFiles(id), let sprite = WidgetOwnArt.sprite(files),
@@ -276,7 +293,7 @@ final class WidgetsModel {
     @discardableResult
     func useOwnArt(id: String, art: [String: Data]) -> Bool {
         guard !busy.contains(id) else { return false }
-        let name = installed.first { $0.id == id }?.name ?? id
+        let name = shownName(id)
         ownArtStatus = nil
         guard let row = installed.first(where: { $0.id == id }), canUseOwnArt(row), let files = store.readFiles(id),
               let sprite = WidgetOwnArt.sprite(files) else {
@@ -316,9 +333,10 @@ final class WidgetsModel {
             return made.errors.isEmpty ? ["The sprite couldn't be made."] : made.errors
         }
         let r = store.install(files, manifest, source: .local, replaceMadeHere: true)
-        if r.ok { ownArtStatus = "\(manifest.name) is made. It stays on this Mac." }
+        let madeName = mask().name(.addon, manifest.name) // streamer: masked — the sprite just made here
+        if r.ok { ownArtStatus = "\(madeName) is made. It stays on this Mac." }
         packsChanged(posting: r.ok)
-        return r.ok ? [] : [r.error ?? "\(manifest.name) couldn't be installed."]
+        return r.ok ? [] : [r.error ?? "\(madeName) couldn't be installed."]
     }
 
     // MARK: Install widget from file
@@ -338,7 +356,7 @@ final class WidgetsModel {
             fileInstallStatus = Self.fileUnreadable
             return
         }
-        switch WidgetFileInstall.install(zip: data, store: store) {
+        switch WidgetFileInstall.install(zip: data, store: store, showName: { [mask] in mask().name(.addon, $0) }) { // streamer: masked — a refusal names the pack
         case .refused(let why):
             fileInstallStatus = why
         case .installed(let manifest, let wasUpdate):
@@ -351,7 +369,8 @@ final class WidgetsModel {
             packsChanged(posting: true)
             fileInstallStatus = WidgetFileInstall.line(
                 for: manifest, wasUpdate: wasUpdate, isSprite: sprite,
-                deskOn: defaults.bool(forKey: DeskController.enabledKey), companionShown: companionPieceShown)
+                deskOn: defaults.bool(forKey: DeskController.enabledKey), companionShown: companionPieceShown,
+                showName: { [mask] in mask().name(.addon, $0) }) // streamer: masked — the pack just made from a file
         }
     }
 
@@ -378,7 +397,7 @@ final class WidgetsModel {
 
     /// The save finished: `error` nil on success. A write that failed says so in a plain sentence.
     func recordExport(id: String, fileName: String, error: Error?) {
-        let name = installed.first(where: { $0.id == id })?.name ?? id
+        let name = shownName(id)
         exportStatus = error == nil
             ? WidgetExport.exportedLine(name: name, fileName: fileName)
             : "\(name) couldn't be saved there, so nothing was exported."

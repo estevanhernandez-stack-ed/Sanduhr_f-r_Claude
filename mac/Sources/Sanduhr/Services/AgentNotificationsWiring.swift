@@ -6,6 +6,18 @@ extension Notification.Name {
     static let sanduhrHooksDidChange = Notification.Name("sanduhrHooksDidChange")
 }
 
+extension AgentTurnEvent {
+    /// The event as a notification, a turn card and the decision log carry it: the project, a directory's leaf, reads as
+    /// its codename while streamer mode is on. Built per event, so a banner is masked by the mask current when it is raised;
+    /// one already in Notification Center keeps what it said.
+    func masked(_ mask: StreamerMask) -> AgentTurnEvent {
+        guard mask.on, let project, !project.isEmpty else { return self }
+        var copy = self
+        copy.project = mask.folderName(project) // streamer: masked — the project in a notification and its turn card
+        return copy
+    }
+}
+
 /// How the app plugs agent notifications in (design sections 1 and 2; decisions D5 and D6). Everything here
 /// is pure or takes its inputs as arguments, so the wiring's rules are tested without an app, a window, an
 /// FSEvents stream or a timer; `AppDelegate` supplies the real inputs and owns the watcher and notifier.

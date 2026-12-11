@@ -271,11 +271,15 @@ private struct WidgetsInstalledRow: View {
     let model: WidgetsModel
     let row: WidgetsModel.InstalledRow
     @State var stagesModel: OwnArtStagesModel?
+    @ObservedObject var streamer = StreamerMode.shared
+
+    /// The pack's name as shown: a pack made here reads as its codename while streamer mode is on.
+    var shown: String { row.shownName(streamer.mask) }
 
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.name)
+                Text(shown)
                 Text("\(row.kind) \u{00B7} \(row.version) \u{00B7} \(row.sourceText)")
                     .font(.caption).foregroundStyle(.secondary)
                 if let note = model.fontNote(row) {
@@ -304,7 +308,7 @@ private struct WidgetsInstalledRow: View {
 private extension WidgetsInstalledRow {
     var ownArtButton: some View {
         Button("Use my own art\u{2026}") { openOwnArt() }
-            .accessibilityLabel("Use my own art for \(row.name)")
+            .accessibilityLabel("Use my own art for \(shown)")
             .sheet(isPresented: Binding(get: { stagesModel != nil }, set: { if !$0 { stagesModel = nil } })) {
                 if let stagesModel { OwnArtStagesSheet(model: stagesModel, close: { self.stagesModel = nil }) }
             }
@@ -323,7 +327,7 @@ private extension WidgetsInstalledRow {
 private extension WidgetsInstalledRow {
     var exportButton: some View {
         Button("Export\u{2026}") { ExportPicker.run(model: model, id: row.id) }
-            .accessibilityLabel("Export \(row.name)")
+            .accessibilityLabel("Export \(shown)")
     }
 }
 
@@ -383,6 +387,7 @@ private enum OwnArtPicker {
 /// The companion: one installed sprite at a time.
 private struct WidgetsCompanionSection: View {
     let model: WidgetsModel
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         Section("Companion") {
@@ -393,7 +398,7 @@ private struct WidgetsCompanionSection: View {
                 Picker("Companion", selection: Binding(
                     get: { model.activeCompanion ?? "" },
                     set: { model.pickCompanion($0.isEmpty ? nil : $0) })) {
-                    ForEach(model.sprites) { Text($0.name).tag($0.id) }
+                    ForEach(model.sprites) { Text($0.shownName(streamer.mask)).tag($0.id) }
                 }
                 Text("One companion at a time. With no pick, the first installed sprite is used.")
                     .font(.caption).foregroundStyle(.secondary)
