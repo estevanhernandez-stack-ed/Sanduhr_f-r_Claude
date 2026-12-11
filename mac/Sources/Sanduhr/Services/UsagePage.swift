@@ -624,7 +624,7 @@ enum UsageLedger {
     /// The expansion: the wall-clock span (labeled as such: no made-up active time), lifetime
     /// tokens, agents, each day with its models, the skill split, the folder path when the
     /// record kept it (Full paths), the record and the session id.
-    static func detail(_ s: VaultSessionInfo, recordTitle: String) -> [String] {
+    static func detail(_ s: VaultSessionInfo, recordTitle: String, mask: StreamerMask = .off) -> [String] {
         var lines: [String] = []
         let span = max(0, s.lastTs.timeIntervalSince(s.firstTs))
         let spanText = span >= 3600
@@ -647,7 +647,7 @@ enum UsageLedger {
                 .map { "\($0.name) \(TokenFormat.compact($0.total))" }
             lines.append("Skills: \(parts.joined(separator: ", "))")
         }
-        if let cwd = s.cwd, !cwd.isEmpty { lines.append("Folder: \(cwd)") }
+        if let cwd = mask.omit(s.cwd), !cwd.isEmpty { lines.append("Folder: \(cwd)") } // streamer: masked — a full working path has no masked form, so it is omitted
         lines.append("Record: \(recordTitle)  ·  Session: \(s.uuid)")
         return lines
     }

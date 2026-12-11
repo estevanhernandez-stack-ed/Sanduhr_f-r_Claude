@@ -9,6 +9,7 @@ struct CatalogCardView: View {
     var model: ModsPageModel
     let demo: Bool
     var focused: FocusState<String?>.Binding
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -80,7 +81,7 @@ struct CatalogCardView: View {
     private var loadLine: String? {
         let parts = card.chips.compactMap { chip -> String? in
             guard let n = card.load[chip.seat], n > 0 else { return nil }
-            return "\(SessionLoad.short(n)) in \(chip.label)"
+            return "\(SessionLoad.short(n)) in \(chip.shownLabel(streamer.mask))"
         }
         return parts.isEmpty ? nil : "About " + parts.joined(separator: ", ") + " tokens a session."
     }
@@ -167,6 +168,7 @@ struct CatalogBadge: View {
 private struct CatalogChips: View {
     let card: CatalogCard
     var model: ModsPageModel
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         if card.isAvailable {
@@ -178,8 +180,8 @@ private struct CatalogChips: View {
                 ForEach(card.chips) { chip in
                     Button { model.open(chip, card: card) } label: { CatalogChipLabel(chip: chip) }
                         .buttonStyle(.plain)
-                        .help("Open \(chip.label) on By Folder")
-                        .accessibilityLabel("\(chip.label), \(SeatMarkBadge(mark: chip.mark).title), \(chip.state.title)")
+                        .help("Open \(chip.shownLabel(streamer.mask)) on By Folder")
+                        .accessibilityLabel("\(chip.shownLabel(streamer.mask)), \(SeatMarkBadge(mark: chip.mark).title), \(chip.state.title)")
                 }
             }
         }
@@ -188,10 +190,11 @@ private struct CatalogChips: View {
 
 private struct CatalogChipLabel: View {
     let chip: CatalogChip
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         HStack(spacing: 4) {
-            Text(chip.label).font(.caption.weight(.medium))
+            Text(chip.shownLabel(streamer.mask)).font(.caption.weight(.medium))
             SeatMarkBadge(mark: chip.mark)
             Text(chip.state.title).font(.caption).foregroundStyle(stateColor)
         }

@@ -92,6 +92,7 @@ private struct SettingRowView: View {
 struct SeatInstructionsSection: View {
     let part: SeatReport.InstructionsPart
     let hideNames: Bool
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -120,7 +121,7 @@ struct SeatInstructionsSection: View {
     }
 
     private func memoryLine(_ m: SeatReport.MemoryIndex, index: Int) -> String {
-        let name = hideNames ? "Project \(index + 1)" : m.project
+        let name = hideNames ? "Project \(index + 1)" : StreamerUsage.encodedProject(m.project, mask: streamer.mask) // streamer: masked — a project folder name
         var t = "\(name): MEMORY.md \(m.lines) lines, \(seatBytes(Int64(m.bytes)))"
         if m.overLimit { t += ", over the \(SeatReports.memoryLineLimit)-line or 25 KB load limit" }
         if m.missingLinks > 0 { t += ", \(m.missingLinks) link\(m.missingLinks == 1 ? "" : "s") to missing files" }
@@ -202,6 +203,7 @@ struct SeatExtensionsSection: View {
 private struct ExtensionRowView: View {
     let row: SeatReport.ExtensionRow
     let hideNames: Bool
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -220,7 +222,7 @@ private struct ExtensionRowView: View {
         case .synced: return "from claude.ai, overwritten on the next sync"
         case .project:
             guard !hideNames, let p = row.project else { return "a project" }
-            return "project " + (p as NSString).lastPathComponent
+            return "project " + StreamerUsage.leaf(p, mask: streamer.mask) // streamer: masked — a project leaf
         }
     }
 }
@@ -274,6 +276,7 @@ struct SeatMCPSection: View {
 private struct MCPRowView: View {
     let row: SeatMCPRow
     let hideNames: Bool
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -281,7 +284,8 @@ private struct MCPRowView: View {
                 Text(row.server.name).font(.caption.weight(.medium))
                 Text(row.server.scope.title + owner).font(.caption2).foregroundStyle(.secondary)
             }
-            Text("\(row.server.transport) · \(row.server.target)").font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            Text("\(row.server.transport) · \(streamer.mask.paths(row.server.target))") // streamer: masked — a server command can name a home folder
+                .font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             if !row.server.envNames.isEmpty || !row.server.headerNames.isEmpty {
                 SeatCaption(names)
             }
@@ -290,14 +294,14 @@ private struct MCPRowView: View {
             if !row.sameEndpoint.isEmpty {
                 SeatCaption("Same endpoint as \(row.sameEndpoint.joined(separator: ", ")): allow rules keyed to one name miss the other.", color: .orange)
             }
-            if let r = row.route { SeatCaption(r) }
+            if let r = row.route { SeatCaption(streamer.mask.paths(r)) }
         }
     }
 
     private var owner: String {
         guard let o = row.server.owner else { return "" }
         if row.server.scope == .plugin { return ", " + o }
-        return hideNames ? ", a project" : ", " + (o as NSString).lastPathComponent
+        return hideNames ? ", a project" : ", " + StreamerUsage.leaf(o, mask: streamer.mask) // streamer: masked — a project leaf
     }
 
     private var names: String {

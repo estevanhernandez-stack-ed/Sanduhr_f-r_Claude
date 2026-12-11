@@ -102,7 +102,7 @@ struct AccountDataSection: View {
             }
             Button("Keep It", role: .cancel) { pendingRecordErase = nil }
         } message: { folder in
-            Text("Sanduhr no longer records the Claude Code sessions in \(ClaudeCodeFolders.Folder(path: folder).display(home: home)) for this account. The sessions it kept so far can be deleted from this Mac now, or kept until you erase them or remove the account.")
+            Text("Sanduhr no longer records the Claude Code sessions in \(ClaudeCodeFolders.Folder(path: folder).display(home: home, mask: streamer.mask)) for this account. The sessions it kept so far can be deleted from this Mac now, or kept until you erase them or remove the account.")
         }
         .confirmationDialog("Erase this account's data?", isPresented: $confirmingEraseAll,
                             titleVisibility: .visible) {
@@ -143,7 +143,7 @@ struct AccountDataSection: View {
     private var eraseAllMessage: String {
         let record: String
         if let folder = choices.folder, vm.hasRecord(folder: folder) {
-            let shown = ClaudeCodeFolders.Folder(path: folder).display(home: home)
+            let shown = ClaudeCodeFolders.Folder(path: folder).display(home: home, mask: streamer.mask)
             record = " and its Claude Code record (the sessions kept from \(shown))"
             + (choices.activity == .record ? ". Keep a record switches to Live only first, so nothing is recorded again until you choose it" : "")
         } else {
@@ -182,7 +182,7 @@ struct AccountDataSection: View {
     }
 
     private func optionTitle(_ f: ClaudeCodeFolders.Folder) -> String {
-        let shown = f.display(home: home)
+        let shown = f.display(home: home, mask: streamer.mask)
         if let owner = vm.account(linkedTo: f.path), owner != label { return "\(shown) (\(AccountDisplay.label(owner, mask: streamer.mask)))" } // streamer: masked — the account a folder is linked to
         return shown
     }
@@ -205,7 +205,7 @@ struct AccountDataSection: View {
                 Button(SettingsNames.linkFolder) { pick(Self.chooseTag) }
             }
             if choices.folder == nil, let suggestion {
-                SuggestionBox(folder: suggestion.display(home: home)) { pick(suggestion.path) }
+                SuggestionBox(folder: suggestion.display(home: home, mask: streamer.mask)) { pick(suggestion.path) }
             }
             Caption("Such as ~/.claude or a ~/.claude-name folder used with CLAUDE_CONFIG_DIR. A folder links to one account. Sanduhr suggests the folder signed in to this account's organization and never links one by itself. Sessions in the linked folder show this account's meters, whichever account Sanduhr shows.")
         }

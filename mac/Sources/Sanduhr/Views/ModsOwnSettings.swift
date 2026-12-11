@@ -165,6 +165,7 @@ enum MetersModStatus {
 /// what the last action said (a project's override included). The header and the Studio's
 /// Folders tab.
 struct MetersModRow: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     let row: OwnModRow
     var model: ModsPageModel
     let linked: [String]
@@ -211,6 +212,7 @@ struct MetersModRow: View {
 /// Update (an entry naming older scripts, or a pinned version older than the app's) and Remove,
 /// which asks first: it rewrites that folder's settings.json.
 private struct MetersModButtons: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     let row: OwnModRow
     var model: ModsPageModel
     let linked: [String]
@@ -249,6 +251,7 @@ private struct MetersModButtons: View {
 /// line; and the way into the Studio. On in a folder without the mod goes through the consent
 /// sheet and the install, as in the Studio.
 struct MetersHeader: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     var model: ModsPageModel
     let linked: [String]
     let demo: Bool

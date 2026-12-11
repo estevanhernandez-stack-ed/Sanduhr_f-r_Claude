@@ -49,6 +49,7 @@ private struct CompareSeatPickers: View {
     let demo: Bool
     let a: Seat
     let b: Seat
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         HStack(spacing: 8) {
@@ -70,7 +71,7 @@ private struct CompareSeatPickers: View {
     private func picker(_ title: String, selection: Binding<String>) -> some View {
         Picker(title, selection: selection) {
             ForEach(model.filterSeats(demo: demo)) { seat in
-                Text(seat.label + " · " + SeatMarkBadge(mark: seat.mark).title).tag(seat.path)
+                Text(seat.shownLabel(streamer.mask) + " · " + SeatMarkBadge(mark: seat.mark).title).tag(seat.path)
             }
         }
         .labelsHidden()
@@ -83,11 +84,12 @@ private struct CompareSeatPickers: View {
 private struct CompareLoad: View {
     let seat: Seat
     let load: SessionLoad?
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
-                Text(seat.label).font(.caption.weight(.semibold))
+                Text(seat.shownLabel(streamer.mask)).font(.caption.weight(.semibold))
                 SeatMarkBadge(mark: seat.mark)
             }
             if let load {
@@ -107,6 +109,7 @@ private struct CompareBucketView: View {
     let rows: [SeatComparison.Row]
     let a: Seat
     let b: Seat
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         let open = model.openBuckets.contains(bucket)
@@ -146,8 +149,8 @@ private struct CompareBucketView: View {
 
     private var title: String {
         switch bucket {
-        case .onlyA: "Only in \(a.label)"
-        case .onlyB: "Only in \(b.label)"
+        case .onlyA: "Only in \(a.shownLabel(streamer.mask))"
+        case .onlyB: "Only in \(b.shownLabel(streamer.mask))"
         case .differ: "In both, in a different state"
         case .same: "The same in both"
         }
@@ -167,6 +170,7 @@ private struct CompareRow: View {
     let bucket: SeatComparison.Bucket
     let a: Seat
     let b: Seat
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -183,7 +187,7 @@ private struct CompareRow: View {
         switch bucket {
         case .onlyA: row.a?.title ?? ""
         case .onlyB: row.b?.title ?? ""
-        case .differ: "\(a.label): \(row.a?.title ?? "") · \(b.label): \(row.b?.title ?? "")"
+        case .differ: "\(a.shownLabel(streamer.mask)): \(row.a?.title ?? "") · \(b.shownLabel(streamer.mask)): \(row.b?.title ?? "")"
         case .same: row.a?.title ?? ""
         }
     }

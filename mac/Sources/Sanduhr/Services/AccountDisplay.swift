@@ -44,3 +44,17 @@ struct AccountName: View {
         Text(AccountDisplay.label(label, mask: streamer.mask)) // streamer: masked — account label on screen
     }
 }
+
+extension Seat {
+    /// The seat's label as it is drawn: its account codename while streamer mode is on.
+    func shownLabel(_ mask: StreamerMask) -> String {
+        AccountDisplay.label(label, mask: mask) // streamer: masked — a seat label is an account label
+    }
+}
+
+extension CatalogChip {
+    /// The chip's seat label as it is drawn.
+    func shownLabel(_ mask: StreamerMask) -> String {
+        AccountDisplay.label(label, mask: mask) // streamer: masked — a seat label is an account label
+    }
+}

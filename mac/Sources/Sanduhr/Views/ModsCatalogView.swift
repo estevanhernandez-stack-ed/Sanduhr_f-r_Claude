@@ -185,11 +185,12 @@ struct SessionLoadPanel: View {
 private struct SessionLoadRow: View {
     let seat: Seat
     let load: SessionLoad
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-                Text(seat.label).font(.caption.weight(.semibold))
+                Text(seat.shownLabel(streamer.mask)).font(.caption.weight(.semibold))
                 SeatMarkBadge(mark: seat.mark)
                 Text("\(load.partial ? "at least" : "about") \(SessionLoad.short(load.listingTokens + load.agentTokens)) tokens before you type")
                     .font(.caption)
@@ -258,7 +259,7 @@ struct SeatLabelControls: View {
 
     private var own: some View {
         HStack(spacing: 8) {
-            TextField("Label", text: $draft, prompt: Text(seat.name))
+            TextField("Label", text: $draft, prompt: Text(streamer.mask.folderName(seat.name))) // streamer: masked — the default label is the folder leaf
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 160)
                 .focused($editing)

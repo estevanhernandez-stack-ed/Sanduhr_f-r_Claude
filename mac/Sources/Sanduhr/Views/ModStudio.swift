@@ -229,6 +229,7 @@ struct BandPreview: View {
 /// The sheet: the preview and its moments on top, the tabs below (Look, Folders, About; slice C),
 /// Save and Revert at the foot.
 struct ModStudioSheet: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     @State var model: ModStudioModel
     /// The Mods page: the folders, their switches and Check.
     var mods: ModsPageModel

@@ -76,7 +76,7 @@ final class IntegrationsModel {
         return nil
     }
 
-    func display(_ path: String) -> String { ClaudeCodeFolders.Folder(path: path).display(home: home) }
+    func display(_ path: String) -> String { ClaudeCodeFolders.Folder(path: path).display(home: home, mask: StreamerMode.shared.mask) } // streamer: masked — a Claude Code folder path
 
     /// A row's buttons work: nothing in progress, and python3 found where the kind runs on it.
     func canRun(_ kind: IntegrationKind) -> Bool { busy == nil && (pythonPath != nil || !kind.needsPython) }
@@ -493,6 +493,7 @@ private struct GlowHint: View {
 /// One folder: the account it follows, then its MCP server, statusline and Claude Code hook
 /// rows, and the meters mod's state with the way to Mods & Config.
 private struct IntegrationFolderBox: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     let folder: IntegrationFolderState
     var model: IntegrationsModel
     let owner: String?
@@ -663,6 +664,7 @@ struct IntegrationConsent: Identifiable, Equatable {
 
 /// Before an install: what Claude Code (and Claude) get, what is written where.
 private struct IntegrationConsentSheet: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     let consent: IntegrationConsent
     var vm: UsageViewModel
     var model: IntegrationsModel
