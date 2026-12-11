@@ -59,6 +59,7 @@ struct UsageMetersTab: View {
                     .help("Draw every account's line on each chart, one color per account.")
             }
             Spacer(minLength: 0)
+            ExportKeepsNames()
             Button("Export CSV…") { export() }
                 .disabled(!exportable)
                 .help(overlay ? "Every reading kept for every account, with an account column."

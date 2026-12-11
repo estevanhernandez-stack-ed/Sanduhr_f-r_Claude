@@ -8,6 +8,7 @@ import SwiftUI
 struct SeatHistorySection: View {
     let part: SeatReport.HistoryPart
     let hideNames: Bool
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -28,7 +29,8 @@ struct SeatHistorySection: View {
             }
             if !hideNames, !part.largest.isEmpty {
                 SeatSubHeading("Largest projects")
-                ForEach(part.largest, id: \.name) { SeatCaption("\($0.name): \(seatBytes($0.bytes))") }
+                // streamer: masked — a project folder name
+                ForEach(part.largest, id: \.name) { SeatCaption("\(StreamerUsage.encodedProject($0.name, mask: streamer.mask)): \(seatBytes($0.bytes))") }
             }
         }
     }
@@ -174,6 +176,7 @@ private struct SeatRoutesView: View {
     let routes: [SeatReport.Route]
     var model: ModsPageModel
     let demo: Bool
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         if !routes.isEmpty {
@@ -188,7 +191,7 @@ private struct SeatRoutesView: View {
                 // mode not even the work seat's label shows.
                 let toWork = routes.filter { model.isWork($0.target) }
                 ForEach(routes.filter { !model.isWork($0.target) }, id: \.project) { r in
-                    SeatCaption("\((r.project as NSString).lastPathComponent) → \(model.label(of: r.target))")
+                    SeatCaption("\(StreamerUsage.leaf(r.project, mask: streamer.mask)) → \(model.label(of: r.target))") // streamer: masked — a project leaf and a seat label
                 }
                 if !toWork.isEmpty, !demo {
                     SeatCaption("\(toWork.count) project\(toWork.count == 1 ? "" : "s") route\(toWork.count == 1 ? "s" : "") to a folder marked work.")

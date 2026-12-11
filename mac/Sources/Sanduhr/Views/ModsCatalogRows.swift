@@ -99,6 +99,7 @@ private struct CatalogLine: View {
     var model: ModsPageModel
     let demo: Bool
     var focused: FocusState<String?>.Binding
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         HStack(spacing: 8) {
@@ -142,7 +143,7 @@ private struct CatalogLine: View {
                         Circle()
                             .fill(chip.state.color)
                             .frame(width: 8, height: 8)
-                            .help("\(chip.label): \(chip.state.title)")
+                            .help("\(chip.shownLabel(streamer.mask)): \(chip.state.title)")
                     }
                 }
             }
@@ -169,7 +170,7 @@ private struct CatalogLine: View {
     private var accessibilityText: String {
         var parts = [card.name, card.kind == .plugin && card.isMod ? "Mod" : card.kind.badge]
         if needsLook { parts.append("needs a look") }
-        parts += card.chips.map { "\($0.label) \($0.state.title)" }
+        parts += card.chips.map { "\($0.shownLabel(streamer.mask)) \($0.state.title)" }
         return parts.joined(separator: ", ")
     }
 }
@@ -196,6 +197,7 @@ struct CatalogFilterBar: View {
     let demo: Bool
     /// Search always; Kind and Show with the toolbar, Folder with two or more folders.
     let controls: ModsControls
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -209,7 +211,7 @@ struct CatalogFilterBar: View {
                     if controls.picker {
                         Picker("Folder", selection: $model.filter.seat) {
                             Text("All folders").tag(String?.none)
-                            ForEach(model.filterSeats(demo: demo)) { Text($0.label).tag(String?.some($0.path)) }
+                            ForEach(model.filterSeats(demo: demo)) { Text($0.shownLabel(streamer.mask)).tag(String?.some($0.path)) }
                         }
                         .frame(maxWidth: 200)
                     }

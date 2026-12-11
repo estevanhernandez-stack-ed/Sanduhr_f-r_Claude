@@ -60,6 +60,7 @@ private struct ModRowHeader: View {
 }
 
 private struct ModRowWhere: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     let item: ModItem
     var model: ModsPageModel
 

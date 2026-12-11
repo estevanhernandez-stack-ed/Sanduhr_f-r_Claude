@@ -63,7 +63,7 @@ private struct UsageTrendsBody: View {
                             current: trends.bars.contains(where: \.isCurrent))
                 if trends.stacked { UsageAgentLegend(stack: AgentStripStack(trends: trends)) }
             }
-            UsageRankedList(title: "Top projects", items: trends.top)
+            UsageRankedList(title: "Top projects", items: trends.top, namesProjects: true)
             if hidden || UsageProjectNames.anyHidden(trends.top.map(\.name)) {
                 UsageCaption(UsageProjectNames.hiddenCaption)
             }
@@ -210,6 +210,7 @@ struct UsageSessionsTab: View {
             .fixedSize()
             if UsageLedger.showsAgentFilter(page.rows) { AgentFilterPicker(page: page) }
             Spacer(minLength: 0)
+            ExportKeepsNames()
             Button("Export CSV…") { export() }
                 .disabled(page.rows.isEmpty)
         }
@@ -304,13 +305,15 @@ enum LedgerLayout {
 private struct LedgerList: View {
     @Bindable var page: UsagePageModel
     let recordTitle: String
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         let now = page.loadedAt
         let labels = UsageLedger.showsAgentLabels(page.rows)
-        List(page.shownRows) { row in
+        List(StreamerUsage.rows(page.shownRows, mask: streamer.mask)) { row in // streamer: masked — the Project column
             LedgerRowView(row: row, expanded: page.expanded.contains(row.id), now: now,
-                          recordTitle: UsageLedger.recordText(row, recordTitle: recordTitle), showsAgent: labels) {
+                          recordTitle: UsageLedger.recordText(row, recordTitle: StreamerUsage.recordTitle(recordTitle, mask: streamer.mask)), showsAgent: labels,
+                          mask: streamer.mask) {
                 page.toggle(row.id)
             }
             .equatable()
@@ -328,11 +331,13 @@ private struct LedgerRowView: View, Equatable {
     let now: Date
     let recordTitle: String
     let showsAgent: Bool
+    /// Streamer mode: the expansion leaves out the working path while it is on.
+    let mask: StreamerMask
     let toggle: () -> Void
 
     static func == (a: LedgerRowView, b: LedgerRowView) -> Bool {
         a.row == b.row && a.expanded == b.expanded && a.now == b.now && a.recordTitle == b.recordTitle
-            && a.showsAgent == b.showsAgent
+            && a.showsAgent == b.showsAgent && a.mask.on == b.mask.on
     }
 
     var body: some View {
@@ -343,7 +348,7 @@ private struct LedgerRowView: View, Equatable {
                 .accessibilityHint(expanded ? "Hides the session's details" : "Shows the session's details")
             if expanded {
                 VStack(alignment: .leading, spacing: 2) {
-                    ForEach(Array(UsageLedger.detail(row.session, recordTitle: recordTitle).enumerated()), id: \.offset) { _, line in
+                    ForEach(Array(UsageLedger.detail(row.session, recordTitle: recordTitle, mask: mask).enumerated()), id: \.offset) { _, line in
                         Text(line)
                     }
                 }

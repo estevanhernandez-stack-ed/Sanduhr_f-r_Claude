@@ -29,7 +29,11 @@ extension ModsPageModel {
         return r
     }
 
-    func label(of path: String) -> String { seats.first { $0.path == path }?.label ?? (path as NSString).lastPathComponent }
+    /// A seat's label as it is drawn: its account codename while streamer mode is on.
+    func label(of path: String) -> String {
+        let label = seats.first { $0.path == path }?.label ?? (path as NSString).lastPathComponent
+        return AccountDisplay.label(label, mask: StreamerMode.shared.mask) // streamer: masked — a seat label is an account label
+    }
 
     func mark(of path: String) -> SeatMark { seats.first { $0.path == path }?.mark ?? .unmarked }
 
@@ -113,7 +117,7 @@ extension ModsPageModel {
         checks[item.id] = outcome
     }
 
-    func display(_ path: String) -> String { ClaudeCodeFolders.Folder(path: path).display(home: home) }
+    func display(_ path: String) -> String { ClaudeCodeFolders.Folder(path: path).display(home: home, mask: StreamerMode.shared.mask) } // streamer: masked — a Claude Code folder path
 
     // MARK: Sanduhr's own mod (slice 2)
 

@@ -52,6 +52,7 @@ struct StudioFolders: View {
 /// About: the mod this copy of Sanduhr carries, where its files are, what it reads and never
 /// does, and Check's report, run when the tab opens. Nothing of the mod's is run.
 struct StudioAbout: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     var model: ModsPageModel
 
     var body: some View {
@@ -115,6 +116,7 @@ struct StudioAbout: View {
 /// Layout (slice D): the mod's options, Meters, Style, Label and Motion, for one folder or every
 /// folder where it's on. The preview draws the draft; the sheet's Save writes it by receipt.
 struct StudioLayout: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     var studio: ModStudioModel
     var model: ModsPageModel
     let demo: Bool

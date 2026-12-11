@@ -386,9 +386,9 @@ private struct UsageHeader: View {
         case .notTracked: return "Claude Code activity isn't tracked for \(shownLabel)."
         case .noFolder: return "No Claude Code folder is linked to \(shownLabel)."
         case .live(let folder):
-            return "Live only, from \(ClaudeCodeFolders.Folder(path: folder).display(home: NSHomeDirectory())). Nothing is kept on this Mac."
+            return "Live only, from \(ClaudeCodeFolders.Folder(path: folder).display(home: NSHomeDirectory(), mask: streamer.mask)). Nothing is kept on this Mac." // streamer: masked — a Claude Code folder path
         case .record(let folder, _):
-            return "Kept as a record of \(ClaudeCodeFolders.Folder(path: folder).display(home: NSHomeDirectory())), on this Mac only."
+            return "Kept as a record of \(ClaudeCodeFolders.Folder(path: folder).display(home: NSHomeDirectory(), mask: streamer.mask)), on this Mac only." // streamer: masked — a Claude Code folder path
         }
     }
 }
@@ -519,7 +519,7 @@ private struct UsageOverviewBody: View {
                 if overview.stacked { UsageAgentLegend(stack: AgentStripStack(overview)) }
             }
             HStack(alignment: .top, spacing: 24) {
-                UsageRankedList(title: "Projects", items: overview.projects)
+                UsageRankedList(title: "Projects", items: overview.projects, namesProjects: true)
                 UsageRankedList(title: "Skills", items: overview.skills)
             }
             if hidden || UsageProjectNames.anyHidden(overview.projects.map(\.name)) {
@@ -547,6 +547,13 @@ private struct UsageStat: View {
 struct UsageRankedList: View {
     let title: String
     let items: [UsageRanked]
+    /// The names are projects: streamer mode swaps them for codenames (skills are drawn as they are).
+    var namesProjects = false
+    @ObservedObject private var streamer = StreamerMode.shared
+
+    private var shownItems: [UsageRanked] {
+        namesProjects ? StreamerUsage.ranked(items, mask: streamer.mask) : items // streamer: masked — project names in a ranked list
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -554,7 +561,7 @@ struct UsageRankedList: View {
             if items.isEmpty {
                 Text("Nothing yet").font(.caption).foregroundStyle(.secondary)
             }
-            ForEach(items) { item in
+            ForEach(shownItems) { item in
                 HStack {
                     Text(item.name).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 8)
@@ -634,7 +641,7 @@ private struct UsageRecordsSection: View {
         var text = "Deletes \(VaultStewardship.sizeText(r.bytes)) of session summaries"
         if let day = r.oldestDay { text += " going back to \(UsageDates.long(day))" }
         if let folder = r.folder {
-            text += ", the record of \(ClaudeCodeFolders.Folder(path: folder).display(home: NSHomeDirectory()))"
+            text += ", the record of \(ClaudeCodeFolders.Folder(path: folder).display(home: NSHomeDirectory(), mask: streamer.mask))" // streamer: masked — a Claude Code folder path
         }
         text += ". Claude Code's own logs stay as they are."
         if r.recording, let account = r.account {
@@ -676,7 +683,7 @@ private struct UsageRecordRow: View {
     private var title: String {
         if let agent = record.agent { return UsageRecordCopy.title(agent) }
         guard let account = record.account else { return "Not linked to an account (\(record.shortID))" }
-        let folder = record.folder.map { ClaudeCodeFolders.Folder(path: $0).display(home: home) } ?? ""
+        let folder = record.folder.map { ClaudeCodeFolders.Folder(path: $0).display(home: home, mask: streamer.mask) } ?? "" // streamer: masked — a Claude Code folder path
         return "\(AccountDisplay.label(account, mask: streamer.mask)) · \(folder)" // streamer: masked — account named on a record row
     }
 
