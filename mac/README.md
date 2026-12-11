@@ -2711,7 +2711,7 @@ timer, observer, subscription or image. Rules are pure and tested apart from the
   `Notification.Name.widgetPacksDidChange`, which `WidgetsModel` posts after an install, update or
   uninstall succeeds.
 
-## Streamer mode (2.50.0)
+## Streamer mode (2.51.0)
 
 One switch, Settings ▸ Privacy (also **Streamer mode** in every Sanduhr menu and the widget's context
 menu), turns every account label, Claude Code folder, project, skill, CI runner and weather city
@@ -2884,7 +2884,7 @@ refusal. `ResetShutdownTests` covers the gate (each writer a no-op inside
 - CI runner cards (2.38.0) → the preference `watchersCiRunners` (off when absent); nothing on disk, the cards live in memory
 - Drawers (2.40.0) → the `drawers.*` preferences in `com.626labs.sanduhr.desk` and `~/Library/Application Support/Sanduhr/drawers-journal.json` (mode 0600, holds full paths, so file names); the folders themselves are real folders on the Mac, `~/Desktop/Drawers/<Name>` by default; Reset Sanduhr… puts the files back first and removes the preferences and the journal
 - Agent sources (2.46.0) → `history.@codex.json` and `snapshot.codex.json` in `~/Library/Application Support/Sanduhr/` (see Agent sources); the Vault's `vault/codex/` and `vault/antigravity/` roots; the preferences `sources.primary`, `sources.<id>.color`, `sources.antigravity.on` and `vault.agentStopped.<agent>` in `com.626labs.sanduhr`, and Codex's switch inside the setup's `usage` entry. Reset Sanduhr… removes them with the folder and the domain
-- Streamer mode (2.50.0) → `codenames.json` (mode `0600`, holds real names) and `streamer.json` (mode `0644`, no real name) in `~/Library/Application Support/Sanduhr/`, and `codenames.json.bad` beside them when a damaged book was moved aside; the switch in `UserDefaults` `streamerMode`. Local only; Reset Sanduhr… removes all three (see Streamer mode)
+- Streamer mode (2.51.0) → `codenames.json` (mode `0600`, holds real names) and `streamer.json` (mode `0644`, no real name) in `~/Library/Application Support/Sanduhr/`, and `codenames.json.bad` beside them when a damaged book was moved aside; the switch in `UserDefaults` `streamerMode`. Local only; Reset Sanduhr… removes all three (see Streamer mode)
 - Agent notifications (2.47.0) → `cc-signal-<ms>-<uuid>.json` (and the hidden `.cc-signal-….json.tmp` before its rename) in `~/Library/Application Support/Sanduhr/`, mode 0600, written by the Claude Code hook with a folder path and a session id, deleted as read (Reset removes any left with the folder's other contents); the preferences `agentNotifications.banner`, `.card`, `.threshold`, `.idle` and `.migrated` in `com.626labs.sanduhr`, and the glow's three existing switches in `com.626labs.sanduhr.desk`; turn state is in memory only
 
 ## Controls

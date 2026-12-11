@@ -457,7 +457,7 @@ design.
   stays on this Mac." An update says "updated" in place of "installed".
 - The status line is `WidgetsModel.fileInstallStatus`, beside `ownArtStatus`, cleared when the
   panel opens; the sheet never blocks on a sentence.
-- Streamer mode (2.50.0) is the Mac counterpart of the #440 name mask: a pack made on this Mac reads as its AddOn codename in the status line while it is on (see mac/README.md, Streamer mode).
+- Streamer mode (2.51.0) is the Mac counterpart of the #440 name mask: a pack made on this Mac reads as its AddOn codename in the status line while it is on (see mac/README.md, Streamer mode).
 - **Privacy.** Sanduhr reads only the file you pick, copies the pack into `widgets/<id>/`, sends
   nothing anywhere, and never shows the file to Claude. PRIVACY.md's Mac paragraph (the one that
   starts "On the Mac from 2.36.0") gains the sentence, and the On the Mac table's own-art row gains
