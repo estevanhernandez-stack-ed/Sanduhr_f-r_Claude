@@ -3,7 +3,7 @@ cask "sanduhr" do
   sha256 "c90a45ded28b850d8032711747b7457679664931d07bb8d727127b788bf39b0b"
 
   url "https://github.com/estevanhernandez-stack-ed/Sanduhr_f-r_Claude/releases/download/v#{version}-mac/Sanduhr-#{version}.dmg"
-  name "Sanduhr für Claude"
+  name "Sanduhr Desk"
   desc "Claude.ai usage meters on the desktop, with Claude Code mods and config packs"
   homepage "https://626labs.dev/sanduhr/"
 

@@ -44,8 +44,8 @@ class FakeApp
   end
 
   # The ready-made looks (DeskReadyLooks), id to name.
-  LOOK_NAMES = { 'fold' => 'Fold', 'terminal' => 'Terminal', 'editorial' => 'Editorial', 'marquee' => 'Marquee',
-                 'quiet-corner' => 'Quiet corner' }.freeze
+  LOOK_NAMES = { 'fold' => 'Fold', 'ice' => 'Ice', 'terminal' => 'Terminal', 'editorial' => 'Editorial',
+                 'marquee' => 'Marquee', 'quiet-corner' => 'Quiet corner', 'dashboard' => 'Dashboard' }.freeze
 
   # The Desk's widget keys in Settings' order (DeskLayout.widgets), for Arrange mode's Hidden strip.
   ARRANGE_KNOWN = %w[message clock claude meters nowPlaying watchers meetings].freeze

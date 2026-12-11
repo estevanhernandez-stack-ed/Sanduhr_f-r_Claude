@@ -125,7 +125,7 @@ struct DebugLinkTests {
         #expect(parse("sanduhr://debug/action?name=look&arg=fold").command == .action(.look("fold"), dir: nil))
         #expect(parse("sanduhr://debug/action?name=look&arg=Quiet-Corner").command == .action(.look("quiet-corner"), dir: nil))
         #expect(parse("sanduhr://debug/action?name=look&arg=put-back").command == .action(.lookPutBack, dir: nil))
-        #expect(parse("sanduhr://debug/action?name=look").error?.hasPrefix("look needs arg=<look id> (one of fold, terminal") == true)
+        #expect(parse("sanduhr://debug/action?name=look").error?.hasPrefix("look needs arg=<look id> (one of fold, ice, terminal") == true)
         #expect(parse("sanduhr://debug/action?name=look&arg=../x").command == nil)
         #expect(DebugAction.names.contains("look"))
         #expect(parse("sanduhr://debug/action?name=theme&arg=match-desk").command == .action(.theme("match-desk"), dir: nil))

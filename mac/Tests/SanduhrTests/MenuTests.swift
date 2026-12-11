@@ -22,7 +22,7 @@ struct SanduhrMenuTests {
             "Hide Widget", "-",
             "Deep Work", "Pacing Calculators", "Cooldown Snake", "Camera Fill Light", "Claude Usage…", "-",
             "Refresh", "Settings…", "Set up Sanduhr…", "Arrange Desk…", "Check for Updates…", "What's New…", "Take the Tour…", "-",
-            "Quit Sanduhr für Claude",
+            "Quit Sanduhr Desk",
         ])
         #expect(menu().map(\.header) == [nil, "Tools", nil, nil])
     }

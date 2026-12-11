@@ -13,10 +13,10 @@ struct DeskReadyLook: Equatable, Identifiable {
     let design: DeskDesign
 }
 
-/// The five looks, as auditioned on the owner's Desk (spec 3). Pieces a look does not name shown are hidden, and
+/// The seven looks: five as auditioned on the owner's Desk (spec 3), then Ice and Dashboard, ported from Windows. Pieces a look does not name shown are hidden, and
 /// every look names all ten pieces the Mac draws. Sizes multiply the user's own clock and message sizes.
 enum DeskReadyLooks {
-    static let all: [DeskReadyLook] = [fold, terminal, editorial, marquee, quietCorner]
+    static let all: [DeskReadyLook] = [fold, ice, terminal, editorial, marquee, quietCorner, dashboard]
 
     static func look(_ id: String) -> DeskReadyLook? { all.first { $0.id == id } }
 
@@ -45,6 +45,19 @@ enum DeskReadyLooks {
                 shown("nowPlaying", .mr, 0.9, tilt: 16),
             ]),
             font: DeskFontChoice(family: "Avenir Next Condensed"), ink: ["#ff4fd8", "#7b5cff", "#33e0ff"],
+            plate: false, shadow: true, glow: .off))
+
+    /// Ported from Windows: handwriting in a cold gradient, the message and clock low left, the weather top right.
+    /// Its first two stops sit a step lighter than Windows' (8f5bd6, 3a63e0) so the ink clears the fit's 3:1 floor on
+    /// a near-black wallpaper; at the Windows values the fit put Ice on a plate there.
+    private static let ice = DeskReadyLook(
+        id: "ice", name: "Ice", blurb: "Handwriting in a cold gradient.",
+        fontFallback: "", lightInk: ["#5b2a9e", "#1f3fa8", "#0b6f8a"],
+        design: DeskDesign(
+            layout: layout([
+                shown("message", .bl, 1.0, tilt: 0), shown("clock", .bl, 1.3, tilt: 0), shown("weather", .tr, 1.0, tilt: 0),
+            ]),
+            font: DeskFontChoice(family: BundledFonts.family), ink: ["#9d6ef0", "#5f86ff", "#33fdff"],
             plate: false, shadow: true, glow: .off))
 
     private static let terminal = DeskReadyLook(
@@ -81,6 +94,20 @@ enum DeskReadyLooks {
             ]),
             font: DeskFontChoice(family: "DIN Condensed"), ink: ["#ffb347", "#ffd08a"], plate: false, shadow: false,
             glow: .strength(0.6)))
+
+    /// Ported from Windows: rings and watchers on plates. Windows takes its ink from the wallpaper; the Mac look has no
+    /// auto ink, so this one is light with a dark `lightInk`, on a plate, in the system font. Meetings take the
+    /// launcher's bottom-center spot (the Mac has no launcher).
+    private static let dashboard = DeskReadyLook(
+        id: "dashboard", name: "Dashboard", blurb: "Rings, watchers and meetings on plates.",
+        fontFallback: "", lightInk: ["#1e2530"],
+        design: DeskDesign(
+            layout: layout([
+                shown("clock", .tr, 1.0, tilt: 0), shown("meters", .mr, 1.0, tilt: 0, style: .ring),
+                shown("telemetry", .mr, 1.0, tilt: 0, style: .ring), shown("watchers", .br, 1.0, tilt: 0),
+                shown("meetings", .bc, 1.0, tilt: 0),
+            ]),
+            font: DeskFontChoice(family: ""), ink: ["#eef2f7"], plate: true, shadow: true, glow: .off))
 
     private static let quietCorner = DeskReadyLook(
         id: "quiet-corner", name: "Quiet corner", blurb: "Everything small, low in one corner.",
