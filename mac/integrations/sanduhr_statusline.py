@@ -56,6 +56,7 @@ Usage: sanduhr_statusline.py                                    print the Sanduh
 """
 import base64
 import binascii
+import hashlib
 import json
 import os
 import re
@@ -389,9 +390,55 @@ def seat_label(env=None):
             label = row.get("label")
             if not isinstance(label, str):
                 return None
+            label = streamer_label(support, row.get("account_ref"), label)
+            if label is None:
+                return None
             label = "".join(c for c in label if unicodedata.category(c)[0] != "C").strip()
             return label[:LABEL_MAX] or None
     return None
+
+
+STREAMER_FILE = "streamer.json"
+STREAMER_MAX_BYTES = 64 * 1024
+STREAMER_SCHEMA_VERSION = 1
+
+
+def streamer_label(support, account_ref, label):
+    """The label this seat's line may show while streamer mode may be on (streamer.json beside
+    seats.json, written by the app, no real name in it). Missing file: the real label (streamer
+    mode was never used). `on` false: the real label. On: the account's codename, or the real label
+    for a ref ticked Show the real name. Present but unreadable, another schema, or on with no
+    entry for the ref: None, so a stale or broken file never leaks the real name."""
+    path = os.path.join(support, STREAMER_FILE)
+    if not os.path.exists(path):
+        return label
+    try:
+        with open(path, "rb") as f:
+            raw = f.read(STREAMER_MAX_BYTES + 1)
+        if len(raw) > STREAMER_MAX_BYTES:
+            return None
+        doc = json.loads(raw.decode("utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(doc, dict):
+        return None
+    version = doc.get("schema_version")
+    if isinstance(version, bool) or version != STREAMER_SCHEMA_VERSION:
+        return None
+    on = doc.get("on")
+    if not isinstance(on, bool):
+        return None
+    if not on:
+        return label
+    if not isinstance(account_ref, str) or not account_ref:
+        return None
+    ref = hashlib.sha256(account_ref.encode("utf-8")).hexdigest()[:8]
+    shown = doc.get("shown")
+    if isinstance(shown, list) and ref in shown:
+        return label
+    accounts = doc.get("accounts")
+    code = accounts.get(ref) if isinstance(accounts, dict) else None
+    return code if isinstance(code, str) else None
 
 
 def load_snapshot():
