@@ -338,6 +338,11 @@ final class DeskModel {
 
     /// The widget's last numbers (see `update`).
     @ObservationIgnored private var usage = DeskUsage()
+    /// Streamer mode's mask (AppDelegate hands over the shared one and every change to it): the
+    /// Claude line names the account by its codename while it is on. Setting it redraws the line.
+    @ObservationIgnored var streamerMask: StreamerMask = .off {
+        didSet { refreshClaude() }
+    }
     /// The numbers last handed over, for Settings' previews (item 68): they feed their own model
     /// the same input, so its rows come from the same functions.
     var lastUsage: DeskUsage { usage }
@@ -679,7 +684,7 @@ final class DeskModel {
     /// Runs on every update and once a minute, so pace ticks and staleness move with the clock.
     func refreshClaude(now: Date = Date()) {
         // The sign-in reminder switch is read here, so flipping it shows at once (SignInReminder).
-        var usage = self.usage
+        var usage = self.usage.masked(streamerMask) // streamer: masked — the Desk's Claude line names the account
         usage.signInReminder = SignInReminder.isOn(in: UserDefaults.desk)
         meters = Self.meterRows(usage.usage, now: now)
         // Settings' list of limits waits for the new account's numbers.

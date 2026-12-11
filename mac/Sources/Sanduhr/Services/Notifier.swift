@@ -226,9 +226,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// Posts the banner; call it only when `accountBannerAllowed` (ExpiredAccountNotice.toNotify checks it).
-    func accountExpired(_ label: String) {
+    func accountExpired(_ label: String, mask: StreamerMask = .off) {
         let content = UNMutableNotificationContent()
-        content.title = ExpiredAccountNotice.title(label)
+        content.title = ExpiredAccountNotice.title(label, mask: mask) // streamer: masked — account named in a banner
         content.body = ExpiredAccountNotice.body
         content.sound = nil
         UNUserNotificationCenter.current().add(

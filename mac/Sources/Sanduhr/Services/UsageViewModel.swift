@@ -531,7 +531,7 @@ final class UsageViewModel {
                                                      bannerAllowed: Notifier.shared.accountBannerAllowed)
         guard !announce.isEmpty else { return }
         expiredNotified.formUnion(announce)
-        for label in announce.sorted() { Notifier.shared.accountExpired(label) }
+        for label in announce.sorted() { Notifier.shared.accountExpired(label, mask: StreamerMode.shared.mask) }
     }
 
     private func forgetAnswer(_ label: String) {

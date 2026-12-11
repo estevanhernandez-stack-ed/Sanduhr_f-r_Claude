@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Sparkle
 import SwiftUI
 
@@ -75,6 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Installed font packs' faces, the same way: this process only, before any view draws.
         PackFonts.shared.sync()
         NSApp.setActivationPolicy(.accessory)
+        followStreamerMode()
         // A quit Apple Event (a script, logging out) ends any sheet first, or AppKit answers it
         // "user canceled" while the Welcome sheet is up (AppQuit).
         NSAppleEventManager.shared().setEventHandler(
@@ -420,6 +422,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DeskController.shared.model.updateSources(DeskSourceInput.make(
             setup: SetupStore.load(), sources: AgentSourceSettings.load(), codex: reading,
             demo: viewModel.demo, now: Date()))
+    }
+
+    private var streamerSink: AnyCancellable?
+
+    /// The Desk's Claude line follows streamer mode: the switch, a shuffle, a rename or a shown change
+    /// hands it the mask again, so the account name flips at once. The hop lets the change land first.
+    private func followStreamerMode() {
+        DeskController.shared.model.streamerMask = StreamerMode.shared.mask
+        streamerSink = StreamerMode.shared.objectWillChange.sink { _ in
+            DispatchQueue.main.async {
+                DeskController.shared.model.streamerMask = StreamerMode.shared.mask
+            }
+        }
     }
 
     /// Claude usage as the last update saw it, to tell a switch from an ordinary refresh.
@@ -947,7 +962,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The Accounts submenu as it stands, nil with fewer than two accounts.
     func currentAccountsMenu() -> AccountsMenu? {
         SanduhrMenu.accounts(viewModel.accountLabels, active: viewModel.activeAccount,
-                             inUse: viewModel.accountsInUse)
+                             inUse: viewModel.accountsInUse, mask: StreamerMode.shared.mask)
     }
 
     @objc private func menuItemChosen(_ sender: NSMenuItem) {
