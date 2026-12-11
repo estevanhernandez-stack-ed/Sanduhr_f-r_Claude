@@ -213,7 +213,7 @@ struct AccountsSubmenu: View {
             ForEach(accounts.items, id: \.label) { item in
                 Toggle(item.title, isOn: Binding(
                     get: { item.checked },
-                    set: { _ in vm.switchAccount(to: item.label) }))
+                    set: { _ in vm.switchAccount(to: item.label) })) // streamer: key — switches by the real label; the row's title is the masked one
             }
             Divider()
             Button(AccountsMenu.manage, action: onManage)

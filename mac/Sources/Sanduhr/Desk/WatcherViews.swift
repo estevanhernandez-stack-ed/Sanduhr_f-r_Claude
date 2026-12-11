@@ -177,7 +177,7 @@ private struct DeskWatcherRow: View {
             HStack(alignment: .firstTextBaseline, spacing: size * 0.45) {
                 WatcherDot(state: watcher.state, size: size * 0.55)
                     .alignmentGuide(.firstTextBaseline) { d in d[.bottom] - size * 0.08 }
-                Text(watcher.title)
+                Text(watcher.title) // streamer: masked — the Desk model hands over watchers already masked
                     .lineLimit(1)
                     .underline(hovering && watcher.link != nil)
                 Text(WatcherText.elapsed(watcher.elapsed(now: now)))

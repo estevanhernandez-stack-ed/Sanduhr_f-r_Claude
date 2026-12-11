@@ -97,7 +97,9 @@ struct SeatInstructionsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if part.nodes.isEmpty { SeatCaption("No managed CLAUDE.md, no CLAUDE.md in the folder and no rules.") }
-            ForEach(part.nodes) { InstructionNodeRow(node: $0, title: SeatInstructionTitles.title($0, in: part.nodes, hideNames: hideNames)) }
+            ForEach(part.nodes) { // streamer: masked — an instruction file's path can name a project's folder
+                InstructionNodeRow(node: $0, title: streamer.mask.paths(SeatInstructionTitles.title($0, in: part.nodes, hideNames: hideNames)))
+            }
             if let leak = part.leak { SeatCaption(leak, color: .orange) }
             if !part.excludes.isEmpty {
                 SeatSubHeading("claudeMdExcludes")

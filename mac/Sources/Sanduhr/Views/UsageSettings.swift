@@ -442,7 +442,7 @@ private struct UsageTabContent: View {
 
     /// The Meters tab's reload: the account, the accounts, the window, the overlay, hidden limits.
     private var metersKey: String {
-        [label, vm.accountLabels.joined(separator: ","), page.metersWindow.rawValue, String(page.metersOverlay(vm)),
+        [label, vm.accountLabels.joined(separator: ","), page.metersWindow.rawValue, String(page.metersOverlay(vm)), // streamer: key — a reload key, never drawn
          vm.hiddenTiers.map(\.rawValue).sorted().joined(separator: ",")].joined(separator: "|")
     }
 }
@@ -520,7 +520,7 @@ private struct UsageOverviewBody: View {
             }
             HStack(alignment: .top, spacing: 24) {
                 UsageRankedList(title: "Projects", items: overview.projects, namesProjects: true)
-                UsageRankedList(title: "Skills", items: overview.skills)
+                UsageRankedList(title: "Skills", items: overview.skills, namesSkills: true) // streamer: masked — namesSkills draws the codenames
             }
             if hidden || UsageProjectNames.anyHidden(overview.projects.map(\.name)) {
                 UsageCaption(UsageProjectNames.hiddenCaption)
@@ -547,12 +547,15 @@ private struct UsageStat: View {
 struct UsageRankedList: View {
     let title: String
     let items: [UsageRanked]
-    /// The names are projects: streamer mode swaps them for codenames (skills are drawn as they are).
+    /// The names are projects: streamer mode swaps them for codenames.
     var namesProjects = false
+    /// The names are skills: streamer mode swaps them for codenames, in a category of their own.
+    var namesSkills = false
     @ObservedObject private var streamer = StreamerMode.shared
 
     private var shownItems: [UsageRanked] {
-        namesProjects ? StreamerUsage.ranked(items, mask: streamer.mask) : items // streamer: masked — project names in a ranked list
+        if namesSkills { return StreamerUsage.skills(items, mask: streamer.mask) } // streamer: masked — skill names in a ranked list
+        return namesProjects ? StreamerUsage.ranked(items, mask: streamer.mask) : items // streamer: masked — project names in a ranked list
     }
 
     var body: some View {

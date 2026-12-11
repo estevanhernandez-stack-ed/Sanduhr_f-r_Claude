@@ -318,6 +318,7 @@ enum ConfigCatalog {
             }
         }
         func chip(_ id: String, _ seat: Seat, _ state: CatalogChipState) {
+            // streamer: key — the chip keeps the real label; every view draws it through CatalogChip.shownLabel
             cards[id]?.chips.append(CatalogChip(seat: seat.path, label: seat.label, mark: seat.mark, state: state))
         }
         func problem(_ id: String, _ text: [String]) {
@@ -471,18 +472,19 @@ enum ConfigCatalog {
     }
 
     /// What needs a look in one seat: declared and not installed, a folder that's gone, turned
-    /// on from two sources. Seat labels only.
+    /// on from two sources. Seat labels only. The text carries the real label; the card draws it
+    /// through `AccountDisplay.relabel`.
     static func problems(_ items: [ModItem], seat: Seat) -> [String] {
         var out: [String] = []
         if items.contains(where: { $0.state == .missing }) {
-            out.append("Its folder is missing in \(seat.label).")
+            out.append("Its folder is missing in \(seat.label).") // streamer: key — relabeled on screen
         } else if items.contains(where: { $0.state == .on && $0.path == nil && $0.origin != .installed(marketplace: "synced") }) {
-            out.append("Turned on in \(seat.label) but not installed on this Mac.")
+            out.append("Turned on in \(seat.label) but not installed on this Mac.") // streamer: key — relabeled on screen
         }
         // A session's own copy loads in that session alone: beside a kept copy of the same mod (item
         // 75, slice F) or the one it is a new version of, it isn't the mod on twice.
         let on = Set(items.filter { $0.state == .on }.map(source))
-        if on.count > 1 { out.append("On twice in \(seat.label): \(on.sorted().joined(separator: " and ")).") }
+        if on.count > 1 { out.append("On twice in \(seat.label): \(on.sorted().joined(separator: " and ")).") } // streamer: key — relabeled on screen
         return out
     }
 
@@ -584,8 +586,8 @@ enum ConfigCatalog {
             let (seat, scan) = pair
             guard !scan.unreadableFiles.isEmpty || scan.partial, !(demo && seat.isWork) else { return nil }
             return scan.unreadableFiles.isEmpty
-                ? "\(seat.label): a folder walk stopped at its limit, so what's listed may be partial. See By Folder."
-                : "\(seat.label): some files couldn't be read. See By Folder."
+                ? "\(seat.label): a folder walk stopped at its limit, so what's listed may be partial. See By Folder." // streamer: key — relabeled on screen
+                : "\(seat.label): some files couldn't be read. See By Folder." // streamer: key — relabeled on screen
         }
     }
 

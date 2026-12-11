@@ -148,7 +148,8 @@ private struct ImportRecordRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text("Imported \(record.label)" + (folder.map { " into \($0)" } ?? "") + " \(record.at.formatted(date: .abbreviated, time: .shortened)), \(record.steps.filter { $0.kind != .folder && $0.kind != .settingsFile && $0.kind != .envObject && $0.kind != .marketplace }.count) items")
+            // streamer: masked — the pack's label is the account label of the folder it was made from
+            Text("Imported \(AccountDisplay.label(record.label, mask: streamer.mask))" + (folder.map { " into \($0)" } ?? "") + " \(record.at.formatted(date: .abbreviated, time: .shortened)), \(record.steps.filter { $0.kind != .folder && $0.kind != .settingsFile && $0.kind != .envObject && $0.kind != .marketplace }.count) items")
                 .font(.caption).foregroundStyle(.secondary)
             if running { ProgressView().controlSize(.small) }
             Button("Undo Import…") { undoing = true }

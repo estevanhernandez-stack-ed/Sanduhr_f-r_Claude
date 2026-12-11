@@ -69,7 +69,7 @@ struct UsageMetersTab: View {
 
     private var legend: some View {
         HStack(spacing: 12) {
-            ForEach(vm.accountLabels, id: \.self) { account in
+            ForEach(vm.accountLabels, id: \.self) { account in // streamer: key — iterates the labels; each is drawn by AccountName
                 HStack(spacing: 5) {
                     Circle()
                         .fill(Color.hex(MeterHistoryChart.color(for: account, in: vm.accountLabels)))

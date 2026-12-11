@@ -34,7 +34,7 @@ final class WhatsNewWindowController {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 620),
                              styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
-            w.title = WhatsNewView.title
+            w.title = WhatsNewView.title // streamer: notname — a window title of fixed copy
             w.titleVisibility = .hidden
             w.titlebarAppearsTransparent = true
             w.isMovableByWindowBackground = true

@@ -45,6 +45,14 @@ enum StreamerUsage {
         }
     }
 
+    /// A ranked list of skills (Overview) as it is drawn: each skill reads its own codename.
+    static func skills(_ items: [UsageRanked], mask: StreamerMask) -> [UsageRanked] {
+        guard mask.on else { return items }
+        return items.map {
+            UsageRanked(name: mask.name(.skill, $0.name), total: $0.total, byAgent: $0.byAgent) // streamer: masked — a skill name in a ranked list
+        }
+    }
+
     /// A folder name in Claude Code's `projects` directory (`-Users-me-code-alpha`: the path with
     /// its separators turned to dashes). It is not a directory's leaf, so it is a project name
     /// of its own.

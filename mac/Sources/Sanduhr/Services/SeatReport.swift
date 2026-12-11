@@ -506,7 +506,7 @@ enum SeatInstructions {
         var part = SeatReport.InstructionsPart()
         var nodes: [SeatReport.InstructionNode] = []
         var visited = Set<String>()
-        func display(_ p: String) -> String { ClaudeCodeFolders.Folder(path: p).display(home: home) }
+        func display(_ p: String) -> String { ClaudeCodeFolders.Folder(path: p).display(home: home) } // streamer: key — a node's title is drawn through mask.paths (InstructionNodeRow)
         func add(_ path: String, kind: SeatReport.InstructionNode.Kind, depth: Int, gate: String? = nil) {
             let p = AccountData.normalized(path)
             var node = SeatReport.InstructionNode(id: nodes.count, kind: kind, title: display(p), depth: depth, gate: gate)

@@ -126,7 +126,8 @@ final class IntegrationsModel {
     /// The input for Test with live data: Sanduhr's current numbers and the folder's latest
     /// session (item 63b).
     func liveStatuslineInput(folder: String) async -> StatuslineLiveInput.Result {
-        await Task.detached(priority: .userInitiated) { StatuslineLiveInput.build(folder: folder) }.value
+        let withCwd = !StreamerMode.shared.isOn // streamer: masked — a statusline prints the working folder as the project's name
+        return await Task.detached(priority: .userInitiated) { StatuslineLiveInput.build(folder: folder, withCwd: withCwd) }.value
     }
 
     /// The mods `folder` loads that draw status entries in Claude Code's status area (item 63b).

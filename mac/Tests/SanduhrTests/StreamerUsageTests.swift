@@ -124,4 +124,34 @@ struct StreamerUsageTests {
         #expect(!on.contains(sentinel))
         #expect(on == mask.folder(folder.path))
     }
+
+    // MARK: skills
+
+    @Test func skillsInARankedListReadCodenames() {
+        let mask = onMask()
+        let items = [UsageRanked(name: "qxSkill", total: 9), UsageRanked(name: "qxOther", total: 4)]
+        let shown = StreamerUsage.skills(items, mask: mask)
+        #expect(shown.map(\.name) == [mask.name(.skill, "qxSkill"), mask.name(.skill, "qxOther")])
+        #expect(!shown.map(\.name).joined().contains("qx"))
+        #expect(shown.map(\.total) == [9, 4])
+        #expect(StreamerUsage.skills(items, mask: .off) == items)
+        // a skill is not a project: its codename comes from its own category
+        #expect(shown[0].name != StreamerUsage.ranked(items, mask: mask)[0].name)
+    }
+
+    @Test func theSessionExpansionNamesSkillsByCodename() {
+        let mask = onMask()
+        let base = session(name: "plain")
+        let s = VaultSessionInfo(uuid: base.uuid, root: base.root, projectKey: base.projectKey, projectName: base.projectName,
+                                 cwd: nil, firstTs: base.firstTs, lastTs: base.lastTs, total: base.total, byModel: base.byModel,
+                                 bySkill: ["qxSkill": 500, "qxOther": 300], byDay: base.byDay, cache: nil, agentCount: 0, agentTokens: 0)
+        let on = UsageLedger.detail(s, recordTitle: "Rec", mask: mask)
+        let line = on.first { $0.hasPrefix("Skills:") }
+        #expect(line != nil)
+        #expect(line?.contains("qx") == false)
+        #expect(line?.contains(mask.name(.skill, "qxSkill")) == true)
+        let off = UsageLedger.detail(s, recordTitle: "Rec")
+        #expect(off.contains { $0.hasPrefix("Skills:") && $0.contains("qxSkill") })
+        #expect(line?.contains("500") == true)   // the numbers stay
+    }
 }

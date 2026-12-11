@@ -164,7 +164,7 @@ final class SettingsWindowController {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: SettingsPreviewFold.defaultWindowHeight),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
                              backing: .buffered, defer: false)
-            w.title = "Sanduhr Settings"
+            w.title = "Sanduhr Settings" // streamer: notname — a window title of fixed copy
             w.isReleasedWhenClosed = false
             w.minSize = NSSize(width: 640, height: 480)
             let host = NSHostingView(rootView: SettingsRoot(

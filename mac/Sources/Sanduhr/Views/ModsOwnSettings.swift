@@ -194,7 +194,7 @@ struct MetersModRow: View {
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let note = model.ownNotes[row.folder], !note.text.isEmpty {
-                Text(note.text)
+                Text(streamer.mask.paths(note.text)) // streamer: masked — a note can name a project's folder
                     .font(.caption)
                     .foregroundStyle(note.kind == .info ? Color.secondary : (note.kind == .warning ? Color.orange : Color.hex("f87171")))
                     .fixedSize(horizontal: false, vertical: true)

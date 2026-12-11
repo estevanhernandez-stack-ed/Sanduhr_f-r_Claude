@@ -12,6 +12,23 @@ enum AccountDisplay {
         mask.name(.account, label) // streamer: masked — account label on screen
     }
 
+    /// A Mods note that spells a seat's label out ("Turned on in Work but not installed", "Work:
+    /// some files couldn't be read") with the label read as its codename. Only the places the
+    /// notes put a label are rewritten, so a label that is a common word costs nothing elsewhere.
+    /// The longest label goes first, so one that contains another is not cut short.
+    static func relabel(_ text: String, labels: [String], mask: StreamerMask) -> String {
+        guard mask.on else { return text }
+        var out = text
+        for real in labels.sorted(by: { $0.count > $1.count }) where !real.isEmpty {
+            let code = label(real, mask: mask)
+            if out.hasPrefix(real + ": ") { out = code + out.dropFirst(real.count) }
+            for end in [".", ":", " but "] {
+                out = out.replacingOccurrences(of: " in \(real)\(end)", with: " in \(code)\(end)")
+            }
+        }
+        return out
+    }
+
     /// The chip's or the Desk line's text: a label, or "Work (in use)". The suffix is ours, not a name.
     static func chip(_ text: String, mask: StreamerMask) -> String {
         guard mask.on else { return text }

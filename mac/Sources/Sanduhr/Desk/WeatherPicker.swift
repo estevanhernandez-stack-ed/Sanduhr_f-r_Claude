@@ -23,7 +23,7 @@ enum WeatherPicker {
     static func rows(_ places: [WeatherPlace], hides: (WeatherPlace) -> Bool, codename: (WeatherPlace) -> String) -> [String] {
         var seen: [String: Int] = [:]
         return places.map { place in
-            let text = hides(place) ? (region(place) ?? codename(place)) : place.label
+            let text = hides(place) ? (region(place) ?? codename(place)) : place.label // streamer: masked — a place the mask hides reads as its region or codename
             let n = (seen[text] ?? 0) + 1
             seen[text] = n
             return n == 1 ? text : "\(text) (\(n))"

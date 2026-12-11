@@ -22,7 +22,7 @@ final class ChatDesignWindowController: NSObject, NSWindowDelegate {
         let w = window ?? NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 560),
                                    styleMask: [.titled, .closable, .resizable],
                                    backing: .buffered, defer: false)
-        w.title = SetupCopy.designButton
+        w.title = SetupCopy.designButton // streamer: notname — a window title of fixed copy
         w.isReleasedWhenClosed = false
         w.delegate = self
         w.contentView = NSHostingView(rootView: ChatDesignView(model: model))

@@ -225,7 +225,7 @@ struct UsageSessionsTab: View {
             let inScope = shown.reduce(0) { $0 + ($1.scoped > 0 ? 1 : 0) }
             UsageCaption("\(shown.count) sessions, \(inScope) with tokens in \(page.scope == .all ? "the record" : page.scope.title). Times are wall clock; tokens are input plus output.")
         }
-        if choices.names == .hidden || UsageProjectNames.anyHidden(page.rows.prefix(200).map(\.session.projectName)) {
+        if choices.names == .hidden || UsageProjectNames.anyHidden(page.rows.prefix(200).map(\.session.projectName)) { // streamer: key — only asks whether a hidden-name code is among them
             UsageCaption(UsageProjectNames.hiddenCaption)
         }
         if let exportNote {
@@ -364,7 +364,7 @@ private struct LedgerRowView: View, Equatable {
     /// The project, and with an agent other than Claude Code in the list the row's agent after it.
     private var projectCell: some View {
         HStack(spacing: 6) {
-            Text(row.projectText).lineLimit(1).truncationMode(.middle)
+            Text(row.projectText).lineLimit(1).truncationMode(.middle) // streamer: masked — the list is built from StreamerUsage.rows
             if showsAgent {
                 Text(row.agent.burnName).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
