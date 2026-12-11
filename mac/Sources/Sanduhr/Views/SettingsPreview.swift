@@ -28,7 +28,7 @@ enum SettingsPreviewKind: String, CaseIterable {
         case .general: .menuBar
         case .integrations: .integrations
         case .mods: .mods
-        case .credentials, .usage, .notifications, .lockScreen, .weather, .widgets, .drawers, .themes, .updates, .about: nil
+        case .credentials, .usage, .notifications, .privacy, .lockScreen, .weather, .widgets, .drawers, .themes, .updates, .about: nil
         }
     }
 

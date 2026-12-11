@@ -4,7 +4,7 @@ import Foundation
 /// clock menu all hand these to AppDelegate.perform, so one choice does the same thing from
 /// any of them.
 enum MenuCommand: Int, CaseIterable {
-    case showHide, deepWork, pacing, snake, cameraLight, usage, refresh, settings, setup, arrangeDesk, checkForUpdates, whatsNew, tour, quit
+    case showHide, deepWork, pacing, snake, cameraLight, usage, refresh, settings, setup, arrangeDesk, streamer, checkForUpdates, whatsNew, tour, quit
 }
 
 /// One item: its title, its Command-key equivalent ("" for none), whether it shows a checkmark,
@@ -37,9 +37,10 @@ enum SanduhrMenu {
     /// Claude Usage page (item 48). What's New… (item 57) reopens the release highlights, Take the Tour… (item 61) the welcome tour. Set up Sanduhr… (2.41.0) opens the setup window.
     /// Arrange Desk… (item 60) starts Arrange mode on the desktop; with `deskOn` false it is off,
     /// and says why. `allSettings` names Settings… "All Settings…", for a menu that also has a
-    /// page's own Settings item (the Desk clock's and message's menus, the meter menus).
+    /// page's own Settings item (the Desk clock's and message's menus, the meter menus). `streamer` is
+    /// streamer mode's switch: Streamer mode is checked and says "Streamer mode on" under it while it is on.
     static func groups(widgetVisible: Bool, deepWork: Bool, pacing: Bool, snake: Bool,
-                       cameraLight: Bool = false, deskOn: Bool = true,
+                       cameraLight: Bool = false, deskOn: Bool = true, streamer: Bool = false,
                        allSettings: Bool = false) -> [MenuGroup] {
         [
             MenuGroup(entries: [
@@ -58,6 +59,8 @@ enum SanduhrMenu {
                 MenuEntry(command: .setup, title: SetupCopy.menuItem),
                 MenuEntry(command: .arrangeDesk, title: DeskArrangeCopy.menuItem, enabled: deskOn,
                           note: deskOn ? nil : DeskArrangeCopy.settingsDeskOff),
+                MenuEntry(command: .streamer, title: SettingsNames.streamerMode, checked: streamer,
+                          note: streamer ? SettingsNames.streamerIndicatorName : nil),
                 MenuEntry(command: .checkForUpdates, title: SettingsNames.checkForUpdates),
                 MenuEntry(command: .whatsNew, title: "What's New…"),
                 MenuEntry(command: .tour, title: "Take the Tour…"),

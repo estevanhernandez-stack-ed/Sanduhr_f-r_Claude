@@ -48,6 +48,13 @@ steps:
       window: settings
       contains: { text: Each limit }
   - do: settings
+    arg: privacy
+  # Privacy (streamer mode's page): the switch, what it cannot hide, Show the real name and Shuffle.
+  - expect_state: { settings_section: privacy, settings_preview: null }
+  - expect:
+      window: settings
+      contains: { text: What streamer mode cannot hide }
+  - do: settings
     arg: deskLayout
   # Desk (raw value deskLayout): its switch is at the top, and Clicks moved here.
   - expect_state: { settings_section: deskLayout, settings_preview: layout }

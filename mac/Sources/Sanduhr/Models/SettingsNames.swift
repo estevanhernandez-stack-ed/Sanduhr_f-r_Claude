@@ -63,6 +63,11 @@ enum SettingsNames {
     /// About: the sheet that removes what Sanduhr wrote, Claude Code entries first (slice 5).
     static let resetSanduhr = "Reset Sanduhr…"
 
+    /// Streamer mode: the menus' item (key `streamerMode`), and Privacy's section.
+    static let streamerMode = "Streamer mode"
+    /// The menus' status line, the widget's eye-slash as spoken and the banner's tooltip while it is on.
+    static let streamerIndicatorName = "Streamer mode on"
+
     /// Every current name, with the page it lives on.
     static let table: [(name: String, page: SettingsSection)] = [
         (menuBarShows, .general), (showMenuBarItem, .general), (meetingsMenu, .general),
@@ -77,7 +82,7 @@ enum SettingsNames {
         (listMode, .message), (textMode, .message),
         (linkFolder, .credentials),
         (weatherLookUp, .weather), (weatherShowAs, .weather),
-        (resetSanduhr, .about),
+        (resetSanduhr, .about), (streamerMode, .privacy),
     ]
 
     /// Names that are gone, each with the name that replaced it. None may appear in a menu, the

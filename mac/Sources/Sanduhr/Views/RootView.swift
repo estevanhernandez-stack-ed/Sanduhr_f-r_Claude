@@ -275,10 +275,14 @@ struct SanduhrMenuItems: View {
     private func menuRows(_ entries: [MenuEntry]) -> some View {
         ForEach(entries, id: \.command) { entry in
             let row = Group {
-                if [.deepWork, .pacing, .snake, .cameraLight].contains(entry.command) {
-                    Toggle(entry.title, isOn: Binding(
+                if [.deepWork, .pacing, .snake, .cameraLight, .streamer].contains(entry.command) {
+                    Toggle(isOn: Binding(
                         get: { entry.checked },
-                        set: { _ in withAnimation { app.perform(entry.command) } }))
+                        set: { _ in withAnimation { app.perform(entry.command) } })) {
+                        // Streamer mode says it is on under its name, as the menu bar's menu does.
+                        Text(entry.title)
+                        if let note = entry.note { Text(note) }
+                    }
                 } else if let note = entry.note {
                     // An item that is off says why (Arrange Desk… while Desk is off).
                     Button { app.perform(entry.command) } label: {
