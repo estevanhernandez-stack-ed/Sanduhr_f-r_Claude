@@ -37,6 +37,9 @@ final class StreamerMode: ObservableObject {
     private let userNames: [String]
     private let saveDelay: Duration
     private var dirty = false
+    /// The linked seats as `seats.json` lists them, nil until the first sync tells us.
+    private var seats: [SeatSnapshots.Seat]?
+    private var writingStreamerFile = false
     private var saveTask: Task<Void, Never>?
 
     init(supportDir: URL = HandoffFiles.support, defaults: UserDefaults = .standard, home: String = NSHomeDirectory(),
@@ -55,6 +58,25 @@ final class StreamerMode: ObservableObject {
 
     /// `~/Library/Application Support/Sanduhr/codenames.json`.
     var bookFile: URL { supportDir.appendingPathComponent(Codenames.fileName) }
+    /// `streamer.json`, beside `seats.json`: what the statusline reads. Holds no real name.
+    var streamerFile: URL { supportDir.appendingPathComponent(StreamerFile.fileName) }
+
+    /// The seat list changed (`SeatMeters` just rewrote `seats.json`): `streamer.json` follows.
+    func setSeats(_ seats: [SeatSnapshots.Seat]) {
+        guard seats != self.seats else { return }
+        self.seats = seats
+        writeStreamerFile()
+    }
+
+    /// Rewrites `streamer.json`: only once streamer mode has been on (while on, or when the file is
+    /// there to be turned off), and not before the first seat sync. Nothing after Reset.
+    private func writeStreamerFile() {
+        guard !writingStreamerFile, !ResetGate.isOn, let seats else { return }
+        guard isOn || FileManager.default.fileExists(atPath: streamerFile.path) else { return }
+        writingStreamerFile = true
+        defer { writingStreamerFile = false }
+        StreamerFile.write(StreamerFile.payload(on: isOn, seats: seats, mask: mask), to: streamerFile)
+    }
 
     func setOn(_ on: Bool) {
         guard on != isOn else { return }
@@ -67,6 +89,7 @@ final class StreamerMode: ObservableObject {
         }
         mask = makeMask(on: on)
         isOn = on
+        writeStreamerFile()
     }
 
     /// Shuffle codenames: a new salt and an empty map. The allowlist and the picked names are kept.
@@ -124,6 +147,7 @@ final class StreamerMode: ObservableObject {
     private func noteAssigned(_ category: CodenameCategory) {
         dirty = true
         scheduleSave()
+        if category == .account { writeStreamerFile() }
     }
 
     private func scheduleSave() {
@@ -140,6 +164,7 @@ final class StreamerMode: ObservableObject {
     private func changed() {
         dirty = true
         flush()
+        writeStreamerFile()
         revision += 1
     }
 
