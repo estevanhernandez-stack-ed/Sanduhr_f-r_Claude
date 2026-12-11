@@ -590,18 +590,18 @@ extension PackValidator {
                     continue
                 }
                 if case .value(let sheet) = pack.load(s.path) {
-                    for m in checkPixelSheet(s.path, sheet, s.w, s.h, maxIndex: maxIndex, label: s.label) { rep.err(m) }
+                    for m in checkPixelSheet(s.path, sheet, s.w, s.h, maxIndex: maxIndex, label: s.label) { rep.err(m) } // streamer: notname — a sprite sheet's own label
                 }
                 continue
             }
             guard let (pw, ph) = checkPng(rep, s.path, bytes) else { continue }
             if pw % s.w != 0 || ph % s.h != 0 {
-                rep.err("\(s.path): sheet is \(pw)x\(ph), not a whole number of \(s.w)x\(s.h) frames (\(s.label))")
+                rep.err("\(s.path): sheet is \(pw)x\(ph), not a whole number of \(s.w)x\(s.h) frames (\(s.label))") // streamer: notname — a sprite sheet's own label
                 continue
             }
             let cells = (pw / s.w) * (ph / s.h)
             if maxIndex >= Double(cells) {
-                rep.err("\(s.path): animations use frame index \(formatIndex(maxIndex)) but the sheet has only \(cells) frames (\(s.label))")
+                rep.err("\(s.path): animations use frame index \(formatIndex(maxIndex)) but the sheet has only \(cells) frames (\(s.label))") // streamer: notname — a sprite sheet's own label
             }
         }
     }

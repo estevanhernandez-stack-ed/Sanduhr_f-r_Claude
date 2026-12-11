@@ -9,7 +9,7 @@ enum UsagePageLoader {
     /// closed days per the hot-day rule (none at all when degraded).
     static func overview(_ source: UsageSource, names: ProjectNamesChoice, live: CCLogReader?,
                          vault: VaultReader, now: Date = Date(), calendar: Calendar = .current,
-                         displayName: @escaping (String) -> String = CCProjectName.displayName) -> UsageOverview? {
+                         displayName: @escaping (String) -> String = CCProjectName.displayName) -> UsageOverview? { // streamer: key — builds the stored project names; the views mask them
         let today = CCLocalDay(now, calendar: calendar)
         let agents = agentWindows(vault: vault, today: today)
         guard source.folder != nil, let live else {

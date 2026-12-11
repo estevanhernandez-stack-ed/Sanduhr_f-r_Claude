@@ -117,6 +117,11 @@ extension ModsPageModel {
         checks[item.id] = outcome
     }
 
+    /// A note built from the scans (its seat label inside it) as it is drawn: the label reads as its codename on stream.
+    func relabeled(_ text: String, mask: StreamerMask) -> String {
+        AccountDisplay.relabel(text, labels: seats.map(\.label), mask: mask)
+    }
+
     func display(_ path: String) -> String { ClaudeCodeFolders.Folder(path: path).display(home: home, mask: StreamerMode.shared.mask) } // streamer: masked — a Claude Code folder path
 
     // MARK: Sanduhr's own mod (slice 2)

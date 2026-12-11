@@ -35,7 +35,7 @@ final class SetupWindowController: NSObject, NSWindowDelegate {
         let w = window ?? NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 640),
                                    styleMask: [.titled, .closable, .fullSizeContentView],
                                    backing: .buffered, defer: false)
-        w.title = SetupCopy.title
+        w.title = SetupCopy.title // streamer: notname — a window title of fixed copy
         w.titleVisibility = .hidden
         w.titlebarAppearsTransparent = true
         w.isMovableByWindowBackground = true

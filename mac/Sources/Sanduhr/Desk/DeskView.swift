@@ -942,7 +942,7 @@ private struct MeetingRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text("\(meeting.time)   \(meeting.title)")
+            Text("\(meeting.time)   \(meeting.title)") // streamer: masked — the Desk model hands over meetings already masked
             if let service = meeting.service {
                 Text(hovering ? "join \(service)" : service)
                     .underline(hovering)

@@ -40,7 +40,7 @@ enum BandFile {
             // Never written (`carried` leaves turn cards out); state and kind only if one were.
             return ["source": "automatic", "kind": "turn", "state": w.state.rawValue]
         case .agent:
-            var o: [String: Any] = ["source": "agent", "title": w.title, "state": w.state.rawValue,
+            var o: [String: Any] = ["source": "agent", "title": w.title, "state": w.state.rawValue, // streamer: masked — `carried` hands over watchers already masked
                                     "started_at": HandoffFiles.stamp(w.started)]
             if !w.short.isEmpty { o["short"] = w.short }
             if let total = w.total {

@@ -84,18 +84,18 @@ struct ClaudeCodeTurns {
     static let maxSessions = 64
 
     /// Turns a folder into the name shown. Injected so tests don't probe the disk.
-    var projectName: (String) -> String = CCProjectName.displayName
+    var projectName: (String) -> String = CCProjectName.displayName // streamer: masked — the turn event is masked at routeAgentEvent, the one place a project becomes a banner and a card
 
     private var started: [String: Date] = [:]
 
-    init(projectName: @escaping (String) -> String = CCProjectName.displayName) {
-        self.projectName = projectName
+    init(projectName: @escaping (String) -> String = CCProjectName.displayName) { // streamer: masked — the turn event is masked at routeAgentEvent, the one place a project becomes a banner and a card
+        self.projectName = projectName // streamer: masked — the turn event is masked at routeAgentEvent, the one place a project becomes a banner and a card
     }
 
     /// The event for `s`, or nil on a `replay`: the first pass over files that were waiting when
     /// Sanduhr launched records each turn's start and end and raises nothing.
     mutating func apply(_ s: ClaudeCodeSignalFile.Signal, replay: Bool) -> AgentTurnEvent? {
-        let project = s.cwd.map(projectName).flatMap { $0.isEmpty ? nil : $0 }
+        let project = s.cwd.map(projectName).flatMap { $0.isEmpty ? nil : $0 } // streamer: masked — the turn event is masked at routeAgentEvent, the one place a project becomes a banner and a card
         func make(_ kind: AgentTurnEvent.Kind, _ duration: TimeInterval? = nil) -> AgentTurnEvent {
             AgentTurnEvent(agent: .claude, kind: kind, project: project, session: s.session, at: s.at, duration: duration)
         }

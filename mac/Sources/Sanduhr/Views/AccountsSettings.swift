@@ -493,7 +493,7 @@ private struct AddAccountForm: View {
             Text("Add Account").font(.title3.weight(.semibold))
             VStack(alignment: .leading, spacing: 6) {
                 Text("Label").font(.caption).foregroundStyle(.secondary)
-                TextField("Work", text: $label)
+                TextField("Work", text: $label) // streamer: notname — the label the user is typing
                     .textFieldStyle(.roundedBorder)
                     .frame(maxWidth: 220)
                 if let labelProblem { FormNote(text: labelProblem, isError: true) }
@@ -603,7 +603,7 @@ private struct FirstAccountForm: View {
     private var labelField: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Label").font(.caption).foregroundStyle(.secondary)
-            TextField(SignedOut.defaultLabel, text: $label)
+            TextField(SignedOut.defaultLabel, text: $label) // streamer: notname — the label the user is typing
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 220)
             if let labelProblem { FormNote(text: labelProblem, isError: true) }
@@ -724,6 +724,7 @@ private struct StoreCaption: View {
 
 /// The Data section before sign-in (F17), read-only: what the account will start with.
 private struct DataDefaultsPreview: View {
+    // streamer: notname — the label only keys the defaults lookup; no row shows it
     let label: String
 
     var body: some View {

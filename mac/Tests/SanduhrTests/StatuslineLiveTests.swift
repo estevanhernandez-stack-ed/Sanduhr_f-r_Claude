@@ -149,6 +149,27 @@ struct StatuslineLiveTests {
         #expect(none.data == StatuslinePreview.sampleJSON(now: now))
     }
 
+    /// Streamer mode: the preview keeps the session's model and context but not its working folder,
+    /// which a statusline script prints as the project's name.
+    @Test func liveInputLeavesTheWorkingFolderOutOnRequest() throws {
+        let r = IntegrationRig()
+        defer { r.cleanUp() }
+        let home = r.home
+        home.dir("qxWork")
+        Self.put(home, ".claude/projects/q/new.jsonl", """
+        {"type":"assistant","cwd":"\(home.at("qxWork"))","message":{"model":"claude-opus-5-5","usage":{"input_tokens":1000}}}
+
+        """)
+        let snap = URL(fileURLWithPath: home.at("none.json"))
+        let kept = StatuslineLiveInput.build(folder: home.at(".claude"), snapshot: snap)
+        #expect(String(decoding: kept.data, as: UTF8.self).contains("qxWork"))
+        let hidden = StatuslineLiveInput.build(folder: home.at(".claude"), snapshot: snap, withCwd: false)
+        #expect(hidden.liveSession)
+        #expect(!String(decoding: hidden.data, as: UTF8.self).contains("qxWork"))
+        let o = try #require(try JSONSerialization.jsonObject(with: hidden.data) as? [String: Any])
+        #expect((o["model"] as? [String: Any])?["display_name"] as? String == "Opus 5.5")
+    }
+
     @Test func modelIdsReadAsNames() {
         #expect(StatuslineLiveInput.displayName("claude-opus-5-5") == "Opus 5.5")
         #expect(StatuslineLiveInput.displayName("claude-sonnet-4-5-20250929") == "Sonnet 4.5")

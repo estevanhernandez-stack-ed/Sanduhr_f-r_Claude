@@ -583,7 +583,7 @@ enum WatcherText {
 
     /// What VoiceOver reads for a watcher.
     static func spoken(_ w: Watcher, now: Date) -> String {
-        var name = w.title
+        var name = w.title // streamer: masked — the watcher reaches the Desk and the band already masked
         if w.source == .runner, let runner = w.runner, let job = w.job { name = "CI job \(job) on \(runner)" }
         var parts = [name, w.state.label, elapsed(w.elapsed(now: now))]
         if let p = w.progress { parts.append(p) }

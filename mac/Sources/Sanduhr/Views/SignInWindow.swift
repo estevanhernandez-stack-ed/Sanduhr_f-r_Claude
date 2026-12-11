@@ -81,7 +81,7 @@ final class SignInWindowController: NSObject, NSWindowDelegate, WKNavigationDele
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 720),
                          styleMask: [.titled, .closable, .resizable, .miniaturizable],
                          backing: .buffered, defer: false)
-        w.title = account.map { "Sign in to Claude: \($0)" } ?? "Sign in to Claude"
+        w.title = account.map { "Sign in to Claude: \(AccountDisplay.label($0, mask: StreamerMode.shared.mask))" } ?? "Sign in to Claude" // streamer: masked — the account named in the window's title
         w.isReleasedWhenClosed = false
         w.minSize = NSSize(width: 420, height: 560)
         let host = NSHostingView(rootView: chrome)
@@ -269,7 +269,7 @@ final class SignInWindowController: NSObject, NSWindowDelegate, WKNavigationDele
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: height),
                          styleMask: [.titled, .closable, .resizable],
                          backing: .buffered, defer: false)
-        w.title = window?.title ?? "Sign in to Claude"
+        w.title = window?.title ?? "Sign in to Claude" // streamer: notname — the sign-in page's own title
         w.isReleasedWhenClosed = false
         w.contentView = child
         w.delegate = self

@@ -69,7 +69,9 @@ struct CatalogCardView: View {
             if let risk = riskLine {
                 Text(risk).font(.caption).foregroundStyle(.orange)
             }
-            ForEach(card.problems, id: \.self) { Text($0).font(.caption).foregroundStyle(.orange) }
+            ForEach(card.problems, id: \.self) { // streamer: masked — a problem names its seat's label
+                Text(model.relabeled($0, mask: streamer.mask)).font(.caption).foregroundStyle(.orange)
+            }
             CatalogChips(card: card, model: model)
         }
         .padding(10)

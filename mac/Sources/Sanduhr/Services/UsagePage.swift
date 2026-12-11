@@ -70,7 +70,7 @@ enum UsageProjectNames {
     static let none = "(none)"
 
     static func name(_ cwd: String, choice: ProjectNamesChoice,
-                     displayName: (String) -> String = CCProjectName.displayName) -> String {
+                     displayName: (String) -> String = CCProjectName.displayName) -> String { // streamer: key — builds the stored project name; the views mask it
         guard !cwd.isEmpty else { return none }
         let name = displayName(cwd)
         return choice == .hidden ? VaultHiddenName.of(name) : name
@@ -222,7 +222,7 @@ struct UsageOverview: Equatable, Sendable {
         var skills: [String: Int64] = [:]
         if o.mode == .record, let record {
             for (n, v) in record.window.byProjectName { projects[n, default: 0] += v }
-            for (s, v) in record.window.bySkill { skills[s, default: 0] += v }
+            for (s, v) in record.window.bySkill { skills[s, default: 0] += v } // streamer: key — sums the vault's skills; the lists draw them through StreamerUsage.skills
         }
         var d = start
         while d <= today {
@@ -236,7 +236,7 @@ struct UsageOverview: Equatable, Sendable {
                 let day = live[d] ?? CCLiveDay()
                 o.strip.append(Day(day: d, tokens: day.total, noRecord: false, live: true, agents: others))
                 for (cwd, v) in day.byCwd { projects[name(cwd), default: 0] += v }
-                for (s, v) in day.bySkill { skills[s, default: 0] += v }
+                for (s, v) in day.bySkill { skills[s, default: 0] += v } // streamer: key — sums the vault's skills; the lists draw them through StreamerUsage.skills
             }
             d = d.adding(days: 1)
         }
@@ -481,13 +481,13 @@ enum UsageLedger {
     /// Display names shared by different project keys, shown with the key's last 8 characters.
     static func ambiguousNames(_ sessions: [VaultSessionInfo]) -> Set<String> {
         var keys: [String: Set<String>] = [:]
-        for s in sessions { keys[s.projectName, default: []].insert(s.projectKey) }
+        for s in sessions { keys[s.projectName, default: []].insert(s.projectKey) } // streamer: key — tells two projects of one name apart
         return Set(keys.filter { $0.value.count > 1 }.keys)
     }
 
     static func projectText(_ s: VaultSessionInfo, ambiguous: Set<String>) -> String {
-        guard ambiguous.contains(s.projectName) else { return s.projectName }
-        return "\(s.projectName) ~\(s.projectKey.suffix(8))"
+        guard ambiguous.contains(s.projectName) else { return s.projectName } // streamer: key — the row text is masked by StreamerUsage.rows before it is drawn
+        return "\(s.projectName) ~\(s.projectKey.suffix(8))" // streamer: key — the row text is masked by StreamerUsage.rows before it is drawn
     }
 
     static func rows(_ sessions: [VaultSessionInfo], scope: LedgerScope, today: CCLocalDay) -> [LedgerRow] {
@@ -504,7 +504,7 @@ enum UsageLedger {
     static func rescoped(_ rows: [LedgerRow], scope: LedgerScope, today: CCLocalDay) -> [LedgerRow] {
         let r = scope.range(today: today)
         return rows.map {
-            LedgerRow(id: $0.id, session: $0.session, projectText: $0.projectText,
+            LedgerRow(id: $0.id, session: $0.session, projectText: $0.projectText, // streamer: key — copies the row as the ledger built it; StreamerUsage.rows masks it for the screen
                       scoped: VaultReader.tokensInScope($0.session, from: r.from, through: r.through),
                       badge: $0.badge)
         }
@@ -524,7 +524,7 @@ enum UsageLedger {
     private static func compare(_ a: LedgerRow, _ b: LedgerRow, _ column: LedgerColumn) -> ComparisonResult {
         switch column {
         case .lastActive: compareDates(a.session.lastTs, b.session.lastTs)
-        case .project: a.projectText.caseInsensitiveCompare(b.projectText)
+        case .project: a.projectText.caseInsensitiveCompare(b.projectText) // streamer: key — sorts by the real text; the order is not a name
         case .tokens: a.scoped == b.scoped ? .orderedSame : (a.scoped < b.scoped ? .orderedAscending : .orderedDescending)
         }
     }
@@ -572,7 +572,7 @@ enum UsageLedger {
     /// What a screen reader says for a row; the agent follows the project once labels show.
     static func spoken(_ row: LedgerRow, now: Date, showsAgent: Bool) -> String {
         let agent = showsAgent ? ", \(row.agent.burnName)" : ""
-        return "\(row.projectText)\(agent), \(tokensText(row.scoped)) tokens, \(relative(row.session.lastTs, now: now))"
+        return "\(row.projectText)\(agent), \(tokensText(row.scoped)) tokens, \(relative(row.session.lastTs, now: now))" // streamer: masked — spoken text is built from rows StreamerUsage.rows already masked
     }
 
     /// What the CSV's `root` column and the expansion call the row's record: an agent's root is
@@ -642,9 +642,9 @@ enum UsageLedger {
             if !models.isEmpty { line += "  (\(models.joined(separator: ", ")))" }
             lines.append(line)
         }
-        if let skills = s.bySkill, !skills.isEmpty {
+        if let skills = s.bySkill, !skills.isEmpty { // streamer: masked — the names below go through the mask
             let parts = VaultReader.ranked(skills, top: skills.count)
-                .map { "\($0.name) \(TokenFormat.compact($0.total))" }
+                .map { "\(mask.name(.skill, $0.name)) \(TokenFormat.compact($0.total))" } // streamer: masked — a skill name in the expansion
             lines.append("Skills: \(parts.joined(separator: ", "))")
         }
         if let cwd = mask.omit(s.cwd), !cwd.isEmpty { lines.append("Folder: \(cwd)") } // streamer: masked — a full working path has no masked form, so it is omitted
@@ -659,7 +659,7 @@ enum UsageLedger {
     /// record's title and `project` the shown project text.
     static func csv(_ sortedRows: [LedgerRow], recordTitle: String) -> (text: String, rowCount: Int) {
         VaultLedgerCsv.build(sortedRows.map {
-            VaultLedgerCsv.row($0.session, root: recordText($0, recordTitle: recordTitle), project: $0.projectText,
+            VaultLedgerCsv.row($0.session, root: recordText($0, recordTitle: recordTitle), project: $0.projectText, // streamer: export — the Sessions CSV keeps real names, and says so
                                tokensInScope: $0.scoped)
         })
     }

@@ -120,7 +120,7 @@ final class ModsPageModel {
             var notes: [String: String] = [:]
             var configs: [String: [ClaudeCodeFolders.ConfigCandidate]] = [:]
             for p in paths {
-                let display = { (s: String) in ClaudeCodeFolders.Folder(path: s).display(home: home) }
+                let display = { (s: String) in ClaudeCodeFolders.Folder(path: s).display(home: home) } // streamer: key — the note is drawn through mask.paths (the By Folder card)
                 configs[p] = ClaudeCodeFolders.configCandidates(for: p, home: home)
                 notes[p] = ModsPageModel.configNote(configs[p] ?? [], display: display)
             }

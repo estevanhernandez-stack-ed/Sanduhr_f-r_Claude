@@ -31,6 +31,7 @@ extension ModsPageModel {
         let items = await Task.detached(priority: .userInitiated) {
             WatchWords.flag(ConfigPack.plan(seat: seat.path, scan: scan, keptOn: on, kept: store), words: words)
         }.value
+        // streamer: key — the sheet carries the real label for the pack it writes; it draws it through the mask
         configExport = ConfigExportState(seat: seat.path, label: seat.label, isWork: seat.isWork, words: words, items: items,
                                          chosen: Set(items.filter { $0.canTravel && $0.onByDefault }.map(\.id)))
     }
@@ -47,7 +48,7 @@ extension ModsPageModel {
     /// Asks where the pack goes; nil when cancelled.
     func configExportDestination(_ state: ConfigExportState) -> URL? {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = ConfigPack.fileName(label: state.label)
+        panel.nameFieldStringValue = ConfigPack.fileName(label: state.label) // streamer: export — the pack's own file name keeps the real label
         panel.canCreateDirectories = true
         panel.message = state.isWork ? "A pack from a folder marked work. Anyone you give it to can read it." : "A pack anyone you give it to can read."
         panel.prompt = "Export"
@@ -60,12 +61,12 @@ extension ModsPageModel {
     @discardableResult
     func finishConfigExport(_ state: ConfigExportState, to url: URL) async -> String? {
         let chosen = state.items.filter { state.chosen.contains($0.id) }
-        let (all, label, work, anyAgent) = (state.items, state.label, state.isWork, state.forOtherAgents)
+        let (all, label, work, anyAgent) = (state.items, state.label, state.isWork, state.forOtherAgents) // streamer: export — the pack keeps the real label
         do {
             try await Task.detached(priority: .userInitiated) {
                 try ConfigPack.write(chosen, label: label, to: url, fromWork: work, anyAgent: anyAgent, all: all)
             }.value
-            exportNotes.setNote("Exported \(state.chosen.count) \(state.chosen.count == 1 ? "item" : "items") from \(state.label) to \(url.lastPathComponent).",
+            exportNotes.setNote("Exported \(state.chosen.count) \(state.chosen.count == 1 ? "item" : "items") from \(AccountDisplay.label(state.label, mask: StreamerMode.shared.mask)) to \(url.lastPathComponent).", // streamer: masked — the account named in the note
                                 for: state.seat)
             configExport = nil
             return nil
@@ -81,6 +82,7 @@ extension ModsPageModel {
 /// rows that can't travel say why and can't be checked.
 struct ConfigExportSheet: View {
     var model: ModsPageModel
+    @ObservedObject private var streamer = StreamerMode.shared
     @State var state: ConfigExportState
     let close: () -> Void
     @State private var editingWords = false
@@ -91,7 +93,7 @@ struct ConfigExportSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Export \(state.label)").font(.title3.weight(.semibold))
+            Text("Export \(AccountDisplay.label(state.label, mask: streamer.mask))").font(.title3.weight(.semibold)) // streamer: masked — the folder's account label
             Text("A pack describes this folder rather than copying it: plain files, plugins by where they come from, MCP servers with a ${NAME} in place of each secret, chosen settings, and environment variables by name. Your home folder is written as ~. Anyone you give the pack to can read every file in it.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if state.isWork {

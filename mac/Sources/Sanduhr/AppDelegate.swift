@@ -669,6 +669,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Now playing's adapter runs as a child process (item 53): it goes when Sanduhr quits.
     func applicationWillTerminate(_ notification: Notification) {
         NowPlayingController.shared.shutdown()
+        // A codename drawn in the last half second is still waiting on its debounce: save it now.
+        // Nothing is written after Reset (flush honors ResetGate).
+        StreamerMode.shared.flush()
         guard !Self.resetting else {
             Self.resetSweep?()
             return
@@ -938,7 +941,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for item in accounts.items {
             let m = NSMenuItem(title: item.title, action: #selector(accountChosen(_:)), keyEquivalent: "")
             m.target = self
-            m.representedObject = item.label
+            m.representedObject = item.label // streamer: key — the real label rides along so the click can switch; the title is the masked one
             m.state = item.checked ? .on : .off
             sub.addItem(m)
         }
