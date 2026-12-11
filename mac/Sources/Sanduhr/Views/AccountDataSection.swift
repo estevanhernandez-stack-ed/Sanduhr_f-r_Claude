@@ -14,6 +14,7 @@ import SwiftUI
 struct AccountDataSection: View {
     var vm: UsageViewModel
     let label: String
+    @ObservedObject private var streamer = StreamerMode.shared
 
     @State private var folders: [ClaudeCodeFolders.Folder] = []
     @State private var suggestion: ClaudeCodeFolders.Folder?
@@ -80,7 +81,7 @@ struct AccountDataSection: View {
                             isPresented: Binding(get: { pendingMove != nil },
                                                  set: { if !$0 { pendingMove = nil } }),
                             titleVisibility: .visible, presenting: pendingMove) { move in
-            Button("Move It to \(label)") {
+            Button("Move It to \(AccountDisplay.label(label, mask: streamer.mask))") { // streamer: masked — account named in a dialog
                 let before = choices
                 vm.linkFolder(move.path, to: label, move: true)
                 pendingMove = nil
@@ -88,7 +89,7 @@ struct AccountDataSection: View {
             }
             Button("Cancel", role: .cancel) { pendingMove = nil }
         } message: { move in
-            Text("A Claude Code folder belongs to one account. Moving it unlinks it from \(move.owner).")
+            Text("A Claude Code folder belongs to one account. Moving it unlinks it from \(AccountDisplay.label(move.owner, mask: streamer.mask)).") // streamer: masked — account named in a dialog
         }
         .confirmationDialog("Keep the record or erase it?",
                             isPresented: Binding(get: { pendingRecordErase != nil },
@@ -182,7 +183,7 @@ struct AccountDataSection: View {
 
     private func optionTitle(_ f: ClaudeCodeFolders.Folder) -> String {
         let shown = f.display(home: home)
-        if let owner = vm.account(linkedTo: f.path), owner != label { return "\(shown) (\(owner))" }
+        if let owner = vm.account(linkedTo: f.path), owner != label { return "\(shown) (\(AccountDisplay.label(owner, mask: streamer.mask)))" } // streamer: masked — the account a folder is linked to
         return shown
     }
 

@@ -230,6 +230,7 @@ struct SeatLabelControls: View {
     var model: ModsPageModel
     @State private var draft = ""
     @FocusState private var editing: Bool
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         if let account = seat.account {
@@ -242,14 +243,14 @@ struct SeatLabelControls: View {
     private func linked(_ account: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "link").foregroundStyle(.secondary).accessibilityHidden(true)
-            Text(account).font(.callout.weight(.medium))
+            AccountName(account).font(.callout.weight(.medium)) // streamer: masked — the account a folder links
             if seat.markSource == .account {
                 SeatMarkBadge(mark: seat.mark)
             } else {
                 Text("not marked").font(.caption).foregroundStyle(.secondary)
             }
             Button("Edit on Accounts…") { SettingsWindowController.shared.showAccount(account) }
-                .help("This folder is linked to \(account). Its name and whether it is marked work or personal are set on Accounts.")
+                .help("This folder is linked to \(AccountDisplay.label(account, mask: streamer.mask)). Its name and whether it is marked work or personal are set on Accounts.")
         }
         .controlSize(.small)
         .accessibilityElement(children: .combine)

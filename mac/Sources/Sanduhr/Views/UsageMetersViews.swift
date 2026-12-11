@@ -11,6 +11,10 @@ struct UsageMetersTab: View {
     let accent: Color
 
     @State private var exportNote: (text: String, isError: Bool)?
+    @ObservedObject private var streamer = StreamerMode.shared
+
+    /// The label being shown, or its codename on stream.
+    private var shownLabel: String { AccountDisplay.label(label, mask: streamer.mask) } // streamer: masked — account named in captions
 
     private var overlay: Bool { page.metersOverlay(vm) }
 
@@ -58,7 +62,7 @@ struct UsageMetersTab: View {
             Button("Export CSV…") { export() }
                 .disabled(!exportable)
                 .help(overlay ? "Every reading kept for every account, with an account column."
-                                     : "Every reading kept for \(label).")
+                                     : "Every reading kept for \(shownLabel).")
         }
     }
 
@@ -69,7 +73,7 @@ struct UsageMetersTab: View {
                     Circle()
                         .fill(Color.hex(MeterHistoryChart.color(for: account, in: vm.accountLabels)))
                         .frame(width: 9, height: 9)
-                    Text(account).font(.caption).foregroundStyle(.secondary)
+                    AccountName(account).font(.caption).foregroundStyle(.secondary) // streamer: masked — chart legend
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -77,7 +81,7 @@ struct UsageMetersTab: View {
     }
 
     private var emptyLine: String {
-        if historyOff { return "Meter history is off for \(label). Turn it on in Accounts, Data." }
+        if historyOff { return "Meter history is off for \(shownLabel). Turn it on in Accounts, Data." }
         return "No readings in the last \(page.metersWindow.days) days yet. Each refresh adds one while Meter history is on."
     }
 
@@ -116,6 +120,7 @@ private struct MeterHistoryRowView: View {
     let overlay: Bool
     let accounts: [String]
     let accent: Color
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -144,7 +149,7 @@ private struct MeterHistoryRowView: View {
         row.series.map { s in
             let values = s.points.map(\.value)
             let latest = Int((values.last ?? 0).rounded()), peak = Int((values.max() ?? 0).rounded())
-            return (overlay ? "\(s.account): " : "") + "\(latest)% now, peak \(peak)%"
+            return (overlay ? "\(AccountDisplay.label(s.account, mask: streamer.mask)): " : "") + "\(latest)% now, peak \(peak)%" // streamer: masked — spoken series name
         }.joined(separator: "; ")
     }
 }

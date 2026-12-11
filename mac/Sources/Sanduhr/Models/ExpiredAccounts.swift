@@ -53,7 +53,9 @@ enum ExpiredAccountNotice {
         return active
     }
 
-    static func title(_ label: String) -> String { "\(label): session expired" }
+    static func title(_ label: String, mask: StreamerMask = .off) -> String {
+        "\(AccountDisplay.label(label, mask: mask)): session expired" // streamer: masked — account named in a banner
+    }
     static let body = "Sanduhr can't read this account's usage until you sign in again in Settings, Accounts."
     static let idPrefix = "account-expired-"
     static func id(_ label: String) -> String { idPrefix + label }

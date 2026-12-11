@@ -85,8 +85,11 @@ struct AccountMenuItem: Equatable {
     let label: String
     var checked = false
     var inUse = false
+    /// What the menu draws for `label` (its codename on stream); nil draws the label. The label stays
+    /// what choosing the item switches to.
+    var shown: String? = nil
 
-    var title: String { inUse ? "\(label) · in use" : label }
+    var title: String { inUse ? "\(shown ?? label) · in use" : (shown ?? label) }
 }
 
 /// The Accounts submenu (item 36): each account, then Manage Accounts…, which opens Settings,
@@ -101,11 +104,14 @@ struct AccountsMenu: Equatable {
 extension SanduhrMenu {
     /// The Accounts submenu, nil with fewer than two accounts (one account needs no choosing).
     /// `inUse` marks the inactive accounts following saw in use; the active one is never marked.
-    static func accounts(_ labels: [String], active: String?, inUse: Set<String> = []) -> AccountsMenu? {
+    /// `mask` names the accounts on stream: AppDelegate passes the shared one, a test an on-mask.
+    static func accounts(_ labels: [String], active: String?, inUse: Set<String> = [],
+                         mask: StreamerMask = .off) -> AccountsMenu? {
         guard labels.count > 1 else { return nil }
         return AccountsMenu(items: labels.map { label in
             AccountMenuItem(label: label, checked: label == active,
-                            inUse: label != active && inUse.contains(label))
+                            inUse: label != active && inUse.contains(label),
+                            shown: mask.on ? AccountDisplay.label(label, mask: mask) : nil) // streamer: masked — account row in the menu
         })
     }
 }

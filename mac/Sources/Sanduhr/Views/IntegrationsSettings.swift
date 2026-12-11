@@ -384,7 +384,6 @@ struct IntegrationsSettings: View {
         }
         ForEach(model.folders) { f in
             IntegrationFolderBox(folder: f, model: model, owner: vm.account(linkedTo: f.path),
-                                 metersHere: SeatSnapshots.metersHere(owner: vm.account(linkedTo: f.path)),
                                  meters: MetersModStatus.text(mods.own.first { $0.folder == f.path }, fallback: f.meters),
                                  install: { kind in ask(kind, folder: f.path) },
                                  update: { kind in Task { await run(kind, folder: f.path, replace: false, combine: nil) } },
@@ -497,8 +496,6 @@ private struct IntegrationFolderBox: View {
     let folder: IntegrationFolderState
     var model: IntegrationsModel
     let owner: String?
-    /// "Meters here show Work" (item 74).
-    let metersHere: String
     /// "Meters above the prompt: on" (MetersModStatus).
     let meters: String
     let install: (IntegrationKind) -> Void
@@ -511,7 +508,7 @@ private struct IntegrationFolderBox: View {
     var body: some View {
         GroupBox {
             VStack(alignment: .leading, spacing: 8) {
-                FolderAccountRow(owner: owner, metersHere: metersHere, open: { openAccounts(owner) })
+                FolderAccountRow(owner: owner, open: { openAccounts(owner) })
                 ForEach(IntegrationFolderKinds.withControls, id: \.self) { kind in
                     IntegrationRow(kind: kind, status: folder.status(kind),
                                    combined: kind == .statusline && folder.statuslineCombined,
@@ -555,15 +552,18 @@ enum IntegrationFolderKinds {
 /// active account, and whose meters its sessions show (item 74). The link itself is set in Accounts.
 private struct FolderAccountRow: View {
     let owner: String?
-    let metersHere: String
     let open: () -> Void
+    @ObservedObject private var streamer = StreamerMode.shared
+
+    /// The linked account as it reads on screen (its codename on stream).
+    private var shownOwner: String? { owner.map { AccountDisplay.label($0, mask: streamer.mask) } } // streamer: masked — the account a folder links
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("Account").frame(width: 150, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
-                Text(Self.text(owner))
-                Text(metersHere)
+                Text(Self.text(shownOwner))
+                Text(SeatSnapshots.metersHere(owner: shownOwner)) // "Meters here show Work" (item 74)
             }
             .font(.caption).foregroundStyle(.secondary)
             Spacer(minLength: 8)

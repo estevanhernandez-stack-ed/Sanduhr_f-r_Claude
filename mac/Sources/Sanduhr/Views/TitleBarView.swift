@@ -46,11 +46,15 @@ private struct AccountChip: View {
     let palette: Theme.Palette
     var action: () -> Void
     @State private var hovering = false
+    @ObservedObject private var streamer = StreamerMode.shared
+
+    /// The label, or its codename on stream (AccountDisplay.chip).
+    private var shown: String { AccountDisplay.chip(chip.text, mask: streamer.mask) } // streamer: masked — account chip on the widget
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                Text(chip.text)
+                Text(shown)
                     .font(.app(size: 10, weight: .medium, design: .rounded))
                     .lineLimit(1)
                     // A switch's name change crossfades (AccountSwitchFade.nameAnimation).
@@ -67,7 +71,7 @@ private struct AccountChip: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .help("Switch to the next account")
-        .accessibilityLabel("Account \(chip.text)")
+        .accessibilityLabel("Account \(shown)")
         .accessibilityHint("Switches to the next account")
     }
 }
