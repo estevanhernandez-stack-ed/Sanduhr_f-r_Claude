@@ -959,6 +959,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                            snake: viewModel.activeTool == .snake,
                            cameraLight: CameraLightController.shared.manual,
                            deskOn: DeskController.shared.running,
+                           streamer: StreamerMode.shared.isOn,
                            allSettings: allSettings)
     }
 
@@ -1005,6 +1006,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .settings: SettingsWindowController.shared.show()
         // After the menu has closed, so nothing is tracking when the bar's panel takes the key.
         case .arrangeDesk: DispatchQueue.main.async { DeskController.shared.arrangeDesk() }
+        case .streamer: StreamerMode.shared.setOn(!StreamerMode.shared.isOn)
         case .checkForUpdates: updaterController.checkForUpdates(nil)
         case .setup: SetupWindowController.shared.show()
         case .whatsNew: WhatsNewWindowController.shared.show()

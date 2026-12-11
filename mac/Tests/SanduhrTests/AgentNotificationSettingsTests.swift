@@ -358,7 +358,7 @@ struct NotificationsSectionTests {
         #expect(SettingsSection.notifications.rawValue == "notifications")
         #expect(SettingsSection.notifications.linkTitle == "Notifications Settings…")
         let first = SettingsSection.groups[0].sections
-        #expect(first == [.general, .credentials, .usage, .alerts, .notifications])
+        #expect(first == [.general, .credentials, .usage, .alerts, .notifications, .privacy])
         #expect(SettingsSection.allCases.firstIndex(of: .notifications) == SettingsSection.allCases.firstIndex(of: .alerts)! + 1)
     }
 

@@ -33,7 +33,7 @@ final class StreamerMode: ObservableObject {
 
     let supportDir: URL
     private let defaults: UserDefaults
-    private let home: String
+    let home: String
     private let userNames: [String]
     private let saveDelay: Duration
     private var dirty = false
