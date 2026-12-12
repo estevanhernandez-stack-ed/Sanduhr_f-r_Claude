@@ -156,13 +156,14 @@ struct WhatsNewTableTests {
     }
 
     @Test func releasesSinceTwoFour() {
-        let releases: Set<String> = ["2.4.0", "2.5.0", "2.6.0", "2.7.0", "2.8.0", "2.9.0", "2.10.0", "2.11.0", "2.12.0", "2.13.0", "2.14.0", "2.15.0", "2.16.0", "2.17.0", "2.18.0", "2.19.0", "2.20.0", "2.21.0", "2.22.0", "2.23.0", "2.24.0", "2.25.0", "2.26.0", "2.27.0", "2.28.0", "2.29.0", "2.30.0", "2.31.0", "2.32.0", "2.33.0", "2.34.0", "2.35.0", "2.36.0", "2.37.0", "2.38.0", "2.39.0", "2.40.0", "2.41.0", "2.42.0", "2.43.0", "2.44.0", "2.45.0", "2.46.0", "2.47.0", "2.48.0", "2.49.0", "2.50.0"]
+        let releases: Set<String> = ["2.4.0", "2.5.0", "2.6.0", "2.7.0", "2.8.0", "2.9.0", "2.10.0", "2.11.0", "2.12.0", "2.13.0", "2.14.0", "2.15.0", "2.16.0", "2.17.0", "2.18.0", "2.19.0", "2.20.0", "2.21.0", "2.22.0", "2.23.0", "2.24.0", "2.25.0", "2.26.0", "2.27.0", "2.28.0", "2.29.0", "2.30.0", "2.31.0", "2.32.0", "2.33.0", "2.34.0", "2.35.0", "2.36.0", "2.37.0", "2.38.0", "2.39.0", "2.40.0", "2.41.0", "2.42.0", "2.43.0", "2.44.0", "2.45.0", "2.46.0", "2.47.0", "2.48.0", "2.49.0", "2.50.0", "2.51.0"]
         #expect(Set(table.map(\.version)) == releases)
-        #expect(table.count == 90)
+        #expect(table.count == 91)
         #expect(table.filter { $0.version == "2.23.0" }.map(\.id) == ["watch-words"])
         #expect(table.filter { $0.version == "2.24.0" }.map(\.id) == ["marketplace"])
         #expect(table.filter { $0.version == "2.25.0" }.map(\.id) == ["typed-name-blue"])
         #expect(table.filter { $0.version == "2.43.0" }.map(\.id) == ["sprites-in-and-out"])
+        #expect(table.filter { $0.version == "2.51.0" }.map(\.id) == ["streamer-mode"])
         #expect(table.filter { $0.version == "2.50.0" }.map(\.id) == ["sanduhr-desk"])
         #expect(table.filter { $0.version == "2.49.0" }.map(\.id) == ["desk-looks"])
         #expect(table.filter { $0.version == "2.48.0" }.map(\.id) == ["codex-everywhere"])
@@ -251,6 +252,13 @@ struct WhatsNewTableTests {
         #expect(card.body.contains("Codex"))
     }
 
+    /// 2.51.0's card names streamer mode and opens Settings, Privacy, where the switch is.
+    @Test func streamerModeCardOpensPrivacy() throws {
+        let card = try #require(table.first { $0.id == "streamer-mode" })
+        #expect(card.version == "2.51.0" && card.destination == .privacy)
+        #expect(card.title == "Streamer mode" && card.body.contains("codenames") && card.body.contains("Meeting"))
+    }
+
     /// 2.50.0's card names the rename and opens Desk Layout, where the two new looks are.
     @Test func sanduhrDeskCardOpensDeskLayout() throws {
         let card = try #require(table.first { $0.id == "sanduhr-desk" })
@@ -277,6 +285,7 @@ struct WhatsNewTableTests {
     @Test func showMeLandsOnTheRightPage() {
         let dest = Dictionary(uniqueKeysWithValues: table.map { ($0.id, $0.destination) })
         #expect(dest == [
+            "streamer-mode": .privacy,
             "sanduhr-desk": .deskLayout,
             "desk-looks": .deskLayout,
             "codex-everywhere": .usage,
