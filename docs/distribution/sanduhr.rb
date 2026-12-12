@@ -1,6 +1,6 @@
 cask "sanduhr" do
-  version "2.49.0"
-  sha256 "c90a45ded28b850d8032711747b7457679664931d07bb8d727127b788bf39b0b"
+  version "2.50.0"
+  sha256 "2f0a4742f8598a3226385d9ac36b0c3a56e1cfe0c2b5dc8493955544b582f1c1"
 
   url "https://github.com/estevanhernandez-stack-ed/Sanduhr_f-r_Claude/releases/download/v#{version}-mac/Sanduhr-#{version}.dmg"
   name "Sanduhr Desk"
