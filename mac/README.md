@@ -2205,7 +2205,7 @@ other mention a status line and a "<Page> Settings…" link.
 
 | Group | Pages (raw value) |
 | --- | --- |
-| (none) | General (`general`), Accounts (`credentials`), Usage (`usage`), Alerts (`alerts`) |
+| (none) | General (`general`), Accounts (`credentials`), Usage (`usage`), Alerts (`alerts`), Notifications (`notifications`), Privacy (`privacy`) |
 | Desktop | Desk (`deskLayout`), Desk Look (`deskLook`), Message (`message`), Notch (`notch`), Lock Screen (`lockScreen`), Widgets (`widgets`), Now Playing (`nowPlaying`), Watchers (`watchers`) |
 | Claude Code | Claude Code (`integrations`), Mods & Config (`mods`) |
 | Widget | Widget (`widgetLook`), Themes (`themes`) |
@@ -2711,6 +2711,93 @@ timer, observer, subscription or image. Rules are pure and tested apart from the
   `Notification.Name.widgetPacksDidChange`, which `WidgetsModel` posts after an install, update or
   uninstall succeeds.
 
+## Streamer mode (2.51.0)
+
+One switch, Settings ▸ Privacy (also **Streamer mode** in every Sanduhr menu and the widget's context
+menu), turns every account label, Claude Code folder, project, skill, CI runner and weather city
+Sanduhr shows into a stable two-word codename ("Dune Fox"), and every meeting title into "Meeting"
+(the time stays). It is manual: off by default, never started by detecting a capture. Ported rule for
+rule from Windows (`Codenames.cs`, `StreamerMask.cs`, `StreamerService.cs`): the pool, the deny list,
+the draw (HMAC-SHA256 of category and name, keyed by a per-install salt), the clash rules and Rename's
+limits (32 characters, 24 for a folder) are the same.
+
+**Pieces.**
+
+- `Models/Codenames.swift` is the pure book: `CodenameBook` (drawing, Rename, Shuffle, the allowlist,
+  JSON) over the categories Account, Email, Folder, Project, Skill, Repo, Runner, Host, City and AddOn.
+- `Services/StreamerMask.swift` is the one formatter every name-showing call site goes through
+  (`name`, `folderName`, `folder`, `paths`, `meeting`, `watchers`, `weatherName`). Off, it returns its
+  input as the page showed it before and assigns nothing. On, a name that is not allowlisted becomes
+  its codename, assigned the first time a surface asks.
+- `Services/StreamerMode.swift` holds the switch (`UserDefaults` `streamerMode`), the book and the mask
+  views read (`StreamerMode.shared.mask`). It publishes, so a view that observes it builds again and
+  every visible name flips at once, with Settings, the Desk and the notch open. A new codename saves
+  after a 500 ms debounce; a rename, a shown change and a shuffle save at once; `flush()` runs from
+  `applicationWillTerminate`, so a codename drawn in the last half second is not lost. After Reset
+  nothing is written (`ResetGate`).
+- `Services/StreamerFile.swift` writes `streamer.json` for the statusline (below).
+- `Views/PrivacySettings.swift`, `Models/PrivacyPage.swift` and `Views/StreamerBanner.swift` are the
+  page and the one-line banner each masked page carries.
+
+**One directory, one codename.** A project's leaf and a Claude Code folder's path read the same
+codename everywhere (`folderName` keys on the lower-cased leaf, `folder` shows its leaf's codename),
+so a viewer never sees two names for one directory. Accounts and projects key on the trimmed string,
+so `Work` and `work ` get distinct codenames; a folder keys on its lower-cased full path, so
+`~/Code/Alpha` and `~/code/alpha` get one.
+
+**Files.** Both live in `~/Library/Application Support/Sanduhr/`, stay on this Mac and are read by no
+network call.
+
+- `codenames.json` is the book: a random salt, each name streamer mode has hidden beside its codename,
+  and the names ticked Show the real name. **It holds real names.** Mode `0600`, at most 4 MiB, schema
+  version 1, written atomically. A damaged, oversized or foreign file is moved aside to
+  `codenames.json.bad` and a fresh book starts, so masking never fails open; a bad entry is dropped on
+  its own. Only Sanduhr reads it (no script does).
+- `streamer.json` is what the statusline script reads: `{schema_version, on, accounts: {ref: codename},
+  shown: [ref]}`, where a ref is the first 8 hex digits of the SHA-256 of a seat's `account_ref`.
+  **No real name goes in.** Mode `0644`, like `seats.json`, which is unchanged. It is written only once
+  streamer mode has been on (and not before the first seat sync), and rewritten when the switch, a seat
+  or a codename changes. A missing file shows the real label (streamer mode never ran); `on: true` with
+  a malformed body, another schema or no entry for the seat's ref shows no label.
+- Reset Sanduhr… removes both, and `codenames.json.bad`, with History and records: that part empties
+  Sanduhr's folder, and `ResetTests` pins these three by name.
+
+**What stays real, on purpose.** Display-time masking only: the vault, history and `ProjectNamesChoice`
+storage never change, and sorting by Project still orders by the real names. Not masked: what the MCP
+server tells Claude, CSV exports (the buttons say "Exports keep real names."), songs and artists, Desk
+messages, a weather place's "Show it as" name, text the person is typing, Claude-written text (a
+watcher card's title is Claude's words, so only a path inside it is masked; a Claude proposal's
+notification), Claude Code's own screen, claude.ai's pages in the sign-in window and macOS's own
+windows. A notification already delivered stays in Notification Center as it was. The Privacy page
+lists these under "What streamer mode cannot hide".
+
+**Skills.** Usage's Overview "Skills" list and the Sessions expansion's "Skills:" line read each skill
+as its own codename (category Skill, `StreamerUsage.skills`, `UsageLedger.detail`), as Windows does in
+its ledger. Skills in Mods & Config are files the person installed and are not masked.
+
+**Known gap.** Mods & Config's "Largest projects" (and the MEMORY.md project beside it) name a project
+by Claude Code's encoded folder name (`-Users-me-code-alpha`: the path with its separators turned to
+dashes), which is masked as a Project under that whole string. Everywhere else the same directory is
+named by its leaf, so the two can read different codenames for one directory. The encoding is lossy
+(dashes are ambiguous), so the leaf can't be recovered from it for certain. Cosmetic: no real name
+shows.
+
+**Adding a name-showing line.** `StreamerReachTests` scans `mac/Sources` and fails on a line that reads
+an account label, a project, a working folder, a folder card, a meeting or watcher title, a weather
+place, a skill or a notification's content without a marker, on the line or the comment lines above:
+`// streamer: masked | key | notname | export | demo — <why>` (`masked`: goes through the mask or reads
+text masked upstream; `key`: a key, count or comparison, never shown; `notname`: not an identifying
+value, or text the person is typing; `export`: a file the person asked for; `demo`: demo mode's made-up
+names). The usage pipeline (`VaultIngester`, `VaultModels`, `VaultReader`, `CCLogReader`) and the mask's
+own files are outside the scan, and a test pins that the pipeline imports no UI framework. A second test
+reads every real caller of a builder that takes `mask: StreamerMask = .off` (the default keeps its own
+tests off the main actor) and fails when a caller leaves the mask at its default instead of passing
+`StreamerMode.shared.mask` or the view's observed `streamer.mask`; a call marked `key` is exempt when
+the text it builds is masked where it is drawn (`mask.paths`, `AccountDisplay.relabel`).
+`StreamerSweepTests` builds the menu, Usage rows and lists, the expansion, a turn banner, the Desk
+line, `band.json`, the Privacy rows and `streamer.json` with a sentinel real name and asserts it shows
+in none of them (and does in the book and the off-state rows).
+
 ## Reset Sanduhr…
 
 Settings v2, slice 5 (item 72): About's last section opens a sheet (`Views/ResetSheet.swift`) that
@@ -2797,6 +2884,7 @@ refusal. `ResetShutdownTests` covers the gate (each writer a no-op inside
 - CI runner cards (2.38.0) → the preference `watchersCiRunners` (off when absent); nothing on disk, the cards live in memory
 - Drawers (2.40.0) → the `drawers.*` preferences in `com.626labs.sanduhr.desk` and `~/Library/Application Support/Sanduhr/drawers-journal.json` (mode 0600, holds full paths, so file names); the folders themselves are real folders on the Mac, `~/Desktop/Drawers/<Name>` by default; Reset Sanduhr… puts the files back first and removes the preferences and the journal
 - Agent sources (2.46.0) → `history.@codex.json` and `snapshot.codex.json` in `~/Library/Application Support/Sanduhr/` (see Agent sources); the Vault's `vault/codex/` and `vault/antigravity/` roots; the preferences `sources.primary`, `sources.<id>.color`, `sources.antigravity.on` and `vault.agentStopped.<agent>` in `com.626labs.sanduhr`, and Codex's switch inside the setup's `usage` entry. Reset Sanduhr… removes them with the folder and the domain
+- Streamer mode (2.51.0) → `codenames.json` (mode `0600`, holds real names) and `streamer.json` (mode `0644`, no real name) in `~/Library/Application Support/Sanduhr/`, and `codenames.json.bad` beside them when a damaged book was moved aside; the switch in `UserDefaults` `streamerMode`. Local only; Reset Sanduhr… removes all three (see Streamer mode)
 - Agent notifications (2.47.0) → `cc-signal-<ms>-<uuid>.json` (and the hidden `.cc-signal-….json.tmp` before its rename) in `~/Library/Application Support/Sanduhr/`, mode 0600, written by the Claude Code hook with a folder path and a session id, deleted as read (Reset removes any left with the folder's other contents); the preferences `agentNotifications.banner`, `.card`, `.threshold`, `.idle` and `.migrated` in `com.626labs.sanduhr`, and the glow's three existing switches in `com.626labs.sanduhr.desk`; turn state is in memory only
 
 ## Controls

@@ -32,7 +32,8 @@ enum ClaudeCodeFolders {
         var name: String { (path as NSString).lastPathComponent }
 
         /// The path as Settings shows it, `~/.claude-work` under the home folder.
-        func display(home: String) -> String {
+        func display(home: String, mask: StreamerMask = .off) -> String {
+            if mask.on { return mask.folder(path) } // streamer: masked — a Claude Code folder card
             let h = AccountData.normalized(home)
             if path == h { return "~" }
             return path.hasPrefix(h + "/") ? "~" + path.dropFirst(h.count) : path

@@ -10,7 +10,7 @@ import SwiftUI
 /// `usage` is Usage, `integrations` is Claude Code, `mods` is Mods & Config, `deskLayout` is Desk
 /// and `widgetLook` is Widget. The two retired pages parse as aliases (`resolve`).
 enum SettingsSection: String, CaseIterable, Identifiable {
-    case general, credentials, usage, alerts, notifications
+    case general, credentials, usage, alerts, notifications, privacy
     case deskLayout, deskLook, message, notch, lockScreen, widgets, nowPlaying, weather, watchers, drawers
     case integrations, mods
     case widgetLook, themes
@@ -25,6 +25,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .usage: "Usage"
         case .alerts: "Alerts"
         case .notifications: "Notifications"
+        case .privacy: "Privacy"
         case .deskLayout: "Desk"
         case .deskLook: "Desk Look"
         case .message: "Message"
@@ -51,6 +52,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .usage: "chart.bar.xaxis"
         case .alerts: "bell"
         case .notifications: "bell.badge"
+        case .privacy: StreamerIndicator.symbol
         case .deskLayout: "rectangle.3.group"
         case .deskLook: "paintbrush"
         case .message: "text.quote"
@@ -72,7 +74,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 
     /// Sidebar groups: a header (nil for the first) and its pages.
     static let groups: [(header: String?, sections: [SettingsSection])] = [
-        (nil, [.general, .credentials, .usage, .alerts, .notifications]),
+        (nil, [.general, .credentials, .usage, .alerts, .notifications, .privacy]),
         ("Desktop", [.deskLayout, .deskLook, .message, .notch, .lockScreen, .widgets, .nowPlaying, .weather, .watchers, .drawers]),
         ("Claude Code", [.integrations, .mods]),
         ("Widget", [.widgetLook, .themes]),
@@ -162,7 +164,7 @@ final class SettingsWindowController {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: SettingsPreviewFold.defaultWindowHeight),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
                              backing: .buffered, defer: false)
-            w.title = "Sanduhr Settings"
+            w.title = "Sanduhr Settings" // streamer: notname — a window title of fixed copy
             w.isReleasedWhenClosed = false
             w.minSize = NSSize(width: 640, height: 480)
             let host = NSHostingView(rootView: SettingsRoot(
@@ -352,10 +354,14 @@ struct SettingsRoot: View {
             Divider()
 
             ScrollViewReader { proxy in
-                detail
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .onAppear { scroll(proxy) }
-                    .onChange(of: navigation.scrollRequest) { _, _ in scroll(proxy) }
+                VStack(spacing: 0) {
+                    // Streamer mode's one line, on a page that masks something and only while it is on.
+                    StreamerBanner(page: navigation.selection)
+                    detail
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .onAppear { scroll(proxy) }
+                .onChange(of: navigation.scrollRequest) { _, _ in scroll(proxy) }
             }
         }
         .frame(minWidth: 640, minHeight: 480)
@@ -409,6 +415,7 @@ struct SettingsRoot: View {
         case .usage: UsageSettings(vm: vm, navigation: navigation, theme: vm.theme.palette).settingsViewport()
         case .integrations: IntegrationsSettings(vm: vm, navigation: navigation).settingsViewport()
         case .notifications: NotificationsSettings(vm: vm).settingsViewport()
+        case .privacy: PrivacySettings().settingsViewport()
         // Mods & Config draws its summary card itself, under More (2026-10-17).
         case .mods: ModsSettings(vm: vm, model: navigation.modsPage).settingsViewport()
         case .widgetLook:

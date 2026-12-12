@@ -132,7 +132,7 @@ extension ModsPageModel {
         if state.sample { configImport = nil; return state }
         let chosen = state.rows.filter { state.chosen.contains($0.id) }
         var (record, failure) = ConfigImport.apply(chosen.filter { $0.kind != .keptMod }, env: state.env, seat: state.seat,
-                                                   label: state.label, packSHA256: state.packSHA256)
+                                                   label: state.label, packSHA256: state.packSHA256) // streamer: key — the record keeps the real label; the row draws it through the mask
         let jobs = chosen.compactMap { row -> ConfigImport.Job? in
             if case .install = row.status { return row.job }
             return nil
@@ -221,6 +221,7 @@ extension ModsPageModel {
 struct ConfigImportSheet: View {
     var model: ModsPageModel
     let demo: Bool
+    @ObservedObject private var streamer = StreamerMode.shared
     @State var state: ConfigImportState
     let close: () -> Void
     @State private var confirming = false
@@ -257,7 +258,7 @@ struct ConfigImportSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Open \(state.label)").font(.title3.weight(.semibold))
+            Text("Open \(AccountDisplay.label(state.label, mask: streamer.mask))").font(.title3.weight(.semibold)) // streamer: masked — the pack's account label
             Text("\(state.fileName), made by \(state.pack.manifest["created_by"] as? String ?? "Sanduhr").")
                 .font(.caption).foregroundStyle(.secondary)
             if state.done == nil {
@@ -301,7 +302,7 @@ struct ConfigImportSheet: View {
                 Text(SampleConfigPack.seatLabel + "  " + SampleConfigPack.seat).tag(SampleConfigPack.seat)
             } else {
                 ForEach(model.pickerSeats(demo: demo)) { s in
-                    Text(s.label + (s.isWork ? " (work)" : "") + "  " + model.display(s.path)).tag(s.path)
+                    Text(AccountDisplay.label(s.label, mask: streamer.mask) + (s.isWork ? " (work)" : "") + "  " + model.display(s.path)).tag(s.path) // streamer: masked — a seat label is an account label
                 }
                 if let other { Text(model.display(other)).tag(other) }
                 Divider()
@@ -349,7 +350,7 @@ struct ConfigImportSheet: View {
                 .frame(maxHeight: 140)
                 Button("Copy List") {
                     NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(ConfigPack.carryMarkdown(list, label: state.label), forType: .string)
+                    NSPasteboard.general.setString(ConfigPack.carryMarkdown(list, label: state.label), forType: .string) // streamer: export — the copied list keeps the real label
                 }
                 .controlSize(.small)
             } label: {
@@ -364,7 +365,7 @@ struct ConfigImportSheet: View {
     }
 
     private var confirmMessage: String {
-        var text = "Into \(seat?.label ?? "this folder"), \(model.display(state.seat))"
+        var text = "Into \(seat.map { AccountDisplay.label($0.label, mask: streamer.mask) } ?? "this folder"), \(model.display(state.seat))" // streamer: masked — a seat label is an account label
         if seat?.isWork == true { text += ", a folder marked work" }
         text += ". "
         if crossesFromWork { text += "The pack comes from a folder marked work. " }
@@ -491,7 +492,7 @@ struct ConfigImportSheet: View {
         let settings = state.done?.steps.filter { $0.kind == .setting || $0.kind == .env }.count ?? 0
         let plugins = state.done?.steps.filter { $0.kind == .plugin }.count ?? 0
         let servers = state.done?.steps.filter { $0.kind == .mcpServer }.count ?? 0
-        Text("Brought \(files) \(files == 1 ? "file" : "files") and \(settings) \(settings == 1 ? "setting" : "settings") into \(seat?.label ?? "the folder")."
+        Text("Brought \(files) \(files == 1 ? "file" : "files") and \(settings) \(settings == 1 ? "setting" : "settings") into \(seat.map { AccountDisplay.label($0.label, mask: streamer.mask) } ?? "the folder")." // streamer: masked — a seat label is an account label
              + (plugins + servers > 0 ? " Installed \(plugins) \(plugins == 1 ? "plugin" : "plugins") and added \(servers) MCP \(servers == 1 ? "server" : "servers") with claude." : "")
              + (state.staged > 0 ? " \(state.staged) kept \(state.staged == 1 ? "mod waits" : "mods wait") in New Mod for review." : ""))
             .font(.callout).fixedSize(horizontal: false, vertical: true)

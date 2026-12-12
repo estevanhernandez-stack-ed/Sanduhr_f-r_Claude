@@ -156,6 +156,36 @@ struct ResetTests {
         #expect(FileManager.default.contents(atPath: b.messages.path + ".previous") == Data("keep building.\n".utf8))
     }
 
+    /// Streamer mode's files hold real names (the codename book) and the statusline's codenames.
+    /// Reset's records part empties Sanduhr's folder, so neither survives, nor the damaged copy.
+    @Test func resetRemovesTheCodenameBookTheDamagedCopyAndTheStreamerFile() throws {
+        let b = ResetBed()
+        defer { b.cleanUp() }
+        b.writeSanduhrFiles()
+        let names = [Codenames.fileName, Codenames.fileName + ".bad", StreamerFile.fileName]
+        for name in names {
+            let url = b.supportDir.appendingPathComponent(name)
+            FileManager.default.createFile(atPath: url.path, contents: Data("{}".utf8))
+            #expect(FileManager.default.fileExists(atPath: url.path))
+        }
+        // The plan names the records step, so the sheet lists it.
+        #expect(Reset.plan([.records], in: b.env).contains { $0.kind == .supportFiles })
+
+        let results = Reset.perform(Reset.plan(Set(ResetPart.allCases), in: b.env), in: b.env)
+        #expect(results.filter { !$0.ok }.isEmpty)
+        for name in names {
+            #expect(!FileManager.default.fileExists(atPath: b.supportDir.appendingPathComponent(name).path), "\(name) is gone")
+        }
+        // A stray write after the run is swept at quit, and the book does not write itself back.
+        for name in names {
+            FileManager.default.createFile(atPath: b.supportDir.appendingPathComponent(name).path, contents: Data("{}".utf8))
+        }
+        Reset.sweep(Set(ResetPart.allCases), in: b.env)
+        for name in names {
+            #expect(!FileManager.default.fileExists(atPath: b.supportDir.appendingPathComponent(name).path), "\(name) is swept")
+        }
+    }
+
     @Test func aFolderWhoseFileChangedFailsAloneAndTheRestStillRuns() throws {
         let b = ResetBed()
         defer { b.cleanUp() }

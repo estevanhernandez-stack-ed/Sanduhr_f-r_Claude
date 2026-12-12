@@ -83,7 +83,7 @@ enum ModOverrides {
         var unique: [String] = []
         for p in projects where !unique.contains(p) { unique.append(p) }
         let file = if case .local = first.source { "settings.local.json" } else { "settings.json" }
-        let shown = ClaudeCodeFolders.Folder(path: AccountData.normalized(unique.first ?? "")).display(home: home)
+        let shown = ClaudeCodeFolders.Folder(path: AccountData.normalized(unique.first ?? "")).display(home: home) // streamer: key — the note is drawn through mask.paths (MetersModRow)
         var text = "A project setting keeps it \(state) in \(shown) (.claude/\(file))"
         if unique.count > 1 { text += " and \(unique.count - 1) other project\(unique.count == 2 ? "" : "s")" }
         return text + "."

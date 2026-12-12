@@ -161,6 +161,7 @@ private struct ClaudeCodeAgentRow: View {
 /// One folder's hook: the state, and Update for an older one (the same install the Claude Code page runs; it
 /// posts `.sanduhrHooksDidChange` so the watcher notices).
 private struct HookFolderRow: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     let folder: IntegrationFolderState
     var model: IntegrationsModel
     let linked: [String]

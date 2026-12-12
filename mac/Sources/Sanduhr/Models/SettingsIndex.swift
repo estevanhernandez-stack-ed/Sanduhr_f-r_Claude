@@ -46,6 +46,11 @@ enum SettingsAnchor {
     static let notifyWhen = "when"
     static let notifyIdle = "idle-reminder"
     static let notifyTry = "try-it"
+    // Privacy
+    static let streamer = "streamer"
+    static let cannotHide = "cannot-hide"
+    static let showRealName = "show-real-name"
+    static let shuffle = "shuffle"
     // Desk
     static let desk = "desk"
     /// Desk Layout, the Looks gallery at the top of the page (2.49). Now Playing has its own `looks`.
@@ -140,7 +145,7 @@ enum SettingsAnchor {
     static let advanced = "advanced"
 
     /// Every anchor in sidebar order, page by page, with its title and synonyms.
-    static let all: [SettingsEntry] = general + accountsAndAlerts + notificationsPages + deskPages + notchPages + lockScreenPages + drawersPages + widgetsPages + claudeCodePages + widgetAndHelp
+    static let all: [SettingsEntry] = general + accountsAndAlerts + notificationsPages + privacyPages + deskPages + notchPages + lockScreenPages + drawersPages + widgetsPages + claudeCodePages + widgetAndHelp
 
     private static let general: [SettingsEntry] = [
         SettingsEntry(title: SetupCopy.menuItem, page: .general, anchor: setup,
@@ -192,6 +197,19 @@ enum SettingsAnchor {
                       synonyms: ["Remind me when Claude Code has waited a minute", "idle", "waiting", "reminder"]),
         SettingsEntry(title: NotificationsPageCopy.tryIt, page: .notifications, anchor: notifyTry,
                       synonyms: ["sample", "test", "preview"]),
+    ]
+
+    private static let privacyPages: [SettingsEntry] = [
+        SettingsEntry(title: SettingsNames.streamerMode, page: .privacy, anchor: streamer,
+                      synonyms: ["streamer", "privacy", "obs", "stream", "screen share", "screen sharing", "recording", "hide names",
+                                 "codename", "demo", "eye-slash"]),
+        // Titled "Not covered": the heading's own word "hide" would outrank General's hourglass for a search of "hide".
+        SettingsEntry(title: "Not covered", page: .privacy, anchor: cannotHide,
+                      synonyms: [PrivacyCopy.cannotHideTitle, "cannot hide", "leaks", "MCP", "exports", "CSV", "Claude Code screen"]),
+        SettingsEntry(title: PrivacyCopy.showRealNameTitle, page: .privacy, anchor: showRealName,
+                      synonyms: ["codename", "codenames", "allowlist", "Rename", "Rename…", "named by you", "real name"]),
+        SettingsEntry(title: PrivacyCopy.shuffleButton, page: .privacy, anchor: shuffle,
+                      synonyms: ["shuffle", "new codenames", "redraw", "draw again"]),
     ]
 
     private static let deskPages: [SettingsEntry] = [
@@ -366,7 +384,7 @@ extension SettingsNames {
         showWidget: SettingsAnchor.show, checkForUpdates: SettingsAnchor.check, saveAndApply: SettingsAnchor.ownThemes,
         listMode: SettingsAnchor.editor, textMode: SettingsAnchor.editor,
         linkFolder: SettingsAnchor.data,
-        resetSanduhr: SettingsAnchor.reset,
+        resetSanduhr: SettingsAnchor.reset, streamerMode: SettingsAnchor.streamer,
     ]
 }
 
@@ -378,6 +396,7 @@ enum SettingsSearch {
         .credentials: ["sign in", "account"],
         .usage: ["history", "tokens", "records", "trends", "sessions", "meter history", "chart", "csv", "export"],
         .alerts: ["notification", "warning"],
+        .privacy: ["streamer", "privacy", "codename", "obs", "stream", "screen share"],
         .notifications: ["agent", "banner", "glow", "Claude Code", "Codex", "Antigravity", "turn", "finished", "waiting"],
         .integrations: ["statusline", "prompt", "MCP", "Integrations"],
         .mods: ["mods", "plugins", "config"],

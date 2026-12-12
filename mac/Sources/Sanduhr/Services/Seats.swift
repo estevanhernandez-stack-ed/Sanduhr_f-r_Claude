@@ -172,7 +172,7 @@ enum Seats {
         let p = AccountData.normalized(path)
         let h = AccountData.normalized(home)
         let account = AccountData.account(linkedTo: p, in: store)
-        let own = account == nil ? SeatPreferences.label(for: p, in: store) : nil
+        let own = account == nil ? SeatPreferences.label(for: p, in: store) : nil // streamer: key — the seat keeps the real label; views draw it through AccountDisplay
         let chosen = account ?? own
         let (mark, source) = mark(for: p, store: store)
         return Seat(path: p, origin: origin,

@@ -4,6 +4,7 @@ import SwiftUI
 /// show (inline, on the same keys the Notch and Desk pages write), the glow rule, and the rows
 /// above Claude Code's prompt. Was split across Integrations, Notch and Layout.
 struct WatchersSection: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     @State private var page = WatchersPageModel()
 
     var body: some View {
@@ -27,9 +28,11 @@ struct WatchersSection: View {
 @Observable
 final class WatchersPageModel {
     struct Folder: Identifiable, Equatable {
-        let display: String
+        let path: String
         let meters: IntegrationStatus
-        var id: String { display }
+        var id: String { path }
+        /// The path as drawn: `~/.claude-work`, or the folder's codename while streamer mode is on.
+        func display(home: String, mask: StreamerMask) -> String { ClaudeCodeFolders.Folder(path: path).display(home: home, mask: mask) } // streamer: masked — a Claude Code folder path
     }
 
     private(set) var folders: [Folder] = []
@@ -47,7 +50,7 @@ final class WatchersPageModel {
             }
             let hooked = paths.contains { [.installed, .outdated].contains(installer.status(.hooks, folder: $0)) }
             let folders = paths.map {
-                Folder(display: ClaudeCodeFolders.Folder(path: $0).display(home: home),
+                Folder(path: $0,
                        meters: installer.status(.meters, folder: $0))
             }
             return (folders, hooked)
@@ -180,6 +183,7 @@ private struct WatcherGlowSection: View {
 private struct WatcherBandSection: View {
     var page: WatchersPageModel
     @AppStorage(BandFile.watchersKey) private var inBand = false
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         Section("Above the prompt") {
@@ -189,7 +193,7 @@ private struct WatcherBandSection: View {
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(page.folders) { f in
-                LabeledContent(f.display) {
+                LabeledContent(f.display(home: NSHomeDirectory(), mask: streamer.mask)) {
                     Text(WatcherPlacement.metersLine(f.meters)).foregroundStyle(.secondary)
                 }
                 .font(.caption)

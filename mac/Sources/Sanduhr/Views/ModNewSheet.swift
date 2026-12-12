@@ -420,6 +420,7 @@ extension ModsPageModel {
 /// Prompt puts the prompt on the clipboard. From Claude (slices F, G): keep a mod Claude made in
 /// a session or one it proposed, check it, and try it in a new one.
 struct NewModSheet: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     var model: ModsPageModel
     let demo: Bool
     let close: () -> Void

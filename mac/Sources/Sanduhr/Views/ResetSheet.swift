@@ -50,7 +50,7 @@ final class ResetSheetModel: ObservableObject {
     }
 
     func display(_ folder: String) -> String {
-        ClaudeCodeFolders.Folder(path: folder).display(home: home)
+        ClaudeCodeFolders.Folder(path: folder).display(home: home, mask: StreamerMode.shared.mask) // streamer: masked — a Claude Code folder's card
     }
 
     func binding(_ part: ResetPart) -> Binding<Bool> {

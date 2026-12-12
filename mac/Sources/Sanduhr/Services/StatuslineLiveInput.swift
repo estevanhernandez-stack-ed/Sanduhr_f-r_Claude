@@ -17,7 +17,9 @@ enum StatuslineLiveInput {
     /// How much of the end of the latest transcript is read.
     static let tailBytes = 256 * 1024
 
-    static func build(folder: String, snapshot: URL = SnapshotWriter.url, now: Date = Date()) -> Result {
+    /// `withCwd` false leaves the session's working folder out, so the sample's made-up one stays
+    /// (streamer mode: a statusline script prints the folder as the project's name).
+    static func build(folder: String, snapshot: URL = SnapshotWriter.url, now: Date = Date(), withCwd: Bool = true) -> Result {
         var input = StatuslinePreview.sample(now: now)
         let limits = rateLimits(snapshot: snapshot, now: now)
         if let limits { input["rate_limits"] = limits }
@@ -29,7 +31,7 @@ enum StatuslineLiveInput {
             context["remaining_percentage"] = max(0, 100 - session.contextPercent)
             context["context_window_size"] = session.window
             input["context_window"] = context
-            if let cwd = session.cwd {
+            if withCwd, let cwd = session.cwd { // streamer: key — handed to the preview's script, left out while streamer mode is on
                 input["cwd"] = cwd
                 input["workspace"] = ["current_dir": cwd, "project_dir": cwd, "added_dirs": [String]()]
             }

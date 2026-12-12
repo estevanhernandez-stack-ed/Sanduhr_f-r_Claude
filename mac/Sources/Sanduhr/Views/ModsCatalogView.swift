@@ -79,6 +79,7 @@ struct SeatMarkBadge: View {
 struct ModsCatalogView: View {
     @Bindable var model: ModsPageModel
     let demo: Bool
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         let cards = model.shownCards(demo: demo)
@@ -89,7 +90,7 @@ struct ModsCatalogView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(model.unreadableNotes(demo: demo), id: \.self) { note in
-                Text(note).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                Text(model.relabeled(note, mask: streamer.mask)).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
             let proposed = ModProposalStore.shared.pendingFromClaude.count + ModProposalStore.shared.pendingInstalls.count
             if proposed > 0 {
@@ -185,11 +186,12 @@ struct SessionLoadPanel: View {
 private struct SessionLoadRow: View {
     let seat: Seat
     let load: SessionLoad
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-                Text(seat.label).font(.caption.weight(.semibold))
+                Text(seat.shownLabel(streamer.mask)).font(.caption.weight(.semibold))
                 SeatMarkBadge(mark: seat.mark)
                 Text("\(load.partial ? "at least" : "about") \(SessionLoad.short(load.listingTokens + load.agentTokens)) tokens before you type")
                     .font(.caption)
@@ -230,6 +232,7 @@ struct SeatLabelControls: View {
     var model: ModsPageModel
     @State private var draft = ""
     @FocusState private var editing: Bool
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         if let account = seat.account {
@@ -242,14 +245,14 @@ struct SeatLabelControls: View {
     private func linked(_ account: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "link").foregroundStyle(.secondary).accessibilityHidden(true)
-            Text(account).font(.callout.weight(.medium))
+            AccountName(account).font(.callout.weight(.medium)) // streamer: masked — the account a folder links
             if seat.markSource == .account {
                 SeatMarkBadge(mark: seat.mark)
             } else {
                 Text("not marked").font(.caption).foregroundStyle(.secondary)
             }
             Button("Edit on Accounts…") { SettingsWindowController.shared.showAccount(account) }
-                .help("This folder is linked to \(account). Its name and whether it is marked work or personal are set on Accounts.")
+                .help("This folder is linked to \(AccountDisplay.label(account, mask: streamer.mask)). Its name and whether it is marked work or personal are set on Accounts.")
         }
         .controlSize(.small)
         .accessibilityElement(children: .combine)
@@ -257,7 +260,7 @@ struct SeatLabelControls: View {
 
     private var own: some View {
         HStack(spacing: 8) {
-            TextField("Label", text: $draft, prompt: Text(seat.name))
+            TextField("Label", text: $draft, prompt: Text(streamer.mask.folderName(seat.name))) // streamer: masked — the default label is the folder leaf
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 160)
                 .focused($editing)
@@ -272,13 +275,21 @@ struct SeatLabelControls: View {
             .fixedSize()
         }
         .controlSize(.small)
-        .onAppear { draft = seat.labelChosen ? seat.label : "" }
-        .onChange(of: seat.label) { draft = seat.labelChosen ? seat.label : "" }
+        .onAppear { draft = seeded }
+        .onChange(of: seat.label) { draft = seeded } // streamer: key — only reseeds the field; the field shows nothing on stream
+        .onChange(of: streamer.isOn) { draft = seeded }
+    }
+
+    /// What the field starts with: the label the person chose, or blank on stream so the real
+    /// label is not on screen (a blank left alone writes nothing).
+    private var seeded: String {
+        // streamer: notname — the person's own label, never shown while streamer mode is on
+        streamer.isOn ? "" : (seat.labelChosen ? seat.label : "")
     }
 
     /// Saves on Return and when the field loses focus; an unchanged label writes nothing.
     private func save() {
-        let current = seat.labelChosen ? seat.label : ""
+        let current = seeded
         guard draft.trimmingCharacters(in: .whitespacesAndNewlines) != current else { return }
         model.setLabel(draft, for: seat.path)
     }

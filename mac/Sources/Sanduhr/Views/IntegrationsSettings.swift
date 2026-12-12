@@ -76,7 +76,7 @@ final class IntegrationsModel {
         return nil
     }
 
-    func display(_ path: String) -> String { ClaudeCodeFolders.Folder(path: path).display(home: home) }
+    func display(_ path: String) -> String { ClaudeCodeFolders.Folder(path: path).display(home: home, mask: StreamerMode.shared.mask) } // streamer: masked — a Claude Code folder path
 
     /// A row's buttons work: nothing in progress, and python3 found where the kind runs on it.
     func canRun(_ kind: IntegrationKind) -> Bool { busy == nil && (pythonPath != nil || !kind.needsPython) }
@@ -126,7 +126,8 @@ final class IntegrationsModel {
     /// The input for Test with live data: Sanduhr's current numbers and the folder's latest
     /// session (item 63b).
     func liveStatuslineInput(folder: String) async -> StatuslineLiveInput.Result {
-        await Task.detached(priority: .userInitiated) { StatuslineLiveInput.build(folder: folder) }.value
+        let withCwd = !StreamerMode.shared.isOn // streamer: masked — a statusline prints the working folder as the project's name
+        return await Task.detached(priority: .userInitiated) { StatuslineLiveInput.build(folder: folder, withCwd: withCwd) }.value
     }
 
     /// The mods `folder` loads that draw status entries in Claude Code's status area (item 63b).
@@ -384,7 +385,6 @@ struct IntegrationsSettings: View {
         }
         ForEach(model.folders) { f in
             IntegrationFolderBox(folder: f, model: model, owner: vm.account(linkedTo: f.path),
-                                 metersHere: SeatSnapshots.metersHere(owner: vm.account(linkedTo: f.path)),
                                  meters: MetersModStatus.text(mods.own.first { $0.folder == f.path }, fallback: f.meters),
                                  install: { kind in ask(kind, folder: f.path) },
                                  update: { kind in Task { await run(kind, folder: f.path, replace: false, combine: nil) } },
@@ -494,11 +494,10 @@ private struct GlowHint: View {
 /// One folder: the account it follows, then its MCP server, statusline and Claude Code hook
 /// rows, and the meters mod's state with the way to Mods & Config.
 private struct IntegrationFolderBox: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     let folder: IntegrationFolderState
     var model: IntegrationsModel
     let owner: String?
-    /// "Meters here show Work" (item 74).
-    let metersHere: String
     /// "Meters above the prompt: on" (MetersModStatus).
     let meters: String
     let install: (IntegrationKind) -> Void
@@ -511,7 +510,7 @@ private struct IntegrationFolderBox: View {
     var body: some View {
         GroupBox {
             VStack(alignment: .leading, spacing: 8) {
-                FolderAccountRow(owner: owner, metersHere: metersHere, open: { openAccounts(owner) })
+                FolderAccountRow(owner: owner, open: { openAccounts(owner) })
                 ForEach(IntegrationFolderKinds.withControls, id: \.self) { kind in
                     IntegrationRow(kind: kind, status: folder.status(kind),
                                    combined: kind == .statusline && folder.statuslineCombined,
@@ -555,15 +554,18 @@ enum IntegrationFolderKinds {
 /// active account, and whose meters its sessions show (item 74). The link itself is set in Accounts.
 private struct FolderAccountRow: View {
     let owner: String?
-    let metersHere: String
     let open: () -> Void
+    @ObservedObject private var streamer = StreamerMode.shared
+
+    /// The linked account as it reads on screen (its codename on stream).
+    private var shownOwner: String? { owner.map { AccountDisplay.label($0, mask: streamer.mask) } } // streamer: masked — the account a folder links
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("Account").frame(width: 150, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
-                Text(Self.text(owner))
-                Text(metersHere)
+                Text(Self.text(shownOwner))
+                Text(SeatSnapshots.metersHere(owner: shownOwner)) // "Meters here show Work" (item 74)
             }
             .font(.caption).foregroundStyle(.secondary)
             Spacer(minLength: 8)
@@ -663,6 +665,7 @@ struct IntegrationConsent: Identifiable, Equatable {
 
 /// Before an install: what Claude Code (and Claude) get, what is written where.
 private struct IntegrationConsentSheet: View {
+    @ObservedObject private var streamer = StreamerMode.shared
     let consent: IntegrationConsent
     var vm: UsageViewModel
     var model: IntegrationsModel

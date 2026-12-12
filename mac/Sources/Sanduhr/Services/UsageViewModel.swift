@@ -388,6 +388,7 @@ final class UsageViewModel {
             self?.noteAnswer(label, result)
             self?.seatMeters.followerAnswered(label, result)
         }
+        seatMeters.onSeats = { StreamerMode.shared.setSeats($0) }
         seatMeters.onAnswer = { [weak self] label, result in self?.noteAnswer(label, result) }
         seatMeters.context = { [weak self] in self?.seatContext() ?? SeatMeters.Context() }
         follower.apply(enabled: followEnabled && usageOn)
@@ -530,7 +531,7 @@ final class UsageViewModel {
                                                      bannerAllowed: Notifier.shared.accountBannerAllowed)
         guard !announce.isEmpty else { return }
         expiredNotified.formUnion(announce)
-        for label in announce.sorted() { Notifier.shared.accountExpired(label) }
+        for label in announce.sorted() { Notifier.shared.accountExpired(label, mask: StreamerMode.shared.mask) }
     }
 
     private func forgetAnswer(_ label: String) {

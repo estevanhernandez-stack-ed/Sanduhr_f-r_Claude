@@ -47,6 +47,9 @@ final class SeatMeters {
     var planFor: (String) -> String? = { _ in nil }
     /// A round's fetch of an account answered (2.42.5): Settings learns a refused key from it.
     var onAnswer: (String, Result<UsageResponse, Error>) -> Void = { _, _ in }
+    /// The seat list changed (what `seats.json` was just rewritten with): streamer mode rewrites
+    /// `streamer.json` to match. Unset in tests, so they never touch the real folder.
+    var onSeats: ([SeatSnapshots.Seat]) -> Void = { _ in }
     var now: () -> Date = Date.init
     var sleep: (TimeInterval) async -> Void = { try? await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) }
     /// Whether Claude Code wrote to a seat folder lately. Runs off the main thread.
@@ -130,6 +133,7 @@ final class SeatMeters {
             authSkipped = authSkipped.filter { keep.contains($0.key) }
             lastFetch = lastFetch.filter { keep.contains($0.key) && c.signedIn.contains($0.key) }
             SeatSnapshots.sync(seats, signedOut: signedOut, in: files, now: now())
+            onSeats(seats)
         }
         // A new seat with no reading, or an old one, is fetched once soon.
         let fetchable = Set(linked.keys.filter { SeatSnapshots.fetchable($0, linked: linked, signedIn: c.signedIn, active: c.active) })

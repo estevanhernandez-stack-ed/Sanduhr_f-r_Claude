@@ -337,7 +337,8 @@ struct DeskPiece: View {
     private var shownWeather: DeskWeatherShown {
         var shown = model.weather
         if let nick = DeskDesignPreview.shared.weatherNickname { shown.nickname = nick }
-        return shown
+        _ = model.streamerStamp // redraw when streamer mode changes
+        return shown.masked(model.streamerMask)
     }
 
     /// Every piece, the message included, over its plate (DeskPlate) when the plate is on.
@@ -941,7 +942,7 @@ private struct MeetingRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text("\(meeting.time)   \(meeting.title)")
+            Text("\(meeting.time)   \(meeting.title)") // streamer: masked — the Desk model hands over meetings already masked
             if let service = meeting.service {
                 Text(hovering ? "join \(service)" : service)
                     .underline(hovering)

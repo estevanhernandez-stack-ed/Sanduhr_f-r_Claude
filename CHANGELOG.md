@@ -47,6 +47,15 @@
 - **A widget pack zip you made yourself installs.** Install widget from file… now reads the zips Explorer's Send to, Compressed folder, Finder's Compress and zip tools make: compressed, with the pack's folder inside (its name may have spaces, as Finder and Explorer keep it), or with a Mac's hidden `__MACOSX` and `.DS_Store` files, which are skipped. It still holds every file to the same size limits while unpacking, checks each one's checksum, and runs every pack rule, so a zip that fails installs nothing and says why. Packs from the catalog keep their own stricter format (#459).
 - **Installing the MCP server checks that it starts.** After Install in Settings ▸ Claude Code, Sanduhr starts the server the way Claude Code will and waits for it to answer, then says so: installed and answering, with its version, or installed but not starting, and why (its launcher is missing, the server file it points to is gone, it stopped at once or didn't answer). Before, a launcher that couldn't start looked to Claude Code like no server at all, and nothing said otherwise (#144).
 
+## Unreleased (mac)
+
+### New
+
+- **Streamer mode.** One switch, Settings ▸ Privacy (also **Streamer mode** in every Sanduhr menu), turns every account label, Claude Code folder, project, skill, CI runner and weather city Sanduhr shows into a stable two-word codename, and every meeting title into "Meeting". It covers the widget, the Desk, the notch, notifications, the statusline and Settings, and flips at once with Settings, the Desk and the notch open. Live numbers stay. Off by default, and manual: Sanduhr never detects a capture. An eye-slash on the account chip says it is on.
+- **Show the real name, Rename and Shuffle.** Privacy lists every name with its codename. Tick one to show it as it is on stream, **Rename…** a codename (up to 32 characters, 24 for a folder; never a real name, never one already in use), or **Shuffle codenames…** to draw new ones, which keeps the codenames you named. A codename stays the same from one launch to the next.
+- **The statusline follows.** An account's line starts with its codename while streamer mode is on, from `streamer.json`, which holds no real name. A missing file shows the real label; a file that can't be trusted shows none.
+- **What stays real.** Only what is drawn changes: the vault, history and settings keep real names. Exports keep real names (the buttons say so while it is on), and so do what the MCP server answers Claude, text you type and Claude's own words. Privacy lists what streamer mode cannot hide. The codename book, `codenames.json`, holds real names, stays on this Mac, and Reset Sanduhr… removes it with `streamer.json`.
+
 ## v2.50.0-mac — 2026-12-11
 
 ### New

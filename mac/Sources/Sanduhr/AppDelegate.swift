@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Sparkle
 import SwiftUI
 
@@ -75,6 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Installed font packs' faces, the same way: this process only, before any view draws.
         PackFonts.shared.sync()
         NSApp.setActivationPolicy(.accessory)
+        followStreamerMode()
         // A quit Apple Event (a script, logging out) ends any sheet first, or AppKit answers it
         // "user canceled" while the Welcome sheet is up (AppQuit).
         NSAppleEventManager.shared().setEventHandler(
@@ -334,7 +336,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// One agent turn event to the notifier, remembering the decision for the smoke's state.yaml (`agent_notifications`).
-    private func routeAgentEvent(_ e: AgentTurnEvent) {
+    private func routeAgentEvent(_ raised: AgentTurnEvent) {
+        let e = raised.masked(StreamerMode.shared.mask) // streamer: masked — the one place a turn's project becomes a banner and a card
         let decision = agentNotifier.handle(e)
         agentEventCount += 1
         lastAgentDecision = .of(e, decision)
@@ -420,6 +423,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DeskController.shared.model.updateSources(DeskSourceInput.make(
             setup: SetupStore.load(), sources: AgentSourceSettings.load(), codex: reading,
             demo: viewModel.demo, now: Date()))
+    }
+
+    private var streamerSink: AnyCancellable?
+
+    /// The Desk's Claude line, meetings, watchers and weather follow streamer mode: the switch, a shuffle, a rename or a
+    /// shown change hands it the mask again, so the names flip at once. The hop lets the change land first.
+    private func followStreamerMode() {
+        DeskController.shared.model.streamerMask = StreamerMode.shared.mask
+        streamerSink = StreamerMode.shared.objectWillChange.sink { _ in
+            DispatchQueue.main.async {
+                DeskController.shared.model.streamerMask = StreamerMode.shared.mask
+                // band.json names watchers: rewrite it so a switch never leaves the other mode's titles in it.
+                BandFileWriter.shared.refresh()
+            }
+        }
     }
 
     /// Claude usage as the last update saw it, to tell a switch from an ordinary refresh.
@@ -651,6 +669,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Now playing's adapter runs as a child process (item 53): it goes when Sanduhr quits.
     func applicationWillTerminate(_ notification: Notification) {
         NowPlayingController.shared.shutdown()
+        // A codename drawn in the last half second is still waiting on its debounce: save it now.
+        // Nothing is written after Reset (flush honors ResetGate).
+        StreamerMode.shared.flush()
         guard !Self.resetting else {
             Self.resetSweep?()
             return
@@ -920,7 +941,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for item in accounts.items {
             let m = NSMenuItem(title: item.title, action: #selector(accountChosen(_:)), keyEquivalent: "")
             m.target = self
-            m.representedObject = item.label
+            m.representedObject = item.label // streamer: key — the real label rides along so the click can switch; the title is the masked one
             m.state = item.checked ? .on : .off
             sub.addItem(m)
         }
@@ -941,13 +962,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                            snake: viewModel.activeTool == .snake,
                            cameraLight: CameraLightController.shared.manual,
                            deskOn: DeskController.shared.running,
+                           streamer: StreamerMode.shared.isOn,
                            allSettings: allSettings)
     }
 
     /// The Accounts submenu as it stands, nil with fewer than two accounts.
     func currentAccountsMenu() -> AccountsMenu? {
         SanduhrMenu.accounts(viewModel.accountLabels, active: viewModel.activeAccount,
-                             inUse: viewModel.accountsInUse)
+                             inUse: viewModel.accountsInUse, mask: StreamerMode.shared.mask)
     }
 
     @objc private func menuItemChosen(_ sender: NSMenuItem) {
@@ -987,6 +1009,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .settings: SettingsWindowController.shared.show()
         // After the menu has closed, so nothing is tracking when the bar's panel takes the key.
         case .arrangeDesk: DispatchQueue.main.async { DeskController.shared.arrangeDesk() }
+        case .streamer: StreamerMode.shared.setOn(!StreamerMode.shared.isOn)
         case .checkForUpdates: updaterController.checkForUpdates(nil)
         case .setup: SetupWindowController.shared.show()
         case .whatsNew: WhatsNewWindowController.shared.show()

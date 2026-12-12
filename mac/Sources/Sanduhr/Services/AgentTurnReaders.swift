@@ -18,8 +18,8 @@ struct CodexTurnReader {
     /// A turn has started and not ended.
     var turnOpen: Bool { started != nil }
 
-    init(projectName: @escaping (String) -> String = CCProjectName.displayName) {
-        self.projectName = projectName
+    init(projectName: @escaping (String) -> String = CCProjectName.displayName) { // streamer: masked — the turn event is masked at routeAgentEvent, the one place a project becomes a banner and a card
+        self.projectName = projectName // streamer: masked — the turn event is masked at routeAgentEvent, the one place a project becomes a banner and a card
     }
 
     private static let marks = ["\"session_meta\"", "\"turn_context\"", "\"task_started\"", "\"task_complete\"", "\"turn_aborted\""]
@@ -124,8 +124,8 @@ struct AntigravityTurnReader {
     /// When `tick` could next raise `finished`; nil with nothing pending.
     var dueAt: Date? { finalSeen.map { $0.addingTimeInterval(Self.quiet) } }
 
-    init(projectName: @escaping (String) -> String = CCProjectName.displayName) {
-        self.projectName = projectName
+    init(projectName: @escaping (String) -> String = CCProjectName.displayName) { // streamer: masked — the turn event is masked at routeAgentEvent, the one place a project becomes a banner and a card
+        self.projectName = projectName // streamer: masked — the turn event is masked at routeAgentEvent, the one place a project becomes a banner and a card
     }
 
     /// A line arrived that was not read (an oversized one): more work, so a pending end is off.

@@ -21,7 +21,7 @@ struct SanduhrMenuTests {
         #expect(flat(menu()) == [
             "Hide Widget", "-",
             "Deep Work", "Pacing Calculators", "Cooldown Snake", "Camera Fill Light", "Claude Usage…", "-",
-            "Refresh", "Settings…", "Set up Sanduhr…", "Arrange Desk…", "Check for Updates…", "What's New…", "Take the Tour…", "-",
+            "Refresh", "Settings…", "Set up Sanduhr…", "Arrange Desk…", "Streamer mode", "Check for Updates…", "What's New…", "Take the Tour…", "-",
             "Quit Sanduhr Desk",
         ])
         #expect(menu().map(\.header) == [nil, "Tools", nil, nil])
@@ -62,7 +62,7 @@ struct SanduhrMenuTests {
     @Test func keyEquivalents() {
         let keys = Dictionary(uniqueKeysWithValues: menu().flatMap(\.entries).map { ($0.command, $0.key) })
         #expect(keys == [.showHide: "", .deepWork: "p", .pacing: "", .snake: "", .cameraLight: "", .usage: "",
-                         .refresh: "r", .settings: ",", .setup: "", .arrangeDesk: "", .checkForUpdates: "", .whatsNew: "", .tour: "",
+                         .refresh: "r", .settings: ",", .setup: "", .arrangeDesk: "", .streamer: "", .checkForUpdates: "", .whatsNew: "", .tour: "",
                          .quit: "q"])
     }
 
@@ -149,7 +149,7 @@ struct SettingsSidebarTests {
         // Item 36: Accounts replaced Credentials; the raw value stays for links and smoke.
         #expect(SettingsSection(rawValue: "credentials") == .credentials)
         #expect(SettingsSection.credentials.title == "Accounts")
-        #expect(SettingsSection.groups.first?.sections == [.general, .credentials, .usage, .alerts, .notifications])
+        #expect(SettingsSection.groups.first?.sections == [.general, .credentials, .usage, .alerts, .notifications, .privacy])
         // Settings v2, slice 2: Integrations is Claude Code and Mods is Mods & Config, under their
         // own group; the raw values stay.
         #expect(SettingsSection(rawValue: "integrations")?.title == "Claude Code")

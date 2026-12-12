@@ -24,12 +24,12 @@ private func snapshot(_ d: UserDefaults) -> [String: String] {
 
 @Suite("Settings v2 pages")
 struct SettingsPagesTests {
-    @Test func twentyOnePagesInFiveGroups() {
-        #expect(SettingsSection.allCases.count == 21)
-        #expect(SettingsSection.groups.map(\.sections.count) == [5, 10, 2, 2, 2])
+    @Test func twentyTwoPagesInFiveGroups() {
+        #expect(SettingsSection.allCases.count == 22)
+        #expect(SettingsSection.groups.map(\.sections.count) == [6, 10, 2, 2, 2])
         #expect(SettingsSection.groups.flatMap(\.sections) == SettingsSection.allCases)
         #expect(SettingsSection.allCases.map(\.title) == [
-            "General", "Accounts", "Usage", "Alerts", "Notifications",
+            "General", "Accounts", "Usage", "Alerts", "Notifications", "Privacy",
             "Desk", "Desk Look", "Message", "Notch", "Lock Screen", "Widgets", "Now Playing", "Weather", "Watchers", "Drawers",
             "Claude Code", "Mods & Config", "Widget", "Themes", "Updates", "About",
         ])
@@ -37,7 +37,7 @@ struct SettingsPagesTests {
 
     @Test func rawValuesThatNamePagesAreKept() {
         for raw in ["general", "alerts", "credentials", "usage", "deskLook", "message", "notch", "nowPlaying", "weather",
-                    "themes", "updates", "about", "integrations", "mods", "deskLayout", "widgetLook", "watchers", "lockScreen", "widgets", "drawers", "notifications"] {
+                    "themes", "updates", "about", "integrations", "mods", "deskLayout", "widgetLook", "watchers", "lockScreen", "widgets", "drawers", "notifications", "privacy"] {
             #expect(SettingsSection(rawValue: raw) != nil, "\(raw)")
             #expect(SettingsSection.resolve(raw)?.anchor == nil, "\(raw)")
         }

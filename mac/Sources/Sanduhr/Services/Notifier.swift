@@ -129,7 +129,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     private func post(_ spec: BannerSpec) {
-        let content = UNMutableNotificationContent()
+        let content = UNMutableNotificationContent() // streamer: masked — banners are built from turn events masked at routeAgentEvent; alerts name no one
         content.title = spec.title
         content.body = spec.body
         if let thread = spec.thread { content.threadIdentifier = thread }
@@ -226,9 +226,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// Posts the banner; call it only when `accountBannerAllowed` (ExpiredAccountNotice.toNotify checks it).
-    func accountExpired(_ label: String) {
-        let content = UNMutableNotificationContent()
-        content.title = ExpiredAccountNotice.title(label)
+    func accountExpired(_ label: String, mask: StreamerMask = .off) {
+        let content = UNMutableNotificationContent() // streamer: masked — the account is named through the mask
+        content.title = ExpiredAccountNotice.title(label, mask: mask) // streamer: masked — account named in a banner
         content.body = ExpiredAccountNotice.body
         content.sound = nil
         UNUserNotificationCenter.current().add(
@@ -248,7 +248,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func suggestDeskMessages(_ p: MessageProposal) {
         guard MessageSuggestionNotice.banner(AlertSettings(defaults), deskRunning: DeskController.shared.running,
                                              now: Date()) else { return }
-        let content = UNMutableNotificationContent()
+        let content = UNMutableNotificationContent() // streamer: notname — a proposal's text is Claude's own words
         content.title = MessageSuggestionNotice.title(p)
         content.body = p.note ?? "Add, review or dismiss them in Sanduhr Settings, Message."
         content.sound = nil
@@ -270,7 +270,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func suggestTheme(_ p: ThemeProposal) {
         guard MessageSuggestionNotice.banner(AlertSettings(defaults), deskRunning: DeskController.shared.running,
                                              now: Date()) else { return }
-        let content = UNMutableNotificationContent()
+        let content = UNMutableNotificationContent() // streamer: notname — a proposal's text is Claude's own words
         content.title = "Claude suggested a theme: \(p.name)"
         content.body = p.summary ?? "Save, apply or dismiss it in Sanduhr Settings, Themes."
         content.sound = nil
@@ -291,7 +291,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func suggestWidget(_ m: WidgetReviewModel) {
         guard MessageSuggestionNotice.banner(AlertSettings(defaults), deskRunning: DeskController.shared.running,
                                              now: Date()) else { return }
-        let content = UNMutableNotificationContent()
+        let content = UNMutableNotificationContent() // streamer: notname — a proposal's text is Claude's own words
         content.title = "Claude suggested a widget: \(m.name)"
         content.body = m.note ?? "Preview, apply or dismiss it in Sanduhr Settings, Widgets."
         content.sound = nil
@@ -312,7 +312,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func suggestSpriteMotion(_ m: SpriteMotionReviewModel) {
         guard MessageSuggestionNotice.banner(AlertSettings(defaults), deskRunning: DeskController.shared.running,
                                              now: Date()) else { return }
-        let content = UNMutableNotificationContent()
+        let content = UNMutableNotificationContent() // streamer: notname — a proposal's text is Claude's own words
         content.title = "Claude suggested a motion: \(m.name)"
         content.body = m.note ?? "Preview, apply or decline it in Sanduhr Settings, Widgets."
         content.sound = nil
@@ -332,7 +332,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func suggestDeskDesign(_ m: DeskDesignReviewModel) {
         guard MessageSuggestionNotice.banner(AlertSettings(defaults), deskRunning: DeskController.shared.running,
                                              now: Date()) else { return }
-        let content = UNMutableNotificationContent()
+        let content = UNMutableNotificationContent() // streamer: notname — a proposal's text is Claude's own words
         content.title = "Claude suggested a Desk design: \(m.name)"
         content.body = m.note ?? "Preview, apply or dismiss it in Sanduhr Settings, Desk."
         content.sound = nil

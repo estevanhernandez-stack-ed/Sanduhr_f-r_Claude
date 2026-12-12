@@ -155,6 +155,7 @@ private struct AccountRow: View {
     var expired: Bool = false
     /// The account's kept plan name; nothing is drawn when unknown.
     var plan: String?
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         HStack(spacing: 6) {
@@ -163,7 +164,7 @@ private struct AccountRow: View {
                 .font(.caption)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
-                    Text(label)
+                    AccountName(label) // streamer: masked — account row in the Accounts list
                     if let plan = AccountPlans.caption(plan) {
                         Text(plan).font(.caption).foregroundStyle(.secondary)
                     }
@@ -185,7 +186,7 @@ private struct AccountRow: View {
 extension AccountRow {
     /// "Work, Max ×20, Active, Signed out" (or "Session expired"): the plan reads as part of the account.
     fileprivate var rowSpeech: String {
-        var parts = [AccountPlans.spokenLabel(label, plan: plan)]
+        var parts = [AccountPlans.spokenLabel(AccountDisplay.label(label, mask: streamer.mask), plan: plan)] // streamer: masked — spoken account row
         if active { parts.append("Active") }
         if !signedIn { parts.append("Signed out") } else if expired { parts.append("Session expired") }
         return parts.joined(separator: ", ")
@@ -302,6 +303,7 @@ private struct AccountDetail: View {
     @State private var noteIsError = false
     @State private var confirmingSignOut = false
     @State private var confirmingRemove = false
+    @ObservedObject private var streamer = StreamerMode.shared
 
     private var isActive: Bool { label == vm.activeAccount }
     private var hasKey: Bool { vm.signedInAccounts.contains(label) }
@@ -331,7 +333,8 @@ private struct AccountDetail: View {
             endRow
             if let note { FormNote(text: note, isError: noteIsError) }
         }
-        .onAppear { newLabel = label }
+        .onAppear { newLabel = streamer.isOn ? "" : label } // streamer: notname — the Rename field starts blank on stream so the label is not on screen
+        .onChange(of: streamer.isOn) { _, on in if on, newLabel == label { newLabel = "" } }
         // Typing hides the last note; the fields emptying after Save must not.
         .onChange(of: sessionKey) { _, new in if !new.isEmpty { note = nil } }
         .confirmationDialog("Sign out of this account?", isPresented: $confirmingSignOut,
@@ -358,7 +361,7 @@ private struct AccountDetail: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Text(label).font(.title3.weight(.semibold))
+            AccountName(label).font(.title3.weight(.semibold)) // streamer: masked — the selected account's name
             if let plan = AccountPlans.caption(vm.accountPlans[label]) {
                 Text(plan).font(.caption).foregroundStyle(.secondary)
             }
@@ -393,7 +396,7 @@ private struct AccountDetail: View {
     private var renameRow: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                TextField("Label", text: $newLabel)
+                TextField("Label", text: $newLabel) // streamer: notname — the label the user is typing
                     .textFieldStyle(.roundedBorder)
                     .frame(maxWidth: 220)
                 Button("Rename") { rename() }
@@ -490,7 +493,7 @@ private struct AddAccountForm: View {
             Text("Add Account").font(.title3.weight(.semibold))
             VStack(alignment: .leading, spacing: 6) {
                 Text("Label").font(.caption).foregroundStyle(.secondary)
-                TextField("Work", text: $label)
+                TextField("Work", text: $label) // streamer: notname — the label the user is typing
                     .textFieldStyle(.roundedBorder)
                     .frame(maxWidth: 220)
                 if let labelProblem { FormNote(text: labelProblem, isError: true) }
@@ -600,7 +603,7 @@ private struct FirstAccountForm: View {
     private var labelField: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Label").font(.caption).foregroundStyle(.secondary)
-            TextField(SignedOut.defaultLabel, text: $label)
+            TextField(SignedOut.defaultLabel, text: $label) // streamer: notname — the label the user is typing
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 220)
             if let labelProblem { FormNote(text: labelProblem, isError: true) }
@@ -721,6 +724,7 @@ private struct StoreCaption: View {
 
 /// The Data section before sign-in (F17), read-only: what the account will start with.
 private struct DataDefaultsPreview: View {
+    // streamer: notname — the label only keys the defaults lookup; no row shows it
     let label: String
 
     var body: some View {
@@ -798,7 +802,7 @@ private struct DemoAccounts: View {
         let label = selection ?? vm.activeAccount ?? DemoMode.active
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
-                Text(label).font(.title3.weight(.semibold))
+                AccountName(label).font(.title3.weight(.semibold)) // streamer: masked — demo account name, masked like the real page
                 if let plan = AccountPlans.caption(DemoMode.plan(for: label)) {
                     Text(plan).font(.caption).foregroundStyle(.secondary)
                 }
@@ -810,7 +814,7 @@ private struct DemoAccounts: View {
             DisclosureGroup("Change Sign-In") { EmptyView() }
             Divider()
             HStack {
-                TextField("Label", text: .constant(label)).textFieldStyle(.roundedBorder).frame(maxWidth: 220)
+                TextField("Label", text: .constant(label)).textFieldStyle(.roundedBorder).frame(maxWidth: 220) // streamer: demo — a made-up demo label, read-only
                 Button("Rename") {}.disabled(true)
                 Spacer()
             }

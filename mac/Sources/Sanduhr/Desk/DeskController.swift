@@ -1274,8 +1274,8 @@ final class DeskController: NSObject, NSMenuDelegate {
             menu.addItem(none)
         }
         for meeting in model.meetings {
-            let label = meeting.service.map { "\(meeting.time)   \(meeting.title)   (join on \($0))" }
-                ?? "\(meeting.time)   \(meeting.title)"
+            let label = meeting.service.map { "\(meeting.time)   \(meeting.title)   (join on \($0))" } // streamer: masked — the Desk model hands over meetings already masked
+                ?? "\(meeting.time)   \(meeting.title)" // streamer: masked — the Desk model hands over meetings already masked
             let row = NSMenuItem(title: label, action: meeting.link == nil ? nil : #selector(joinMeeting(_:)), keyEquivalent: "")
             row.target = self
             row.representedObject = meeting.link

@@ -4,7 +4,7 @@ import Observation
 import CoreGraphics
 import AppKit
 
-struct Meeting: Identifiable {
+struct Meeting: Identifiable, Equatable {
     let id: String
     let time: String
     let title: String
@@ -14,6 +14,12 @@ struct Meeting: Identifiable {
     let link: URL?
     /// Short name for the link's service, shown after the title on the desktop.
     let service: String?
+
+    /// While streamer mode is on a meeting's title is "Meeting"; the time, the link and the rest stay.
+    func masked(_ mask: StreamerMask) -> Meeting {
+        guard mask.on else { return self }
+        return Meeting(id: id, time: time, title: mask.meeting(title), start: start, end: end, link: link, service: service) // streamer: masked — a meeting's title
+    }
 }
 
 /// What the Desk says about Calendar access, by authorization status. Pure, so each status is
@@ -338,6 +344,20 @@ final class DeskModel {
 
     /// The widget's last numbers (see `update`).
     @ObservationIgnored private var usage = DeskUsage()
+    /// Streamer mode's mask (AppDelegate hands over the shared one and every change to it): the
+    /// Claude line names the account by its codename while it is on. Setting it redraws the line.
+    @ObservationIgnored var streamerMask: StreamerMask = .off {
+        didSet {
+            streamerStamp &+= 1
+            refreshClaude()
+            remaskMeetings()
+            setWatchers(allWatchers)
+        }
+    }
+    /// Bumped with every new mask, so a piece that reads the mask while drawing (the weather) redraws when it changes.
+    private(set) var streamerStamp = 0
+    /// Today's meetings with their real titles; `meetings` is what the Desk and the notch draw.
+    @ObservationIgnored private var realMeetings: [Meeting] = []
     /// The numbers last handed over, for Settings' previews (item 68): they feed their own model
     /// the same input, so its rows come from the same functions.
     var lastUsage: DeskUsage { usage }
@@ -497,7 +517,7 @@ final class DeskModel {
             }
             refreshEvents()
         } else {
-            meetings = []
+            setMeetings([])
             let note = CalendarAccess.note(for: status)
             if calendarNote != note { calendarNote = note }
         }
@@ -527,7 +547,7 @@ final class DeskModel {
     /// The watchers, most urgent first (WatcherStore); the work ones hide while demo mode is on.
     func setWatchers(_ all: [Watcher]) {
         allWatchers = all
-        let shown = WatcherBoard.shown(all, demo: demo)
+        let shown = WatcherBoard.shown(streamerMask.watchers(all), demo: demo) // streamer: masked — runner codenames and paths on the Desk's cards
         if shown != watchers { watchers = shown }
         companion.watchersChanged(shown)
         updateWatcherIntro(now: Date())
@@ -577,13 +597,13 @@ final class DeskModel {
         setWatchers(allWatchers)
         companion.reload(force: true)
         if on {
-            meetings = Self.demoMeetings(now: now)
+            setMeetings(Self.demoMeetings(now: now))
             message = Self.demoMessage
             specialMessages = []
             updateCycle()
             calendarNote = nil
         } else {
-            meetings = []
+            setMeetings([])
             refreshEvents()
             refreshMessage()
         }
@@ -619,6 +639,18 @@ final class DeskModel {
         }
     }
 
+    /// Today's meetings as the Desk and the notch draw them: while streamer mode is on every title reads "Meeting" and
+    /// the time stays. The real titles are kept here, so switching off shows them without a calendar read.
+    func setMeetings(_ list: [Meeting]) {
+        realMeetings = list
+        remaskMeetings()
+    }
+
+    private func remaskMeetings() {
+        let shown = realMeetings.map { $0.masked(streamerMask) }
+        if shown != meetings { meetings = shown }
+    }
+
     func refreshEvents() {
         guard !demo else { return }
         guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return }
@@ -635,7 +667,7 @@ final class DeskModel {
         let upcoming = timed
             .filter { $0.endDate > now }
             .sorted { $0.startDate < $1.startDate }
-        meetings = upcoming.prefix(3).map { event in
+        setMeetings(upcoming.prefix(3).map { event in
             let link = Self.joinLink(event)
             return Meeting(id: event.eventIdentifier ?? UUID().uuidString,
                            time: fmt.string(from: event.startDate),
@@ -644,7 +676,7 @@ final class DeskModel {
                            end: event.endDate,
                            link: link,
                            service: link.flatMap(Self.serviceName))
-        }
+        })
         calendarNote = nil
     }
 
@@ -679,7 +711,7 @@ final class DeskModel {
     /// Runs on every update and once a minute, so pace ticks and staleness move with the clock.
     func refreshClaude(now: Date = Date()) {
         // The sign-in reminder switch is read here, so flipping it shows at once (SignInReminder).
-        var usage = self.usage
+        var usage = self.usage.masked(streamerMask) // streamer: masked — the Desk's Claude line names the account
         usage.signInReminder = SignInReminder.isOn(in: UserDefaults.desk)
         meters = Self.meterRows(usage.usage, now: now)
         // Settings' list of limits waits for the new account's numbers.

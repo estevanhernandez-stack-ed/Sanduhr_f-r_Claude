@@ -101,13 +101,14 @@ struct ModsBySeatView: View {
     var model: ModsPageModel
     let demo: Bool
     let linked: [String]
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // A note with no folder to sit under: a pack from Finder that isn't one Sanduhr
             // opens, or an undo into a folder not listed.
             if let note = model.importNotes.note(for: nil) {
-                Text(note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(streamer.mask.paths(note)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if !model.loaded {
                 Text("Reading your Claude Code folders…").font(.caption).foregroundStyle(.secondary)
@@ -140,13 +141,15 @@ private struct ImportRecordRow: View {
     let record: ConfigImport.Record
     var model: ModsPageModel
     let folder: String?
+    @ObservedObject private var streamer = StreamerMode.shared
     @State private var undoing = false
 
     private var running: Bool { model.undoingImports.contains(record.id) }
 
     var body: some View {
         HStack(spacing: 8) {
-            Text("Imported \(record.label)" + (folder.map { " into \($0)" } ?? "") + " \(record.at.formatted(date: .abbreviated, time: .shortened)), \(record.steps.filter { $0.kind != .folder && $0.kind != .settingsFile && $0.kind != .envObject && $0.kind != .marketplace }.count) items")
+            // streamer: masked — the pack's label is the account label of the folder it was made from
+            Text("Imported \(AccountDisplay.label(record.label, mask: streamer.mask))" + (folder.map { " into \($0)" } ?? "") + " \(record.at.formatted(date: .abbreviated, time: .shortened)), \(record.steps.filter { $0.kind != .folder && $0.kind != .settingsFile && $0.kind != .envObject && $0.kind != .marketplace }.count) items")
                 .font(.caption).foregroundStyle(.secondary)
             if running { ProgressView().controlSize(.small) }
             Button("Undo Import…") { undoing = true }
@@ -190,6 +193,7 @@ private struct ConfigProposalRow: View {
 /// seat to sit under, so they sit above the seats.
 private struct OtherFolderImports: View {
     var model: ModsPageModel
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         let listed = Set(model.seats.map { AccountData.normalized($0.path) })
@@ -207,6 +211,7 @@ private struct OtherFolderImports: View {
 private struct SeatPicker: View {
     var model: ModsPageModel
     let demo: Bool
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         let shown = model.shownSeat(demo: demo)?.path
@@ -216,7 +221,7 @@ private struct SeatPicker: View {
                     SeatPickerChip(seat: seat, selected: seat.path == shown, running: model.running.contains(seat.path))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(seat.label), \(SeatMarkBadge(mark: seat.mark).title)\(model.running.contains(seat.path) ? ", Claude Code running" : "")")
+                .accessibilityLabel("\(AccountDisplay.label(seat.label, mask: streamer.mask)), \(SeatMarkBadge(mark: seat.mark).title)\(model.running.contains(seat.path) ? ", Claude Code running" : "")")
             }
         }
     }
@@ -226,13 +231,14 @@ private struct SeatPickerChip: View {
     let seat: Seat
     let selected: Bool
     let running: Bool
+    @ObservedObject private var streamer = StreamerMode.shared
 
     var body: some View {
         HStack(spacing: 5) {
             if running {
                 Circle().fill(Color.hex("4ade80")).frame(width: 7, height: 7).help("Claude Code is running in this folder.")
             }
-            Text(seat.label).font(.callout.weight(selected ? .semibold : .regular))
+            Text(AccountDisplay.label(seat.label, mask: streamer.mask)).font(.callout.weight(selected ? .semibold : .regular)) // streamer: masked — a seat label is an account label
             SeatMarkBadge(mark: seat.mark)
         }
         .padding(.horizontal, 9)
@@ -249,6 +255,7 @@ private struct SeatHeader: View {
     let seat: Seat
     var model: ModsPageModel
     let linked: [String]
+    @ObservedObject private var streamer = StreamerMode.shared
     @State private var forgetting = false
 
     var body: some View {
@@ -282,13 +289,13 @@ private struct SeatHeader: View {
                 ImportRecordRow(record: record, model: model, folder: nil)
             }
             if let note = model.importNotes.note(for: seat.path) {
-                Text(note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(streamer.mask.paths(note)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if let note = model.exportNotes.note(for: seat.path) {
-                Text(note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(streamer.mask.paths(note)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if let note = model.configNotes[seat.path] {
-                Text(note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(streamer.mask.paths(note)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             SeatLabelControls(seat: seat, model: model)
         }
@@ -296,7 +303,7 @@ private struct SeatHeader: View {
 
     private var facts: String {
         var parts: [String] = []
-        parts.append(model.linkedAccount(seat.path).map { "Account \($0)" } ?? "No account linked")
+        parts.append(model.linkedAccount(seat.path).map { "Account \(AccountDisplay.label($0, mask: streamer.mask))" } ?? "No account linked") // streamer: masked — the linked account
         parts.append(model.report(for: seat.path)?.repo.model.title ?? "")
         parts.append(model.claudeVersion.map { "Claude Code \($0) on PATH" } ?? "Claude Code version not known (Sanduhr doesn't run claude to ask)")
         if model.environmentSeat == seat.path { parts.append("CLAUDE_CONFIG_DIR names it for apps Sanduhr starts") }

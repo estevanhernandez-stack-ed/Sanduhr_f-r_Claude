@@ -315,7 +315,7 @@ struct IntegrationInstaller {
         + "if(l.filter(function(x){return x.indexOf(\"\(ClaudeCodeSignalFile.namePrefix)\")===0&&x.slice(-5)===\".json\"})"
         + ".length<\(signalFileCap))"
         + "{w(\".json.tmp\",\"\(ClaudeCodeSignalFile.namePrefix)\",{v:1,event:v,"
-        + "cwd:c(j.cwd,\(ClaudeCodeSignalFile.maxCwdLength)),session:c(j.session_id,\(ClaudeCodeSignalFile.maxSessionLength)),"
+        + "cwd:c(j.cwd,\(ClaudeCodeSignalFile.maxCwdLength)),session:c(j.session_id,\(ClaudeCodeSignalFile.maxSessionLength))," // streamer: notname — the signal script's own field list, not a value
         + "at:m})}"
         + "if(v!==\"done\")return;"
         + "var b=ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(d+\"/\(WatcherStore.switchFile)\",4,null));"
