@@ -45,7 +45,28 @@ if [[ -n "${NOTARY_APPLE_ID:-}" ]]; then
 else
     CREDS=(--keychain-profile "$PROFILE")
 fi
-xcrun notarytool submit "$UPLOAD" "${CREDS[@]}" --wait
+# The submit itself can lose its connection to Apple's notary service before the upload finishes
+# ("The network connection was lost", NSURLErrorDomain -1005); 2.50.0's first release run failed
+# that way (2026-12-11). Retry only on a network error: a rejected submission still fails at once.
+# A retry after a lost --wait can leave a duplicate submission at Apple, which is harmless.
+submit_with_retry() {
+    local out
+    for attempt in 1 2 3 4; do
+        if out=$(xcrun notarytool submit "$UPLOAD" "${CREDS[@]}" --wait 2>&1); then
+            printf '%s\n' "$out"
+            return 0
+        fi
+        printf '%s\n' "$out" >&2
+        if [[ $attempt -lt 4 ]] && grep -qE 'NSURLErrorDomain|network connection was lost|timed out|HTTPError' <<<"$out"; then
+            echo "→ submit lost its connection (attempt $attempt of 4), retrying in 30 s..."
+            sleep 30
+            continue
+        fi
+        echo "✗ notarytool submit failed" >&2
+        return 1
+    done
+}
+submit_with_retry
 
 # Both staple and validate look the ticket up at Apple's ticket-delivery service; a dropped
 # connection there ("The network connection was lost", error 68) is Apple's side and passes
