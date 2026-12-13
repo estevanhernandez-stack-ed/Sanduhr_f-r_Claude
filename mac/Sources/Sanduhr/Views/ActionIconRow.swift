@@ -28,14 +28,16 @@ struct ActionIconRow: View {
 
             Spacer()
 
-            let subtle = DisplaySettings.shared.drawsSubtle
-            iconButton(vm.pinned ? "pin.fill" : "pin.slash",
-                       tint: vm.pinned ? t.accent : nil,
-                       help: vm.pinned ? (subtle ? "Unpin from desktop" : "Unpin")
-                                       : (subtle ? "Pin to desktop" : "Pin")) {
+            let look = PinButtonLook(pinned: vm.pinned, subtle: DisplaySettings.shared.drawsSubtle)
+            iconButton(look.symbol, tint: vm.pinned ? t.accent : nil, help: look.help) {
                 vm.pinned.toggle()
                 DispatchQueue.main.async { applyPinnedState() }
             }
+            // The one strip icon with an on state you need to see (Windows' Keep on top chip): a
+            // soft accent fill and ring behind the glyph while pinned, and On or Off spoken.
+            .background { if vm.pinned { PinChip(accent: t.accent) } }
+            .accessibilityLabel(look.label)
+            .accessibilityValue(look.value)
         }
         .padding(.horizontal, 10)
         .frame(height: 28)
@@ -70,5 +72,33 @@ struct ActionIconRow: View {
         else { return }
         _ = panel
         FloatingPanel.refreshLevel(pinned: vm.pinned)
+    }
+}
+
+/// What the widget's pin button says and shows. Outside subtle mode Pin keeps the widget on top
+/// of other windows; in subtle mode it sets the widget on the desktop instead.
+struct PinButtonLook: Equatable {
+    let pinned: Bool
+    let subtle: Bool
+
+    var symbol: String { pinned ? "pin.fill" : "pin.slash" }
+    var label: String { subtle ? "Pin to desktop" : "Keep the widget on top" }
+    var value: String { pinned ? "On" : "Off" }
+    var help: String {
+        pinned ? "\(label) (on, click to turn off)" : "\(label) (off, click to turn on)"
+    }
+}
+
+/// The accent chip behind the pin while it is on: a soft fill and a ring, as on Windows.
+private struct PinChip: View {
+    let accent: Color
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6).fill(accent.opacity(0.28))
+            RoundedRectangle(cornerRadius: 6).strokeBorder(accent, lineWidth: 1.5)
+        }
+        .frame(width: 30, height: 24)
+        .allowsHitTesting(false)
     }
 }
