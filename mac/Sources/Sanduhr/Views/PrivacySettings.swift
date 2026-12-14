@@ -22,6 +22,8 @@ struct PrivacySettings: View {
                     .settingsAnchor(SettingsAnchor.shuffle)
                 PrivacyNetworkView()
                     .settingsAnchor(SettingsAnchor.network)
+                PrivacyAgentsView()
+                    .settingsAnchor(SettingsAnchor.agentsCanChange)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .padding(20)
@@ -270,5 +272,57 @@ private struct PrivacyNetworkRowView: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+// MARK: What agents can change
+
+private struct PrivacyAgentsView: View {
+    @State private var lines = PrivacyAgentsSection.lines()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(PrivacyAgentsSection.title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            PrivacyCaption(PrivacyAgentsSection.intro)
+            ForEach(lines) { line in
+                PrivacyAgentRowView(line: line)
+            }
+        }
+        // Each visit reads the switches again, and a switch changed while the page is open updates its row.
+        .onAppear { lines = PrivacyAgentsSection.lines() }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+            let fresh = PrivacyAgentsSection.lines()
+            if fresh != lines { lines = fresh }
+        }
+    }
+}
+
+/// One row of tools: its name, its state, what decides it, the tools, and the link to where it is decided.
+private struct PrivacyAgentRowView: View {
+    let line: PrivacyAgentsSection.Line
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(line.name)
+                .font(.subheadline.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            Text(line.state)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+            PrivacyCaption(line.caption)
+            (Text(PrivacyAgentsSection.toolsLabel).fontWeight(.semibold) + Text(" ") + Text(line.tools).font(.caption.monospaced()))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(line.linkTitle) {
+                SettingsWindowController.shared.show(line.section, anchor: line.anchor)
+            }
+            .accessibilityLabel(line.linkName)
+            .padding(.top, 2)
+        }
+        .padding(.top, 8)
+        .accessibilityElement(children: .contain)
     }
 }
