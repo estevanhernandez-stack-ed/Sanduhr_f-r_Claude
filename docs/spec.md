@@ -174,8 +174,8 @@ mac/
 
 | Document | What it covers |
 |---|---|
-| `docs/mac-parity-plan.md` | Each Windows 3.4.x feature ranked for porting by value against effort; the full feature inventory |
-| `docs/mac-merge-plan.md` | Sanduhr for Mac and Sanduhr Desk become one app, then parity where it matters; supersedes the parity plan's order |
+| `docs/roadmap.md` | The Mac roadmap after 2.51.0: Now, Next and Later, with sizes; replaces the retired Windows 3.4 parity plan |
+| `docs/mac-merge-plan.md` | Sanduhr for Mac and Sanduhr Desk become one app, then parity where it matters; superseded the retired parity plan's order |
 | `docs/mac-implementation-plan.md` | The merge plan as one milestone per pull request, with the Windows code to port, acceptance checks and tests |
 | `docs/checklist.md` | The build checklist; the Mac items are 13 onward, under the "Iteration (Mac)" headings |
 | `docs/mac-release.md` | Signed, notarized Mac releases on GitHub Actions: where the signing material lives and the steps; `mac/release.sh` is the local fallback |
