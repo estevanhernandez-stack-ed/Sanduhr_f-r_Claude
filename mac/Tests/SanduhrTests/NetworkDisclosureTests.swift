@@ -171,6 +171,7 @@ struct NetworkDisclosureTests {
         ("Services/UpdaterSettings.swift", "sparkle-update", 1),
         ("Views/FooterView.swift", "your-browser", 1),
         ("Views/NotificationsSettingsView.swift", "local", 1),
+        ("Views/PrivacySettings.swift", "your-browser", 1),
         ("Views/SignInWindow.swift", "claude-sign-in", 4),
         ("Views/SignInWindow.swift", "your-browser", 3),
         ("Views/UpdatesAboutSettings.swift", "local", 1),
@@ -209,6 +210,7 @@ struct NetworkDisclosureTests {
         ("Services/UpdaterSettings.swift", 1),
         ("Views/FooterView.swift", 1),
         ("Views/NotificationsSettingsView.swift", 1),
+        ("Views/PrivacySettings.swift", 1),
         ("Views/SignInWindow.swift", 7),
         ("Views/UpdatesAboutSettings.swift", 5),
         ("Views/UsageSettings.swift", 1),
@@ -216,8 +218,8 @@ struct NetworkDisclosureTests {
         ("Widgets/WidgetCatalogClient.swift", 3),
     ]
 
-    /// Lines the scan must find: 18 calls Sanduhr makes, 19 browser hand-offs, 28 local.
-    static let knownSites = 65
+    /// Lines the scan must find: 18 calls Sanduhr makes, 20 browser hand-offs, 28 local.
+    static let knownSites = 66
     static let knownOutboundSites = 18
 
     static func allowed() -> Set<String> {
