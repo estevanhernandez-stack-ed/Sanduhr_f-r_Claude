@@ -20,6 +20,8 @@ struct PrivacySettings: View {
                     .settingsAnchor(SettingsAnchor.showRealName)
                 PrivacyShuffleSection(model: model)
                     .settingsAnchor(SettingsAnchor.shuffle)
+                PrivacyNetworkView()
+                    .settingsAnchor(SettingsAnchor.network)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .padding(20)
@@ -203,5 +205,70 @@ private struct PrivacyShuffleSection: View {
             NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
                                  userInfo: [.announcement: PrivacyCopy.shuffleDone])
         }
+    }
+}
+
+// MARK: What leaves this Mac
+
+private struct PrivacyNetworkView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(PrivacyNetworkSection.title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(PrivacyNetworkSection.lines) { line in
+                PrivacyNetworkRowView(line: line)
+            }
+            Text(PrivacyNetworkSection.nothingElse)
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+            PrivacyCaption(PrivacyNetworkSection.signInNote)
+            PrivacyCaption(PrivacyNetworkSection.yourBrowserNote)
+            // network: your-browser (the privacy policy)
+            Link(PrivacyNetworkSection.policyTitle, destination: PrivacyNetworkSection.policyURL)
+                .font(.caption)
+        }
+    }
+}
+
+/// One destination: its name, hosts, when, what it carries, how to stop it, and the link that opens that Settings page.
+private struct PrivacyNetworkRowView: View {
+    let line: PrivacyNetworkSection.Line
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(line.destination)
+                .font(.subheadline.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            hosts
+            labeled(PrivacyNetworkSection.whenLabel, line.when)
+            labeled(PrivacyNetworkSection.carriesLabel, line.carries)
+            labeled(PrivacyNetworkSection.offLabel, line.off)
+            Button(line.linkTitle) {
+                SettingsWindowController.shared.show(line.section, anchor: line.anchor)
+            }
+            .accessibilityLabel(line.linkName)
+            .padding(.top, 2)
+        }
+        .padding(.top, 8)
+    }
+
+    @ViewBuilder private var hosts: some View {
+        if line.hostsAreNames {
+            Text(line.hosts)
+                .font(.caption.monospaced())
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            PrivacyCaption(line.hosts)
+        }
+    }
+
+    private func labeled(_ label: String, _ text: String) -> some View {
+        (Text(label).fontWeight(.semibold) + Text(" ") + Text(text))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
