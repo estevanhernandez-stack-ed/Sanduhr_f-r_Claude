@@ -49,7 +49,7 @@
 
 ## Unreleased (mac)
 
-### Added
+### New
 
 - **Privacy says what leaves your Mac and what agents can change.** Settings ▸ Privacy has two new sections. **What leaves this Mac** lists each destination Sanduhr talks to (claude.ai, Open-Meteo, GitHub for the widget catalog and updates, your own git remote, Claude Code) with when it happens, what it carries and a link to the page that turns it off. **What agents can change** lists every tool of the MCP server, whether it is on, asks first or just reads, and where you decide it. Both are searchable, and tests fail when a network call or a tool is added without a row.
 
