@@ -14,12 +14,12 @@ the Desk design format both apps share but read differently.
 
 The trust page first: it is what a new user reads, and it carries tests that stop a regression.
 
-1. **What leaves this Mac** (M). A list on the Privacy page of every outbound host and what it
+1. **What leaves this Mac** (M). Shipped in 2.52.0. A list on the Privacy page of every outbound host and what it
    carries, with a `// network:` marker on each call site and a reach test that fails when a call
    has no marker or the list misses one. A port of Windows 4.0 (Settings v2 slice 6,
    `NetworkDisclosureTests`); the Mac already has the same shape in `StreamerReachTests`. Another
    estate app was held on exactly this drift and calls it the Sanduhr pattern.
-2. **What Claude can change** (S to M). The same page lists every write path an agent has
+2. **What Claude can change** (S to M). Shipped in 2.52.0. The same page lists every write path an agent has
    (`propose_desk`, `propose_theme`, `propose_widget`, `propose_mod`, `propose_desk_messages`,
    `propose_now_playing_looks`, `propose_config`, `propose_install`), what each touches and how it
    is undone. Ships in the same minor as item 1.
@@ -34,8 +34,7 @@ The trust page first: it is what a new user reads, and it carries tests that sto
    in the Windows 5.0 looks spec. The Mac keeps one snapshot, so a person cannot keep two custom
    Desks.
 
-The pin chip and the notarize retry, on main and unreleased, ride the minor that carries items 1
-and 2.
+The pin chip and the notarize retry rode 2.52.0 with items 1 and 2.
 
 ## Next
 
