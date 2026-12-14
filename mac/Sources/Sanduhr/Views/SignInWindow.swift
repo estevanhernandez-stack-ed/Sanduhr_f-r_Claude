@@ -66,6 +66,7 @@ final class SignInWindowController: NSObject, NSWindowDelegate, WKNavigationDele
         config.websiteDataStore = .nonPersistent()
         config.applicationNameForUserAgent = ClaudeSignIn.applicationName(
             safariVersion: ClaudeSignIn.installedSafariVersion())
+        // network: claude-sign-in (the sign-in web view, with a throwaway cookie store)
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         web.uiDelegate = self
@@ -99,6 +100,7 @@ final class SignInWindowController: NSObject, NSWindowDelegate, WKNavigationDele
     }
 
     private func load() {
+        // network: claude-sign-in (loads claude.ai's login page)
         webView?.load(URLRequest(url: ClaudeSignIn.loginURL))
         poll?.invalidate()
         poll = Timer.scheduledTimer(withTimeInterval: ClaudeSignIn.pollInterval, repeats: true) { [weak self] _ in
@@ -122,6 +124,7 @@ final class SignInWindowController: NSObject, NSWindowDelegate, WKNavigationDele
     private func backToChoices() {
         closePopup()
         model.googleBlank = false
+        // network: claude-sign-in (loads claude.ai's login page)
         webView?.load(URLRequest(url: ClaudeSignIn.loginURL))
     }
 
@@ -199,6 +202,7 @@ final class SignInWindowController: NSObject, NSWindowDelegate, WKNavigationDele
         if navigationAction.navigationType == .linkActivated,
            navigationAction.targetFrame?.isMainFrame ?? true,
            let url = navigationAction.request.url, !ClaudeSignIn.staysInWindow(url) {
+            // network: your-browser (a clicked link goes to the browser)
             if ClaudeSignIn.opensInBrowser(url) { NSWorkspace.shared.open(url) }
             return .cancel
         }
@@ -255,11 +259,13 @@ final class SignInWindowController: NSObject, NSWindowDelegate, WKNavigationDele
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         guard ClaudeSignIn.popupStaysInWindow(navigationAction.request.url) else {
             if let url = navigationAction.request.url, ClaudeSignIn.opensInBrowser(url) {
+                // network: your-browser (a popup to anywhere else goes to the browser)
                 NSWorkspace.shared.open(url)
             }
             return nil
         }
         closePopup()
+        // network: claude-sign-in (the sign-in popup, in the same cookie store)
         let child = WKWebView(frame: .zero, configuration: configuration)
         child.navigationDelegate = self
         child.uiDelegate = self
@@ -366,6 +372,7 @@ private struct SignInChrome: View {
             .font(.callout)
             HStack {
                 Button("Open claude.ai in Browser") {
+                    // network: your-browser (the paste way out opens claude.ai in the browser)
                     NSWorkspace.shared.open(URL(string: "https://claude.ai")!)
                 }
                 Button("Paste a Key Instead", action: onPaste)

@@ -17,6 +17,7 @@ struct UpdatesSection: View {
                     Button(SettingsNames.checkForUpdates) { updates.checkNow() }
                         .disabled(!updates.canCheck)
                     Spacer()
+                    // network: your-browser (the release notes page)
                     Link("Release notes for this version",
                          destination: AboutLinks.releaseNotes(version: info.version))
                 }
@@ -74,6 +75,7 @@ struct AboutSection: View {
             Section("Links") {
                 HStack {
                     ForEach(AboutLinks.all(version: info.version)) { link in
+                        // network: your-browser (About's links)
                         Button(link.title) { NSWorkspace.shared.open(link.url) }
                             .help(link.url.absoluteString)
                     }
@@ -81,12 +83,15 @@ struct AboutSection: View {
                 .settingsAnchor(SettingsAnchor.links)
             }
             Section {
+                // network: your-browser (a credit link)
                 Link("Updates by Sparkle", destination: AboutLinks.sparkle)
                     .settingsAnchor(SettingsAnchor.notices)
+                // network: your-browser (a credit link)
                 Link("Now playing uses mediaremote-adapter by Jonas van den Berg (BSD-3-Clause)",
                      destination: AboutLinks.mediaRemoteAdapter)
                 Text(AppInfo.fontCredit)
                 if let notices = AboutLinks.thirdPartyNotices() {
+                    // network: local (opens the notices file bundled in the app)
                     Button("Third-Party Notices") { NSWorkspace.shared.open(notices) }
                         .help("The licenses of Sparkle, mediaremote-adapter, EsteFont Pro and EsteFont 26")
                 }

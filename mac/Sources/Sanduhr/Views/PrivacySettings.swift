@@ -20,6 +20,10 @@ struct PrivacySettings: View {
                     .settingsAnchor(SettingsAnchor.showRealName)
                 PrivacyShuffleSection(model: model)
                     .settingsAnchor(SettingsAnchor.shuffle)
+                PrivacyNetworkView()
+                    .settingsAnchor(SettingsAnchor.network)
+                PrivacyAgentsView()
+                    .settingsAnchor(SettingsAnchor.agentsCanChange)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .padding(20)
@@ -203,5 +207,122 @@ private struct PrivacyShuffleSection: View {
             NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
                                  userInfo: [.announcement: PrivacyCopy.shuffleDone])
         }
+    }
+}
+
+// MARK: What leaves this Mac
+
+private struct PrivacyNetworkView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(PrivacyNetworkSection.title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(PrivacyNetworkSection.lines) { line in
+                PrivacyNetworkRowView(line: line)
+            }
+            Text(PrivacyNetworkSection.nothingElse)
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+            PrivacyCaption(PrivacyNetworkSection.signInNote)
+            PrivacyCaption(PrivacyNetworkSection.yourBrowserNote)
+            // network: your-browser (the privacy policy)
+            Link(PrivacyNetworkSection.policyTitle, destination: PrivacyNetworkSection.policyURL)
+                .font(.caption)
+        }
+    }
+}
+
+/// One destination: its name, hosts, when, what it carries, how to stop it, and the link that opens that Settings page.
+private struct PrivacyNetworkRowView: View {
+    let line: PrivacyNetworkSection.Line
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(line.destination)
+                .font(.subheadline.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            hosts
+            labeled(PrivacyNetworkSection.whenLabel, line.when)
+            labeled(PrivacyNetworkSection.carriesLabel, line.carries)
+            labeled(PrivacyNetworkSection.offLabel, line.off)
+            Button(line.linkTitle) {
+                SettingsWindowController.shared.show(line.section, anchor: line.anchor)
+            }
+            .accessibilityLabel(line.linkName)
+            .padding(.top, 2)
+        }
+        .padding(.top, 8)
+    }
+
+    @ViewBuilder private var hosts: some View {
+        if line.hostsAreNames {
+            Text(line.hosts)
+                .font(.caption.monospaced())
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            PrivacyCaption(line.hosts)
+        }
+    }
+
+    private func labeled(_ label: String, _ text: String) -> some View {
+        (Text(label).fontWeight(.semibold) + Text(" ") + Text(text))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+// MARK: What agents can change
+
+private struct PrivacyAgentsView: View {
+    @State private var lines = PrivacyAgentsSection.lines()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(PrivacyAgentsSection.title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            PrivacyCaption(PrivacyAgentsSection.intro)
+            ForEach(lines) { line in
+                PrivacyAgentRowView(line: line)
+            }
+        }
+        // Each visit reads the switches again, and a switch changed while the page is open updates its row.
+        .onAppear { lines = PrivacyAgentsSection.lines() }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+            let fresh = PrivacyAgentsSection.lines()
+            if fresh != lines { lines = fresh }
+        }
+    }
+}
+
+/// One row of tools: its name, its state, what decides it, the tools, and the link to where it is decided.
+private struct PrivacyAgentRowView: View {
+    let line: PrivacyAgentsSection.Line
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(line.name)
+                .font(.subheadline.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            Text(line.state)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+            PrivacyCaption(line.caption)
+            (Text(PrivacyAgentsSection.toolsLabel).fontWeight(.semibold) + Text(" ") + Text(line.tools).font(.caption.monospaced()))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(line.linkTitle) {
+                SettingsWindowController.shared.show(line.section, anchor: line.anchor)
+            }
+            .accessibilityLabel(line.linkName)
+            .padding(.top, 2)
+        }
+        .padding(.top, 8)
+        .accessibilityElement(children: .contain)
     }
 }

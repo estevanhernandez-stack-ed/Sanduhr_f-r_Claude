@@ -218,6 +218,7 @@ enum WatcherMenu {
     /// Opens the watcher's link when it has an https one; nothing otherwise.
     static func open(_ w: Watcher?) {
         guard let link = w?.link, link.scheme?.lowercased() == "https" else { return }
+        // network: your-browser (a watcher's https link, and nothing else)
         NSWorkspace.shared.open(link)
     }
 

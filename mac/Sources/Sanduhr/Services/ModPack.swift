@@ -119,6 +119,7 @@ enum ModPack {
             throw Failure.writeFailed
         }
         let zip = work.appendingPathComponent("pack.zip")
+        // network: local (ditto zips a pack)
         guard ProcessRunner.run("/usr/bin/ditto", ["-c", "-k", "--norsrc", "--noextattr", "--noacl", tree.path, zip.path],
                                 timeout: dittoTimeout).ok else {
             throw Failure.writeFailed

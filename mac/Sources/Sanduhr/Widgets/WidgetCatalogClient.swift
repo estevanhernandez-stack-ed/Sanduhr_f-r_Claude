@@ -160,6 +160,7 @@ final class WidgetDownloader {
     /// - Parameter session: Tests pass one whose configuration carries a `URLProtocol` stub; the
     ///   app passes none and gets an ephemeral session with no cookies and no cache.
     init(session: URLSession? = nil) {
+        // network: widget-catalog (an ephemeral session: no cookies, no cache)
         self.session = session ?? URLSession(configuration: Self.configuration())
     }
 
@@ -213,9 +214,11 @@ final class WidgetDownloader {
             guard WidgetCatalog.isAllowedUrl(url) else {
                 throw WidgetFetchError(message: "refused a URL outside GitHub's release hosts")
             }
+            // network: widget-catalog (the user agent is the only header Sanduhr sets)
             var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: timeout)
             request.httpShouldHandleCookies = false
             request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
+            // network: widget-catalog (redirects are refused and checked by hand)
             let (bytes, response) = try await session.bytes(for: request, delegate: RedirectRefuser())
             guard let http = response as? HTTPURLResponse else { throw WidgetFetchError(message: "not an HTTP response") }
             let code = http.statusCode

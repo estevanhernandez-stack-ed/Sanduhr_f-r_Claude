@@ -218,6 +218,7 @@ struct WidgetSettings: View {
         themeError = nil
         let dir = UserThemes.appSupportThemesDir()
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // network: local (opens the widgets folder)
         NSWorkspace.shared.open(dir)
     }
 
@@ -299,6 +300,7 @@ struct WidgetSettings: View {
                 Button("Open Font Book") {
                     if let url = NSWorkspace.shared.urlForApplication(
                         withBundleIdentifier: "com.apple.FontBook") {
+                        // network: local (opens Font Book)
                         NSWorkspace.shared.openApplication(
                             at: url, configuration: .init())
                     }
@@ -405,6 +407,7 @@ struct WidgetSettings: View {
                     .disabled(!alertsEnabled)
                 Button("Notification Settings") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
+                        // network: local (opens System Settings)
                         NSWorkspace.shared.open(url)
                     }
                 }

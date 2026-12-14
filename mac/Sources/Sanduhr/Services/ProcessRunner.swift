@@ -26,6 +26,7 @@ enum ProcessRunner {
     static func run(_ executable: String, _ arguments: [String], cwd: URL? = nil,
                     environment: [String: String]? = nil, stdin: Data? = nil,
                     timeout: TimeInterval) -> Result {
+        // network: local (the runner only starts a process; each caller states what it runs)
         let p = Process()
         p.executableURL = URL(fileURLWithPath: executable)
         p.arguments = arguments

@@ -121,8 +121,10 @@ struct WeatherSection: View {
                     SettingsLinkButton(.deskLayout, anchor: SettingsAnchor.pieces)
                     Spacer()
                 }
+                // network: your-browser (Open-Meteo's credit)
                 Link(Weather.credit, destination: Weather.creditURL).font(.caption)
                     .settingsAnchor(SettingsAnchor.weatherCredit)
+                // network: your-browser (the data's licence)
                 Link("Licence: CC BY 4.0", destination: Weather.licenceURL).font(.caption)
             }
         }

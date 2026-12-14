@@ -51,6 +51,8 @@ enum SettingsAnchor {
     static let cannotHide = "cannot-hide"
     static let showRealName = "show-real-name"
     static let shuffle = "shuffle"
+    static let network = "network"
+    static let agentsCanChange = "agents-can-change"
     // Desk
     static let desk = "desk"
     /// Desk Layout, the Looks gallery at the top of the page (2.49). Now Playing has its own `looks`.
@@ -210,6 +212,10 @@ enum SettingsAnchor {
                       synonyms: ["codename", "codenames", "allowlist", "Rename", "Rename…", "named by you", "real name"]),
         SettingsEntry(title: PrivacyCopy.shuffleButton, page: .privacy, anchor: shuffle,
                       synonyms: ["shuffle", "new codenames", "redraw", "draw again"]),
+        SettingsEntry(title: PrivacyNetworkSection.title, page: .privacy, anchor: network,
+                      synonyms: ["network", "leaves", "sends", "hosts", "internet", "analytics", "privacy policy"]),
+        SettingsEntry(title: PrivacyAgentsSection.title, page: .privacy, anchor: agentsCanChange,
+                      synonyms: ["agents", "Claude", "MCP", "tools", "propose", "let Claude change", "consent", "switch"]),
     ]
 
     private static let deskPages: [SettingsEntry] = [

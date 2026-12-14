@@ -287,6 +287,7 @@ private struct PermissionLines: View {
             HStack(alignment: .firstTextBaseline) {
                 NotificationCaption(NotificationPermission.deniedLine)
                 Spacer(minLength: 8)
+                // network: local (opens System Settings)
                 Button(NotificationPermission.openSettings) { NSWorkspace.shared.open(NotificationPermission.settingsURL) }
             }
         } else if permission.notAskedLineShows(bannerOn: bannerOn) {
