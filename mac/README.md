@@ -2798,6 +2798,18 @@ the text it builds is masked where it is drawn (`mask.paths`, `AccountDisplay.re
 line, `band.json`, the Privacy rows and `streamer.json` with a sentinel real name and asserts it shows
 in none of them (and does in the book and the off-state rows).
 
+## The Privacy page's disclosures
+
+Settings ▸ Privacy carries two sections besides streamer mode, each with a `SettingsAnchor` and a search entry.
+
+- **What leaves this Mac** (`Models/PrivacyNetworkSection.swift`) draws `NetworkDisclosure.all` (`Models/NetworkDisclosure.swift`): eight rows, each with where, when, what it carries and how to stop it, linking to the Settings page that turns it off.
+- **What agents can change** (`Models/PrivacyAgentsSection.swift`) draws `AgentConsents.all` (`Models/AgentConsents.swift`): the 21 MCP tools in nine rows, with the live state read from the same stores the app reads.
+
+Two rules keep them true:
+
+- **A new network call needs a marker and, if it leaves the Mac, a row.** Mark the call site `// network: <id>` (an id from `NetworkDisclosure.all`, `your-browser` for an address handed to the browser, or `local` for a call that stays on the Mac) and, for a destination not listed, add a `NetworkRow`. `NetworkDisclosureTests` pins the inventory per file and fails otherwise; `integrations/tests/test_network_free.py` fails if the MCP server or the statusline imports a network module.
+- **A new MCP tool needs a row in `AgentConsents`.** `integrations/tests/test_agent_consents.py` holds the rows' tool names to the server's tool list, and `AgentConsentsTests` holds the switch keys to what the app reads.
+
 ## Reset Sanduhr…
 
 Settings v2, slice 5 (item 72): About's last section opens a sheet (`Views/ResetSheet.swift`) that

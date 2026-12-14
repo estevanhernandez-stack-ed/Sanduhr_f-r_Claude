@@ -220,6 +220,30 @@ Sanduhr never asks Docker to inspect a container, because that answer holds the 
 
 No key is ever written to a log.
 
+#### What leaves this Mac
+
+Settings ▸ Privacy ▸ **What leaves this Mac** lists every destination the Mac app talks to, in the same words as this page, and each row links to the Settings page where it is turned off. A test holds the list to the code: every network call in the app is marked at its site and disclosed, so a new one cannot ship unlisted. In short:
+
+- **claude.ai, your usage.** Your account's session key (and `cf_clearance` if you pasted one) goes to `claude.ai` to read the organization and its usage: at start, after you sign in, every 5 minutes for the account in use, and on refresh or an account switch. With Follow the account I'm using on, each other signed-in account is read every 15 minutes, and an account linked to a Claude Code folder up to every 5. Never in demo mode. To stop it, remove the account.
+- **claude.ai, the sign-in window.** Only while it is open, which is when you ask to sign in. It shows claude.ai's own login page (and Google's, if you choose it), whose code runs there as in your browser. Sanduhr keeps the `sessionKey` cookie it sets and closes the window.
+- **Open-Meteo, weather.** Only while the Desk shows the Weather piece and a place is set: the place's coordinates, rounded to about 1 km, and the unit, at most every 30 minutes, and the city name you typed when you press Look up. To stop it, clear the place or take the piece off the Desk.
+- **GitHub, widget catalog.** When you open the Widgets page, press Check the catalog again, or install or update a pack. Public files only; no account, cookie or identifier. No switch: leave the page closed.
+- **GitHub, updates.** Sparkle asks this project's appcast once a day while Sanduhr runs, and when you choose Check for Updates…, and downloads a newer version in the background only with Download and install updates automatically on. The request names Sanduhr's version; Sparkle's system profile is off. To stop the daily check, turn off Check for updates automatically.
+- **Your git remote, Publish a mod.** Only when you publish a kept mod to your own marketplace and confirm: git pushes the commit to the clone's `origin` with your own git setup. Sanduhr passes no credentials.
+- **Claude Code, plugin installs.** Only when you import a config pack that lists plugins and confirm: Sanduhr runs `claude plugin marketplace add` and `claude plugin install`, and the `claude` command fetches them.
+- **Claude's service, through Claude Code.** Sanduhr's MCP server makes no network call: it answers Claude Code on this Mac, and Claude Code sends the answer on with your conversation. What it answers is your meters, limits and plan, your usage history, your Desk's design and messages, the names of your Claude Code folders and the mods kept in them, and where a proposal stands, as What agents can change below sets out. Don't install the MCP server, or remove it from a folder, to stop it.
+
+A link that opens an address in your browser (a meeting link, a release page) is your browser's visit, with nothing of Sanduhr's. Docker's socket for the CI runner cards, child processes, files and System Settings stay on this Mac.
+
+#### What agents can change
+
+Settings ▸ Privacy ▸ **What agents can change** lists every tool of Sanduhr's MCP server (21 of them, in nine rows), shows whether each is on, and links to the page that decides it. A test fails when a tool has no row.
+
+- **Switches, off or on in Settings.** Show watchers (`watch_start`, `watch_update`, `watch_end`); Change the Desk messages, Give the widget a theme and Style songs on Now Playing, where on means what Claude suggests is saved at once and off means it waits for you; Propose mods and config (`propose_mod`, `propose_install`, `propose_config`, `list_catalog`, `get_mod_status`), where off makes the server refuse all five.
+- **Always asks first, no switch.** A whole Desk design (`propose_desk`) waits on Desk for your Apply or Dismiss, and so does a widget pack or a sprite's motion (`propose_widget`, `propose_sprite_motion`) on Widgets.
+- **Read your usage, per account.** Off, Meters, or Meters and activity (`get_usage`, `get_local_burn_by_project`, `get_model_usage`, `get_usage_history`); activity adds token counts by project and model. The switch is Share with your agents, on Accounts.
+- **Reads, no switch.** `ping`, `get_desk` and `get_desk_messages` only read, and answer while the MCP server is installed.
+
 ## What Sanduhr does NOT do
 
 - **No telemetry.** No install pings, no usage analytics, no crash reporting to any server we control.

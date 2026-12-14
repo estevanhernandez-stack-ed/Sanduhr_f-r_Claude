@@ -49,6 +49,10 @@
 
 ## Unreleased (mac)
 
+### Added
+
+- **Privacy says what leaves your Mac and what agents can change.** Settings ▸ Privacy has two new sections. **What leaves this Mac** lists each destination Sanduhr talks to (claude.ai, Open-Meteo, GitHub for the widget catalog and updates, your own git remote, Claude Code) with when it happens, what it carries and a link to the page that turns it off. **What agents can change** lists every tool of the MCP server, whether it is on, asks first or just reads, and where you decide it. Both are searchable, and tests fail when a network call or a tool is added without a row.
+
 ### Changed
 
 - **The widget's pin shows when it is on.** While the widget is pinned, a soft accent chip sits behind the pin, as on Windows, and VoiceOver reads **Keep the widget on top** (**Pin to desktop** in subtle mode) with On or Off. The tooltip says which, and what a click does.
