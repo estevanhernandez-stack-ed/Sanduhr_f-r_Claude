@@ -170,6 +170,7 @@ final class DrawerPanelController {
             self?.dragging = false
             self?.place(id, frame: frame)
         }
+        // network: local (opens a file or folder on this Mac)
         a.open = { paths in paths.forEach { NSWorkspace.shared.open(URL(fileURLWithPath: $0)) } }
         a.reveal = { paths in NSWorkspace.shared.activateFileViewerSelecting(paths.map { URL(fileURLWithPath: $0) }) }
         a.renameItem = { [weak self] path in self?.renameItem(path) }

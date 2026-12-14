@@ -40,6 +40,7 @@ final class DrawersSettingsModel {
     @ObservationIgnored private let openURL: (URL) -> Void
 
     init(service: DrawerService, tidy: @escaping @MainActor () -> Void = { DrawerPanelController.shared.tidy() },
+         // network: local (the default opens System Settings; a test passes its own)
          openURL: @escaping (URL) -> Void = { NSWorkspace.shared.open($0) }) {
         self.service = service
         self.tidyAction = tidy
@@ -59,6 +60,7 @@ final class DrawersSettingsModel {
     static let deniedButton = "Open Files and Folders…"
 
     /// Opens Privacy & Security, Files and Folders.
+    // network: local (opens Files and Folders in System Settings)
     func openFilesAndFolders() { openURL(DesktopPermission.settingsURL) }
 
     /// The switch: on at once. Off asks first only when a drawer holds something to put back;

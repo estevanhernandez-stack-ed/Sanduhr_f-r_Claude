@@ -251,6 +251,7 @@ final class NowPlayingController {
             finish(false, Self.missingStatus)
             return
         }
+        // network: local (the bundled adapter's self-test)
         let p = Process()
         p.executableURL = URL(fileURLWithPath: Self.perl)
         p.arguments = AdapterWatchdog.arguments([paths.script, paths.framework, paths.testClient, "test"])
@@ -315,6 +316,7 @@ final class NowPlayingController {
         guard let paths = AdapterPaths.inBundle() else { startFallback(.adapterMissing); return }
         source = .adapter
         let gen = generation
+        // network: local (the bundled adapter's stream)
         let p = Process()
         p.executableURL = URL(fileURLWithPath: Self.perl)
         p.arguments = AdapterWatchdog.arguments(
@@ -417,6 +419,7 @@ final class NowPlayingController {
         let gen = generation
         for app in [NowPlayingFallback.music, NowPlayingFallback.spotify]
         where !NSRunningApplication.runningApplications(withBundleIdentifier: app).isEmpty {
+            // network: local (osascript asks Music or Spotify what plays)
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
             p.arguments = ["-e", NowPlayingFallback.script(for: app)]
@@ -536,6 +539,7 @@ final class NowPlayingMenuTarget: NSObject {
     @objc func previous() { NowPlayingController.shared.previous() }
     @objc func toggle() { NowPlayingController.shared.togglePlayPause() }
     @objc func next() { NowPlayingController.shared.next() }
+    // network: local (opens System Settings)
     @objc func allowAudio() { NSWorkspace.shared.open(AudioBarsPrefs.settingsURL) }
     @objc func settings() {
         // Menu items act on the main thread.

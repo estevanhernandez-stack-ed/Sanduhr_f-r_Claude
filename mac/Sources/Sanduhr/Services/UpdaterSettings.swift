@@ -50,6 +50,7 @@ final class UpdaterSettings {
 
     /// Check for Updates…: the same user-initiated check as the menus' Check for Updates….
     func checkNow() {
+        // network: sparkle-update (Check for Updates… in Settings, Updates)
         controller.checkForUpdates(nil)
         sync()
     }

@@ -20,6 +20,7 @@ final class DockerUnixConnection: DockerConnection, @unchecked Sendable {
     /// DockerFailure.down; permission denied is DockerFailure.denied.
     static func open(_ path: String) async throws -> DockerConnection {
         guard FileManager.default.fileExists(atPath: path) else { throw DockerFailure.down }
+        // network: local (Docker's unix socket on this Mac)
         let connection = NWConnection(to: .unix(path: path), using: .tcp)
         let queue = DispatchQueue(label: "com.626labs.sanduhr.docker")
         return try await withTaskCancellationHandler {

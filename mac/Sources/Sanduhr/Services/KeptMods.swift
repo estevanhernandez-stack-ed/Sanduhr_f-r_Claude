@@ -264,8 +264,10 @@ struct KeptMods: Sendable {
         guard open else { return (start, script) }
         let configuration = NSWorkspace.OpenConfiguration()
         if let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") {
+            // network: local (opens a script in Terminal)
             NSWorkspace.shared.open([script], withApplicationAt: terminal, configuration: configuration)
         } else {
+            // network: local (opens a script)
             NSWorkspace.shared.open(script)
         }
         return (start, script)

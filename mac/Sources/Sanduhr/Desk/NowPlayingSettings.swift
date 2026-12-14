@@ -28,6 +28,7 @@ struct NowPlayingSection: View {
             Section {
                 Text("Now playing uses mediaremote-adapter by Jonas van den Berg (BSD-3-Clause).")
                     .font(.caption).foregroundStyle(.secondary)
+                // network: your-browser (a credit link)
                 Link("mediaremote-adapter on GitHub", destination: AboutLinks.mediaRemoteAdapter)
                     .font(.caption)
             }
@@ -167,6 +168,7 @@ private struct NowPlayingBarsSection: View {
                 .font(.caption).foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
+            // network: local (opens System Settings)
             Button(AudioBarsPrefs.allowTitle + "…") { NSWorkspace.shared.open(AudioBarsPrefs.settingsURL) }
                 .controlSize(.small)
                 .accessibilityLabel("Open Screen and System Audio Recording in System Settings, to let Sanduhr read the playing app's level")
@@ -199,6 +201,7 @@ private struct NowPlayingAskSection: View {
                 .font(.caption).foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
+            // network: local (opens System Settings)
             Button("Open System Settings…") { NSWorkspace.shared.open(Self.automationSettings) }
                 .controlSize(.small)
                 .accessibilityLabel("Open Automation in System Settings, to let Sanduhr ask Music and Spotify")

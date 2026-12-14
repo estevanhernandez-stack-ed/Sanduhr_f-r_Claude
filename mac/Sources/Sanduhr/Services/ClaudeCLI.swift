@@ -87,6 +87,7 @@ struct ClaudeCLI: Sendable {
 
     /// Runs `command` for `seat`, stdin closed, stopped after its timeout.
     func run(_ command: Command, seat: String) -> Result {
+        // network: claude-cli (only marketplace add and plugin install fetch anything)
         let r = ProcessRunner.run(claude, command.arguments, cwd: URL(fileURLWithPath: NSTemporaryDirectory()),
                                   environment: environment(seat: seat), timeout: command.timeout)
         if r.launchFailed { return Result(status: -1, out: "", err: "Couldn't start \(claude).") }

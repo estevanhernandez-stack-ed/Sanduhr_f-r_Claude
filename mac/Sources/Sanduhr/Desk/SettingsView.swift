@@ -41,6 +41,7 @@ struct DeskLayoutSection: View {
                 }
                 Text(DeskLayout.placesCaption)
                     .font(.caption).foregroundStyle(.secondary)
+                // network: your-browser (Learn more opens the guide in the browser)
                 Link("Learn more", destination: AboutLinks.deskGuide)
                     .font(.caption)
             }
@@ -53,6 +54,7 @@ struct DeskLayoutSection: View {
                     .settingsAnchor(SettingsAnchor.order)
                 Text("Pieces in the same place stack top to bottom in this order. Drag a piece up or down to reorder it, or onto a piece in another place to move it there.")
                     .font(.caption).foregroundStyle(.secondary)
+                // network: your-browser (Learn more opens the guide in the browser)
                 Link("Learn more", destination: AboutLinks.deskGuide)
                     .font(.caption)
             }
@@ -1328,6 +1330,7 @@ private struct AVIndicatorSection: View {
             Text("Indicators only: Sanduhr sees that a camera or the mic is in use, never which app or what it captures, and never mutes or changes a device. Without the island they show in a small tab at the top.")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            // network: your-browser (Learn more opens the guide in the browser)
             Link("Learn more", destination: AboutLinks.notchGuide)
                 .font(.caption)
         }
@@ -1404,6 +1407,7 @@ private struct NotchGlowSection: View {
             }
         }
         // The 20-second cap, the terminals it skips and the notchless top-center glow are in the guide.
+        // network: your-browser (Learn more opens the guide in the browser)
         Link("Learn more", destination: AboutLinks.claudeCodeGuide)
             .font(.caption)
     }

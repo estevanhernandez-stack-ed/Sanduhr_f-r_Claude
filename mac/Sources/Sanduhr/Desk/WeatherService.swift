@@ -70,6 +70,7 @@ final class WeatherService {
         config.waitsForConnectivity = false
         config.httpAdditionalHeaders = ["User-Agent": Weather.userAgent]
         if let protocolClasses { config.protocolClasses = protocolClasses }
+        // network: open-meteo (an ephemeral session: no cookies, no cache, no redirects)
         return URLSession(configuration: config, delegate: NoRedirects(), delegateQueue: nil)
     }
 
@@ -138,9 +139,11 @@ final class WeatherService {
 
     /// One GET with the user agent set on the request itself, no cookies, a 2xx answer or a throw.
     nonisolated private static func get(_ url: URL, session: URLSession) async throws -> Data {
+        // network: open-meteo (the user agent is the only header Sanduhr sets)
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.httpShouldHandleCookies = false
         request.setValue(Weather.userAgent, forHTTPHeaderField: "User-Agent")
+        // network: open-meteo (the one GET)
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw URLError(.badServerResponse)

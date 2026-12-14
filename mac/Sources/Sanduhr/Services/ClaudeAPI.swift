@@ -45,6 +45,7 @@ actor ClaudeAPI {
         cfg.httpCookieStorage = nil
         cfg.httpShouldSetCookies = false
         cfg.timeoutIntervalForRequest = 15
+        // network: claude-usage (an ephemeral session with no cookie storage)
         self.session = URLSession(configuration: cfg)
     }
 
@@ -85,6 +86,7 @@ actor ClaudeAPI {
     // MARK: Internal
 
     private func getJSON<T: Decodable>(_ url: URL) async throws -> T {
+        // network: claude-usage (the Cookie header carries the session key)
         var req = URLRequest(url: url)
         req.httpMethod = "GET"
         req.setValue("application/json",  forHTTPHeaderField: "Accept")
@@ -96,6 +98,7 @@ actor ClaudeAPI {
         req.setValue("cors",         forHTTPHeaderField: "Sec-Fetch-Mode")
         req.setValue("empty",        forHTTPHeaderField: "Sec-Fetch-Dest")
 
+        // network: claude-usage (the one GET)
         let (data, response) = try await session.data(for: req)
         guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
 

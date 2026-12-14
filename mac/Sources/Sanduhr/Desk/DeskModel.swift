@@ -525,6 +525,7 @@ final class DeskModel {
 
     /// The calendar note was clicked: Privacy & Security, Calendars in System Settings.
     func openCalendarSettings() {
+        // network: local (opens System Settings)
         NSWorkspace.shared.open(CalendarAccess.settingsURL)
     }
 

@@ -535,6 +535,7 @@ enum StatuslinePreview {
     /// The runner keeps its own 1.5 s budget; this stops it after 4 s whatever happens. `configDir`
     /// runs it as a session in that Claude Code folder would (its account, its label).
     static func run(python: String, arguments: [String], input stdin: Data? = nil, configDir: String? = nil) -> String? {
+        // network: local (runs a statusline command on this Mac)
         let p = Process()
         p.executableURL = URL(fileURLWithPath: python)
         p.arguments = arguments
