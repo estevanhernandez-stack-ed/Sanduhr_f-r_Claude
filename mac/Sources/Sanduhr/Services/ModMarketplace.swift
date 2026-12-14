@@ -349,6 +349,7 @@ struct ModMarketplace {
         env["GIT_SSH_COMMAND"] = "ssh -o BatchMode=yes"
         env["LC_ALL"] = "C"
         env["PATH"] = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", env["PATH"] ?? ""].joined(separator: ":")
+        // network: git-push (git runs in the clone; only push reaches the remote, and only after the confirm)
         let r = ProcessRunner.run(gitPath, ["-C", folder.path] + args, environment: env, timeout: timeout)
         if r.launchFailed { return Run(status: -1, out: "", err: "Couldn't start git.") }
         if r.timedOut { return nil }

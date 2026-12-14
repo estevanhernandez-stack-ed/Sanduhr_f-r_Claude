@@ -212,6 +212,7 @@ enum ModCheck {
         let bins = [(claude as NSString).deletingLastPathComponent, "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"]
         env["PATH"] = (bins + [env["PATH"] ?? ""]).filter { !$0.isEmpty }.joined(separator: ":")
         env["NO_COLOR"] = "1"
+        // network: local (claude plugin validate reads the plugin's files)
         let r = ProcessRunner.run(claude, arguments(dir: dir), cwd: URL(fileURLWithPath: NSTemporaryDirectory()),
                                   environment: env, timeout: timeout)
         if r.launchFailed { return .failed("Couldn't start \(claude).") }

@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Rotate's timer (Settings, General, Menu bar), nil in every other mode; the step counts its turns.
     private var menuBarRotateTimer: Timer?
     private var menuBarStep = 0
+    // network: sparkle-update (Sparkle checks the appcast once a day; Settings, Updates turns that off)
     private let updaterController = SPUStandardUpdaterController(
         startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
     /// Sparkle's settings and Check for Updates… for Settings, Updates; the same updater the menus use.
@@ -1010,6 +1011,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // After the menu has closed, so nothing is tracking when the bar's panel takes the key.
         case .arrangeDesk: DispatchQueue.main.async { DeskController.shared.arrangeDesk() }
         case .streamer: StreamerMode.shared.setOn(!StreamerMode.shared.isOn)
+        // network: sparkle-update (the menu's Check for Updates…)
         case .checkForUpdates: updaterController.checkForUpdates(nil)
         case .setup: SetupWindowController.shared.show()
         case .whatsNew: WhatsNewWindowController.shared.show()

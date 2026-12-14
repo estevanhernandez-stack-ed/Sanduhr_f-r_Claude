@@ -560,6 +560,7 @@ enum ConfigPack {
             throw ModPack.Failure.writeFailed
         }
         let zip = work.appendingPathComponent("pack.zip")
+        // network: local (ditto zips the pack)
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
         p.arguments = ["-c", "-k", "--norsrc", "--noextattr", "--noacl", tree.path, zip.path]

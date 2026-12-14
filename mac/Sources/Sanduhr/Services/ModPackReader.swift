@@ -156,6 +156,7 @@ enum ModPackReader {
         } catch {
             throw Refusal("Sanduhr couldn't unpack it.")
         }
+        // network: local (ditto unzips a pack)
         guard ProcessRunner.run("/usr/bin/ditto", ["-x", "-k", "--norsrc", "--noextattr", "--noacl", copy.path, root.path],
                                 timeout: ModPack.dittoTimeout).ok else {
             throw Refusal("Sanduhr couldn't unpack it.")

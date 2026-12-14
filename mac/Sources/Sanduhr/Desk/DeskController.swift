@@ -1363,13 +1363,15 @@ enum MeetingOpener {
                 if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
                     let config = NSWorkspace.OpenConfiguration()
                     config.activates = true
+                    // network: your-browser (a meeting link opens in its app, else the browser)
                     NSWorkspace.shared.open([link], withApplicationAt: app, configuration: config) { _, error in
-                        if error != nil { DispatchQueue.main.async { _ = NSWorkspace.shared.open(link) } }
+                        if error != nil { DispatchQueue.main.async { _ = NSWorkspace.shared.open(link) } } // network: your-browser (the fallback when the app will not open it)
                     }
                     return
                 }
             }
         }
+        // network: your-browser (a meeting link opens in the browser)
         NSWorkspace.shared.open(link)
     }
 }

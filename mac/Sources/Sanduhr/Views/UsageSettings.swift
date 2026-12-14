@@ -658,6 +658,7 @@ private struct UsageRecordsSection: View {
     }
 
     private func openVault() {
+        // network: local (reveals the vault folder)
         NSWorkspace.shared.open(URL(fileURLWithPath: vm.vault.store.vaultDir, isDirectory: true))
     }
 }

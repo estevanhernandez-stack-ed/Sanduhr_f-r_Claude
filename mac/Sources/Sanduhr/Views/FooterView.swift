@@ -23,6 +23,7 @@ struct FooterView: View {
             }
 
             if FooterView.showsModelLink(hasNumbers: vm.shownUsage != nil, needsSignIn: vm.status.needsSignIn) {
+                // network: your-browser (Use Sonnet opens claude.ai in the browser)
                 Link("Use Sonnet",
                      destination: URL(string: "https://claude.ai/new?model=claude-sonnet-4-6")!)
                     .font(.app(size: 9, weight: .semibold, design: .rounded))

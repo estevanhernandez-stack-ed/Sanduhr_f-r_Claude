@@ -84,6 +84,7 @@ enum PythonFinder {
 
     /// `python3 -c` printing "major.minor", with a five-second limit.
     static func probe(_ path: String) -> (Int, Int)? {
+        // network: local (python's version probe)
         let p = Process()
         p.executableURL = URL(fileURLWithPath: path)
         p.arguments = ["-I", "-c", "import sys; print('%d.%d' % sys.version_info[:2])"]
@@ -111,6 +112,7 @@ enum PythonFinder {
 
     /// "Install Command Line Tools…": `xcode-select --install`, which shows Apple's own dialog.
     static func installCommandLineTools() {
+        // network: local (xcode-select --install shows Apple's own dialog)
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/xcode-select")
         p.arguments = ["--install"]
