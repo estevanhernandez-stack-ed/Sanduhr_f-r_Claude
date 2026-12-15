@@ -55,6 +55,8 @@
 
 - **Settings, Desk, Designs lists the designs kept.** Each row has Switch to, Rename, Pin or Unpin and Delete, with a line saying what the last one did and a count ("3 designs kept."). It sits under the Looks gallery and Settings search finds it as Designs.
 
+- **Save this Desk.** Settings, Desk, Designs has a **Save this Desk** button: type a name and the Desk as it is now joins the saved designs, so a Desk you tuned by hand is kept without waiting for Claude to replace it. A Desk that is already saved is not saved twice ("This Desk is already saved as ..."), and the same ten-design rule applies, with the new one never the one dropped.
+
 - **Claude can read the saved designs.** `get_desk` now returns `designs`: each saved design's id, name, pinned flag and applied time, newest first. It never includes a design's contents, and the list is empty when none are saved.
 
 ### Changed

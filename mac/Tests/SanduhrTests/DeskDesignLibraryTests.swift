@@ -248,4 +248,48 @@ struct DeskDesignLibraryTests {
         // A second switch to the design just left finds it already saved (no third copy).
         #expect(w.handoff.designs.list().count == 2)
     }
+
+    // MARK: Save this Desk (by hand)
+
+    @Test func saveCurrentAddsOneDesignNamedAsTyped() {
+        let bed = Bed()
+        let r = bed.store.save(current: nil, name: "  My\u{7}Desk  ")
+        #expect(r == SavedDesignResult(ok: true, message: "Saved MyDesk."))
+        let all = bed.store.list()
+        #expect(all.count == 1 && all[0].name == "MyDesk" && all[0].pinned == false)
+        #expect(all[0].appliedAt == Date(timeIntervalSince1970: Self.t0.timeIntervalSince1970.rounded(.down)))
+        #expect(all[0].design == DeskDesignLook.read(bed.defaults))
+    }
+
+    @Test func saveCurrentCutsTheNameToForty() {
+        let bed = Bed()
+        _ = bed.store.save(current: nil, name: String(repeating: "x", count: 60))
+        #expect(bed.store.list()[0].name.count == 40)
+    }
+
+    @Test func saveCurrentRefusesAnEmptyName() {
+        let bed = Bed()
+        #expect(bed.store.save(current: nil, name: "  \n ") == SavedDesignResult(ok: false, message: "A design needs a name."))
+        #expect(bed.store.save(current: nil, name: nil) == SavedDesignResult(ok: false, message: "A design needs a name."))
+        #expect(bed.store.list().isEmpty)
+    }
+
+    @Test func saveCurrentRefusesADeskAlreadySaved() throws {
+        let bed = Bed()
+        try bed.store.save(SavedDesign(id: "have", name: "Have", pinned: false, appliedAt: Self.t0, design: DeskDesignLook.read(bed.defaults)))
+        let r = bed.store.save(current: nil, name: "Other")
+        #expect(r == SavedDesignResult(ok: false, message: "This Desk is already saved as Have."))
+        #expect(bed.store.list().map(\.name) == ["Have"])
+    }
+
+    @Test func saveCurrentAtTheCapKeepsTheNewOne() throws {
+        let bed = Bed()
+        for i in 0..<DeskDesignLibrary.keep { try bed.store.save(Self.design("d\(i)", at: TimeInterval(i - 1000), ink: String(format: "%06x", i + 1))) }
+        bed.clock = Self.t0.addingTimeInterval(5)
+        #expect(bed.store.save(current: nil, name: "Fresh").ok)
+        let all = bed.store.list()
+        #expect(all.count == DeskDesignLibrary.keep && all[0].name == "Fresh")
+        #expect(!all.contains { $0.id == "d0" })
+    }
+
 }

@@ -224,7 +224,7 @@ enum SettingsAnchor {
         SettingsEntry(title: "Looks", page: .deskLayout, anchor: deskLooks,
                       synonyms: ["presets", "styles", "gallery", "ready-made", "ready made"]),
         SettingsEntry(title: DeskDesignsCopy.title, page: .deskLayout, anchor: deskDesigns,
-                      synonyms: ["saved designs", "design", "Claude design", "switch to", "rename design", "pin", "unpin", "delete design", "library"]),
+                      synonyms: ["saved designs", "design", "Claude design", "switch to", "rename design", "pin", "unpin", "delete design", "library", "save this desk"]),
         SettingsEntry(title: SettingsNames.deskSwitch, page: .deskLayout, anchor: desk, synonyms: ["turn on", "desktop"]),
         SettingsEntry(title: "Arrange Desk…", page: .deskLayout, anchor: arrange, synonyms: ["drag", "move", "arrange"]),
         SettingsEntry(title: "Where each piece sits", page: .deskLayout, anchor: pieces,

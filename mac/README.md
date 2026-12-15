@@ -2489,7 +2489,9 @@ Sanduhr… ran.
   `Application Support/Sanduhr/designs/`, and Settings, Desk, Designs (`DeskDesignsSection`, `DeskDesignsModel` over
   `DeskDesignProposalHandoff.shared.designs`) lists them newest first with Switch to, Rename, Pin or Unpin and Delete.
   Each action answers with the store's status line; Delete asks nothing, as on Windows. Search finds it as "Designs"
-  (anchor `desk-designs`), and `state.yaml` `desk.designs_count` reports how many are kept.
+  (anchor `desk-designs`; also "save this desk"). The section's **Save this Desk** button opens a name sheet and calls
+  `SavedDesignStore.save(current:name:)`: the Desk as it is, unpinned, pruned by the same ten-slot rule, refused when the
+  name is empty or a saved design already is this look. `state.yaml` `desk.designs_count` reports how many are kept.
 - **`state.yaml`** `pending_suggestions.desk` is a flag only.
 
 ## Ready-made Desk looks and the neon glow

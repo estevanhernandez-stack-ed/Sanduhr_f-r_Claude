@@ -15,11 +15,12 @@ struct DeskDesignsSectionTests {
     }
 
     @Test func copyIsExact() {
-        #expect(DeskDesignsCopy.intro == "Every design Claude applies is kept here, with the Desk it replaced. Ten are kept; the oldest goes first, and a pinned design is never dropped.")
-        #expect(DeskDesignsCopy.empty == "No designs yet. The first one is kept when Claude changes your Desk.")
+        #expect(DeskDesignsCopy.intro == "Every design Claude applies is kept here, with the Desk it replaced, and any Desk you save yourself. Ten are kept; the oldest goes first, and a pinned design is never dropped.")
+        #expect(DeskDesignsCopy.empty == "No designs yet. Save this Desk, or the first one is kept when Claude changes your Desk.")
         #expect(DeskDesignsCopy.countLine(0) == "")
         #expect(DeskDesignsCopy.countLine(1) == "1 design kept.")
         #expect(DeskDesignsCopy.countLine(3) == "3 designs kept.")
+        #expect(DeskDesignsCopy.saveButton == "Save this Desk" && DeskDesignsCopy.saveTitle == "Save this Desk" && DeskDesignsCopy.saveField == "Name")
         #expect(DeskDesignsCopy.renameTitle == "Rename design")
         #expect(DeskDesignsCopy.renameField == "New name")
     }
@@ -92,4 +93,25 @@ struct DeskDesignsSectionTests {
         }
         #expect(SettingsAnchor.exists(SettingsAnchor.deskDesigns, on: .deskLayout))
     }
+
+    @Test func saveCurrentRefreshesTheListAndSaysSo() {
+        let bed = Bed()
+        let m = DeskDesignsModel(store: bed.store)
+        m.saveCurrent(name: "Mine")
+        #expect(m.status == "Saved Mine." && m.rows.map(\.name) == ["Mine"] && m.countLine == "1 design kept.")
+        m.saveCurrent(name: "Again")
+        #expect(m.status == "This Desk is already saved as Mine." && m.rows.count == 1)
+        m.saveCurrent(name: " ")
+        #expect(m.status == "A design needs a name.")
+    }
+
+    @Test func theSaveSheetNeedsATrimmedName() {
+        #expect(DeskDesignsCopy.canSave("  ") == false && DeskDesignsCopy.canSave("\u{7}") == false)
+        #expect(DeskDesignsCopy.canSave(" Mine ") == true)
+    }
+
+    @Test func searchFindsSaveThisDesk() {
+        #expect(SettingsSearch.hits("save this desk").contains { $0.entry.anchor == SettingsAnchor.deskDesigns })
+    }
+
 }
