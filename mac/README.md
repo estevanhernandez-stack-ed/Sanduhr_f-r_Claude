@@ -2454,8 +2454,11 @@ gradient), `plate`, `shadow` and `weather` (`{nickname}`: up to 24 characters, `
 `telemetry` and `weather` pieces are ordinary layout pieces, `telemetry` takes a style). `design_validate` in `sanduhr_mcp.py` checks it with the app's rules; a refusal returns
 `rejected` with reasons and writes nothing. Windows' rules govern the fields and the messages (the Windows C# is the
 guide), the spec governs the Mac surfaces. The Mac refuses, with a reason and never silently: `messages`, `looks` and
-`theme` (their own tools exist), Windows-only fields (`launcher`, the ink words `auto`, `light`, `dark` and
-`theme`, the glow piece, the Launcher piece). A tilt that differs inside one
+`theme` (their own tools exist), Windows-only fields (`launcher`, the glow piece, the Launcher piece). `ink` takes one of the words
+`auto`, `light`, `dark` and `theme` (trimmed, any case, sent lowercase), one `#rrggbb`, or a gradient: the app resolves a
+word to a hex once, when the design is previewed and again at Apply (`DeskInkWord`: light `ffffff`, dark `1b1f27`, theme the
+widget theme's text color or light, auto dark when the wallpaper under the shown pieces is brighter than 0.55, else light),
+so the saved ink is always hex; a dark ink makes the message color `1f4f86` instead of `9ad7ff`. A tilt that differs inside one
 stack (an anchor on one display; a piece that names no monitor keeps its display) is refused, a style on a piece other than `claude`, `meters` and `telemetry` or an unknown word is refused, and Windows'
 wallpaper contrast rule is skipped. A good design goes to `desk-request.json` (owner-only, atomic, at most 128 KB) and
 the tool waits about ten seconds for `desk-result.json`; no answer is `queued`, `widget_not_responding`, and the request

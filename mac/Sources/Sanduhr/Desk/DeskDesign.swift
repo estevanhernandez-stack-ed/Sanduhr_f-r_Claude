@@ -83,10 +83,12 @@ struct DeskValidation {
 
 /// A Desk design (spec 8): a PARTIAL set of changes to the Desk; a nil field leaves the current value alone.
 /// The Mac subset of Windows' `DeskDesign`: `name`, `note`, `layout` ({piece: {anchor, size, hidden, monitor,
-/// tilt, style}}), `font` (a family, or {family, link}), `ink` (one `#rrggbb`, or two to four for a gradient),
+/// tilt, style}}), `font` (a family, or {family, link}), `ink` (one of the words auto, light, dark and theme, one `#rrggbb`,
+/// or two to four for a gradient),
 /// `plate`, `shadow`, `glow` (false, true or 0.2 to 1.0) and `weather` ({nickname}); a layout piece's `monitor` is "main", "all" or a display id.
 /// What only Windows has is refused with a reason, never dropped: the launcher and glow pieces, the launcher,
-/// messages, looks and theme fields, and the auto, light, dark and theme ink words.
+/// messages, looks and theme fields. An ink word is kept as the word and turned into a color only when the design is
+/// previewed and applied (`DeskInkWord`).
 ///
 /// Pure data and rules, no IO. `Tests/SanduhrTests/Fixtures/desk-designs/` holds the designs this and the
 /// Python MCP's `design_validate` must judge the same way.
@@ -95,7 +97,8 @@ struct DeskDesign: Equatable {
     var note: String?
     var layout: [DeskPieceLayout]?
     var font: DeskFontChoice?
-    /// `#rrggbb` colors, lowercase: one, or two to four for a left-to-right gradient.
+    /// `#rrggbb` colors, lowercase: one, or two to four for a left-to-right gradient; or one lowercase ink word
+    /// (`inkWords`), which `DeskInkWord` resolves at preview and Apply.
     var ink: [String]?
     var plate: Bool?
     var shadow: Bool?
@@ -486,13 +489,10 @@ struct DeskDesign: Equatable {
 
     private static func parseInk(_ node: PackValue?, _ r: inout [DeskReason]) -> [String]? {
         guard let node else { return nil }
-        let help = "must be one #rrggbb color, or two to four colors for a gradient"
+        let help = "must be auto, light, dark, theme, one #rrggbb color, or two to four colors for a gradient"
         if let s = node.string {
             let word = s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            if inkWords.contains(word) {
-                r.append(DeskReason("ink", "\(word) is a Windows ink word; the Mac Desk's ink is one #rrggbb color, or two to four for a gradient"))
-                return nil
-            }
+            if inkWords.contains(word) { return [word] }
             if !s.contains(","), let h = hex(s) { return ["#" + h] }
             r.append(DeskReason("ink", help))
             return nil
