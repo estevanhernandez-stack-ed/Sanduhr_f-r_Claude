@@ -626,7 +626,7 @@ enum DeskLayout {
         ("message", "Message"), ("clock", "Clock and date"), ("claude", SettingsNames.claudeMetersLine),
         ("meters", SettingsNames.claudeMetersBars), ("nowPlaying", "Now playing"), ("telemetry", SettingsNames.system),
         ("weather", "Weather"), ("watchers", "Watchers"),
-        ("meetings", "Meetings"), ("companion", "Companion"),
+        ("meetings", "Meetings"), ("companion", "Companion"), (LauncherModel.widget, "Launcher"),
     ]
 
     /// Widget to anchor word, for the widgets this build knows. A repeated widget keeps its last

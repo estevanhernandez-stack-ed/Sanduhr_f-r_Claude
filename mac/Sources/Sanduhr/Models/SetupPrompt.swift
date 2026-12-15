@@ -17,10 +17,11 @@ enum SetupPrompt {
         "watchers": "cards for long jobs, shown only while something is being watched",
         "meetings": "today's meetings",
         "companion": "a small character that shows only when a sprite is installed",
+        "launcher": "up to eight oversized buttons that open apps and https links",
     ]
 
     /// The pieces the prompt lists: every piece the Mac Desk knows.
-    static var pieces: [String] { DeskArrangement.known }
+    static var pieces: [String] { DeskDesign.pieces }
 
     /// What the prompt says a piece is; empty for a word with no note.
     static func note(for piece: String) -> String { pieceNotes[piece] ?? "" }

@@ -13,7 +13,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case general, privacy
     case credentials, integrations, mods, notifications
     case usage, alerts
-    case deskLayout, deskLook, message, notch, lockScreen, widgets, nowPlaying, weather, watchers, drawers
+    case deskLayout, deskLook, message, notch, lockScreen, widgets, launcher, nowPlaying, weather, watchers, drawers
     case widgetLook, themes
     case updates, about
 
@@ -33,6 +33,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .notch: "Notch"
         case .lockScreen: "Lock Screen"
         case .widgets: "Widgets"
+        case .launcher: "Launcher"
         case .nowPlaying: "Now Playing"
         case .weather: "Weather"
         case .watchers: "Watchers"
@@ -60,6 +61,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         case .notch: "rectangle.topthird.inset.filled"
         case .lockScreen: "lock.display"
         case .widgets: "square.grid.2x2"
+        case .launcher: "square.grid.3x3"
         case .nowPlaying: "music.note"
         case .weather: "cloud.sun"
         case .watchers: "eye"
@@ -78,7 +80,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         (nil, [.general, .privacy]),
         ("Agents", [.credentials, .integrations, .mods, .notifications]),
         ("Pacing & usage", [.usage, .alerts]),
-        ("Desktop", [.deskLayout, .deskLook, .message, .notch, .lockScreen, .widgets, .nowPlaying, .weather, .watchers, .drawers]),
+        ("Desktop", [.deskLayout, .deskLook, .message, .notch, .lockScreen, .widgets, .launcher, .nowPlaying, .weather, .watchers, .drawers]),
         ("Widget", [.widgetLook, .themes]),
         ("Help", [.updates, .about]),
     ]
@@ -134,6 +136,12 @@ final class SettingsWindowController {
         let vm = (NSApp.delegate as? AppDelegate)?.viewModel
         navigation.pasteKey = vm.map { $0.accountLabels.isEmpty && !$0.demo } ?? false
         show(.credentials)
+    }
+
+    /// Settings, Launcher, at button `index` (a click on a button with no Mac app, the piece's two-finger menu).
+    func showLauncher(button index: Int?) {
+        navigation.launcherButton = index
+        show(.launcher)
     }
 
     /// Accounts, with `label` selected: where a folder's link, label and side are set.
@@ -260,6 +268,8 @@ final class SettingsNavigation {
             anchorFrames = [:]
         }
     }
+    /// The Launcher button the page was opened at (a click on a button with no Mac app, or the piece's menu), nil for none.
+    var launcherButton: Int?
     /// Where on the page it was opened (SettingsAnchor), nil for the top.
     var anchor: String?
     /// Bumped each time a page is opened at an anchor: the page scrolls there, even when it was
@@ -407,6 +417,7 @@ struct SettingsRoot: View {
         case .notch: DeskNotchSection().withPreview(.notch) { NotchPreview(live: deskModel) }
         case .lockScreen: LockScreenSettings(vm: vm).settingsViewport()
         case .widgets: WidgetsSettings(vm: vm, model: navigation.widgetsPage).settingsViewport()
+        case .launcher: LauncherSettingsPlaceholder(button: navigation.launcherButton).settingsViewport()
         case .nowPlaying: NowPlayingSection().withPreview(.nowPlaying) { NowPlayingPreview(live: deskModel) }
         case .weather: WeatherSection().settingsViewport()
         case .watchers: WatchersSection().withPreview(.watchers) { WatchersPreview(live: deskModel) }

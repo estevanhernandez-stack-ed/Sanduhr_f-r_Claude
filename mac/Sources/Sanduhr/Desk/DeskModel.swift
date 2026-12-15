@@ -870,6 +870,7 @@ final class DeskModel {
         input.watcherStrip = notch && notchRect != nil && chin > 0 && chinText && strip == .watchers
         input.avStrip = notch && notchRect != nil && chin > 0 && chinText && strip == .avIndicators
         input.piecesTakeClicks = DeskPieceClicks.isOn(in: desk)
+        input.launcherCount = LauncherStore.shared.model.buttons.count
         input.messageDrawn = cycling || !specialMessages.isEmpty || message != nil
         input.claudeLineDrawn = claudeLine != nil || claudeParts?.account != nil || switchNote
         let arrangement = DeskArrangement(layoutWords)

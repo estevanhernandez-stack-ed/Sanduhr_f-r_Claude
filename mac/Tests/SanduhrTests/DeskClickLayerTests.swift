@@ -39,7 +39,7 @@ struct DeskClickLayerTests {
     }
 
     @Test func theKindsAreTheSmallPiecesAClickActsOn() {
-        #expect(DeskClickLayer.kinds == [.meetingRow, .note, .account, .watcher, .nowPlaying, .nowPlayingNext, .avIndicators])
+        #expect(DeskClickLayer.kinds == [.meetingRow, .note, .account, .watcher, .nowPlaying, .nowPlayingNext, .avIndicators, .launcherButton])
         // The not-yet-laid-out now playing is served (it will have a frame) but has no plate yet.
         #expect(DeskClickLayer.elements(in: elements).map(\.kind) == [.account, .meetingRow, .watcher, .nowPlaying])
     }

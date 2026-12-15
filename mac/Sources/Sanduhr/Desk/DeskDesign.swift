@@ -134,6 +134,10 @@ struct DeskDesign: Equatable {
         "launcher": "is a Windows piece; the Mac Desk has no Launcher",
         "glow": "is a Windows piece; the Mac Desk has no glow piece",
     ]
+    /// The pieces a design may name: the ones the Desk knows less the Windows-only ones. The Launcher piece is drawn
+    /// (DeskArrangement.known) before designs carry it (item 6 takes it out of the Windows-only lists), so a design
+    /// that names it is still refused here.
+    static var pieces: [String] { DeskArrangement.known.filter { windowsOnlyPieces[$0] == nil } }
 
     // MARK: - Reading
 
@@ -258,18 +262,18 @@ struct DeskDesign: Equatable {
             return nil
         }
         if lo.count > maxPieces {
-            r.append(DeskReason("layout", "names \(lo.count) pieces; the Desk has \(DeskArrangement.known.count)"))
+            r.append(DeskReason("layout", "names \(lo.count) pieces; the Desk has \(DeskDesign.pieces.count)"))
             return nil
         }
         var pieces: [DeskPieceLayout] = []
         let before = r.count
         for key in lo.keys {
             let field = "layout." + clip(key, 24)
-            guard DeskArrangement.known.contains(key) else {
+            guard DeskDesign.pieces.contains(key) else {
                 if let why = windowsOnlyPieces[key] {
                     r.append(DeskReason(field, why))
                 } else {
-                    r.append(DeskReason(field, "is not a Desk piece; the pieces are " + DeskArrangement.known.joined(separator: ", ")))
+                    r.append(DeskReason(field, "is not a Desk piece; the pieces are " + DeskDesign.pieces.joined(separator: ", ")))
                 }
                 continue
             }

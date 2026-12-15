@@ -279,7 +279,7 @@ struct TelemetryTests {
 
     @Test func theWordIsKnownAfterNowPlayingAndTakesTheTopRight() {
         #expect(DeskArrangement.known == ["message", "clock", "claude", "meters", "nowPlaying", "telemetry",
-                                          "weather", "watchers", "meetings", "companion"])
+                                          "weather", "watchers", "meetings", "companion", "launcher"])
         #expect(DeskArrangement.defaultAnchor("telemetry") == .tr)
         #expect(DeskLayout.widgets.first { $0.key == "telemetry" }?.name == "System")
         var a = DeskArrangement(DeskLayout.standard)
