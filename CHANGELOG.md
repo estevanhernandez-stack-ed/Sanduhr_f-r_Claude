@@ -53,6 +53,8 @@
 
 - **Every design Claude applies is kept.** Before a design from Claude is applied, the Desk it replaces is saved as "Before <name>", and the design itself is kept after. Ten are kept, oldest first, and a pinned one is never dropped. One JSON file each under `~/Library/Application Support/Sanduhr/designs/`, local only, removed by Reset. Put my Desk back and Keep it work as before. The Settings list comes next.
 
+- **Settings, Desk, Designs lists the designs kept.** Each row has Switch to, Rename, Pin or Unpin and Delete, with a line saying what the last one did and a count ("3 designs kept."). It sits under the Looks gallery and Settings search finds it as Designs.
+
 ### Changed
 
 - **Settings is grouped as on Windows 5.0.** The sidebar has six groups: General and Privacy; Agents (Accounts, Claude Code, Mods & Config, Notifications); Pacing & usage (Usage, Alerts); Desktop; Widget; Help. The Claude Code group is gone, and search lists pages in the new order. Every page keeps its link and its name.
