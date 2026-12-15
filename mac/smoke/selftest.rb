@@ -74,7 +74,7 @@ class FakeApp
     when 'camera-light' then s['camera_light'] = (arg == 'on')
     when 'look'
       # 2.49: a ready-made look through the applier; put-back is Put my Desk back (the look before the first one).
-      d = (s['desk'] ||= { 'glow' => false, 'glow_strength' => 0.6, 'look' => nil, 'look_line' => nil })
+      d = (s['desk'] ||= { 'glow' => false, 'glow_strength' => 0.6, 'look' => nil, 'look_line' => nil, 'designs_count' => 0 })
       if arg == 'put-back'
         d.merge!(@look_before) if @look_before
         @look_before = nil
@@ -362,12 +362,14 @@ eq('under icons off in the fixture', state['desk_under_icons'], false)
 # "OLED care": off in the fixture, what an absent key reads as.
 eq('oled care off in the fixture', state['oled_care'], false)
 # 2.49: the glow off at its default strength and no ready-made look in the fixture.
-eq('desk look in the fixture', state['desk'], { 'glow' => false, 'glow_strength' => 0.6, 'look' => nil, 'look_line' => nil })
+eq('desk look in the fixture', state['desk'], { 'glow' => false, 'glow_strength' => 0.6, 'look' => nil, 'look_line' => nil,
+                                                'designs_count' => 0 })
+eq('no saved designs in the fixture', State.dig(state, 'desk.designs_count'), [true, 0])
 eq('dotted desk.look lookup', State.dig(state, 'desk.look'), [true, nil])
 look_app = FakeApp.new('desk_enabled' => false, 'desk_running' => false)
 look_app.action('look', 'marquee')
 eq('a look applied', look_app.state_now['desk'], { 'glow' => true, 'glow_strength' => 0.6, 'look' => 'marquee',
-                                                  'look_line' => 'Marquee is on your Desk. The Desk was switched on.' })
+                                                  'look_line' => 'Marquee is on your Desk. The Desk was switched on.', 'designs_count' => 0 })
 look_app.action('look', 'marquee')
 eq('the same look again', look_app.state_now['desk']['look_line'], 'Marquee is your Desk already.')
 look_app.action('look', 'put-back')

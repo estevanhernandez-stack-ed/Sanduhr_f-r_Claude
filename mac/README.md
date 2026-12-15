@@ -2484,8 +2484,12 @@ Sanduhr… ran.
 - **Put my Desk back.** Apply first saves the stored values of the keys it is about to change as `deskDesignBefore`
   (`DeskDesignApply.recordBefore`; an absent key is recorded as absent). Settings, Desk shows one undo while it exists:
   **Put my Desk back** restores those values and clears the snapshot, **Keep it** only clears it. One snapshot is kept
-  (the next applied design replaces it; a design that changes nothing leaves it). Windows' saved-designs library and
-  its "Before <name>" auto-save are not ported.
+  (the next applied design replaces it; a design that changes nothing leaves it).
+- **Saved designs.** Beside that snapshot, `SavedDesigns.swift` keeps up to ten designs as JSON in
+  `Application Support/Sanduhr/designs/`, and Settings, Desk, Designs (`DeskDesignsSection`, `DeskDesignsModel` over
+  `DeskDesignProposalHandoff.shared.designs`) lists them newest first with Switch to, Rename, Pin or Unpin and Delete.
+  Each action answers with the store's status line; Delete asks nothing, as on Windows. Search finds it as "Designs"
+  (anchor `desk-designs`), and `state.yaml` `desk.designs_count` reports how many are kept.
 - **`state.yaml`** `pending_suggestions.desk` is a flag only.
 
 ## Ready-made Desk looks and the neon glow
@@ -2511,7 +2515,7 @@ look** in Set up Sanduhr applies one after the choices are saved, only when the 
 - **Claude.** `propose_desk` takes `glow` (`true`, `false` or a number from 0.2 to 1.0; refused with `shadow: true`), and
   `get_desk` reports `glow` and `glow_strength` inside `design`. An applied design's `ink` now also writes the message color, and
   its preview leaves the notch's text and glow outline alone (`DeskInkPreview`).
-- **Smoke.** `smoke do look <id>|put-back`, and `state.yaml`'s `desk` block (`glow`, `glow_strength`, `look`, `look_line`). The
+- **Smoke.** `smoke do look <id>|put-back`, and `state.yaml`'s `desk` block (`glow`, `glow_strength`, `look`, `look_line`, `designs_count`). The
   walk is section 82 in `docs/mac-smoke-test.md`.
 
 ## Font packs

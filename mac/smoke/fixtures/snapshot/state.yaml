@@ -36,6 +36,7 @@ desk:
   glow_strength: 0.6
   look: null
   look_line: null
+  designs_count: 0
 notch: false
 has_notch: true
 notch_pill:

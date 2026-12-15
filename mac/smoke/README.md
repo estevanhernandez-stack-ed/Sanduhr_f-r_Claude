@@ -65,7 +65,8 @@ with `open -g` (no activation). The app writes its files into `dir`, then `done`
   the Hidden strip lists them, by widget key in Settings' order, `[]` outside Arrange mode),
   `desk` (2.49: `glow`, the saved neon glow, desk suite key `inkGlow`, false when absent; `glow_strength`,
   `inkGlowStrength`, 0.6 when absent; `look`, the id of the ready-made look the Desk is untouched in, or null;
-  `look_line`, the status line the last `look` action answered, null until one ran),
+  `look_line`, the status line the last `look` action answered, null until one ran; `designs_count`, how many designs
+  Settings, Desk, Designs lists, 0 when none are kept),
   `notch`, `has_notch`,
   `notch_pill` (issue #119, the island as a pill over the middle of the menu bar on a screen without a notch:
   `on`, Settings, Desk, Notch's "Top-center island on screens without a notch", desk suite key `notchPill`, off when

@@ -513,7 +513,8 @@ enum DebugHooks {
         s.deskUnderIcons = DeskLayer.isOn(in: UserDefaults.desk)
         let deskLook = DeskDesignLook.read(UserDefaults.desk)
         s.deskLook = DeskLookDebug(glow: deskLook.glow, glowStrength: deskLook.glowStrength,
-                                   look: DeskLookApplier.shared.currentLookID(), lookLine: lookLine)
+                                   look: DeskLookApplier.shared.currentLookID(), lookLine: lookLine,
+                                   designsCount: DeskDesignProposalHandoff.shared.designs.list().count)
         s.oledCare = OledCare.isOn(in: UserDefaults.desk)
         if desk.running, let size = desk.windowSize {
             s.deskFrames = desk.model.elements()
