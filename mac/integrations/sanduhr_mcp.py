@@ -412,7 +412,7 @@ MOTION_GUIDE = (
     "uploaded.")
 
 # get_desk and propose_desk (2.37.0): Windows' tool names and schemas, with the guide text cut to what the
-# Mac Desk has (no wallpaper summary, Launcher, saved designs or direct-change switch).
+# Mac Desk has (no wallpaper summary, Launcher or direct-change switch).
 DESIGN_GUIDE_READ = (
     "Read the user's Desk before designing it. The Desk is what Sanduhr draws on the Mac desktop: a clock, Claude "
     "usage, a handwritten message and other pieces, each placed at one of eight anchors (tl tc tr ml mr bl bc br) "
@@ -426,8 +426,10 @@ DESIGN_GUIDE_READ = (
     "height, primary, left, top; the Desk places pieces per display), fonts (installed families, and the "
     "bundled handwriting fonts EsteFont Pro and EsteFont 26), shown (the pieces the Desk draws now), "
     "message_color and notch_text_color (hex colors, read-only: propose_desk does not change them), limits and "
-    "sprites (each sprite made here: id, name, frame_w, frame_h and cells, never its image; propose_sprite_motion uses it). "
-    "The Mac Desk has no wallpaper summary, Launcher, saved designs or direct-change switch, so those "
+    "sprites (each sprite made here: id, name, frame_w, frame_h and cells, never its image; propose_sprite_motion uses it) "
+    "and designs (the saved designs: id, name, pinned and applied_at, newest first, never a design's contents; an empty "
+    "list when none are saved). "
+    "The Mac Desk has no wallpaper summary, Launcher or direct-change switch, so those "
     "keys are never here, and propose_desk cannot judge a hex ink against the wallpaper: choose an ink that reads on "
     "what the user has, or send the word auto. Call this before propose_desk and design from what it says. status no_data with reason "
     "missing means Sanduhr is not running or has not written the Desk state yet.")
@@ -4034,6 +4036,10 @@ DESIGN_ANSWER_STATUSES = ("previewing", "applied", "rejected", "needs_font")
 DESIGN_STATE_KEYS = ("design", "pieces", "anchors", "fonts", "monitors", "shown", "message_color", "notch_text_color",
                      "limits", "sprites")
 DESIGN_MONITOR_ID_MAX = 300
+DESIGNS_DIR = "designs"
+DESIGNS_MAX_FILES = 200
+DESIGNS_MAX_FILE_BYTES = 1024 * 1024
+DESIGN_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 DESIGN_INK_WORDS = ("auto", "light", "dark", "theme")
 DESIGN_WINDOWS_ONLY_FIELDS = {
     "launcher": "is Windows only: the Mac Desk has no Launcher piece",
@@ -4583,6 +4589,35 @@ def design_current_monitors(state):
     return out
 
 
+def read_saved_designs(paths):
+    """The saved designs the app keeps (Sanduhr/designs/<id>.json): id, name, pinned and applied_at of each,
+    newest first. Never a design's contents. A file that is not JSON, has another schema_version or an id
+    outside the design id rule is skipped; no folder is an empty list."""
+    folder = os.path.join(paths.support_dir, DESIGNS_DIR)
+    try:
+        names = sorted(n for n in os.listdir(folder) if n.endswith(".json"))[:DESIGNS_MAX_FILES]
+    except OSError:
+        return []
+    rows = []
+    for n in names:
+        full = os.path.join(folder, n)
+        try:
+            if os.path.getsize(full) > DESIGNS_MAX_FILE_BYTES:
+                continue
+        except OSError:
+            continue
+        doc = read_json(full)
+        if not isinstance(doc, dict) or doc.get("schema_version") != 1:
+            continue
+        did, name, when = doc.get("id"), doc.get("name"), doc.get("applied_at")
+        if not isinstance(did, str) or not DESIGN_ID_RE.match(did) or not isinstance(name, str) \
+                or not isinstance(when, str):
+            continue
+        rows.append({"id": did, "name": name, "pinned": doc.get("pinned") is True, "applied_at": when})
+    rows.sort(key=lambda r: (r["applied_at"], r["id"]), reverse=True)
+    return rows
+
+
 def build_get_desk(now=None, paths=None):
     """The app's note of the Desk (desk-state.json), the keys it promises and nothing else. Writes nothing."""
     now = now or datetime.now(timezone.utc)
@@ -4605,6 +4640,7 @@ def build_get_desk(now=None, paths=None):
             answer[key] = state[key]
     if isinstance(state.get("writer_version"), str):
         answer["writer_version"] = state["writer_version"]
+    answer["designs"] = read_saved_designs(paths)
     try:
         age = now.timestamp() - os.path.getmtime(paths.design_state)
         answer["state_age_seconds"] = int(min(2 ** 31 - 1, max(0, round(age))))

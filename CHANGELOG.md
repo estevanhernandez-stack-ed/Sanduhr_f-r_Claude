@@ -55,6 +55,8 @@
 
 - **Settings, Desk, Designs lists the designs kept.** Each row has Switch to, Rename, Pin or Unpin and Delete, with a line saying what the last one did and a count ("3 designs kept."). It sits under the Looks gallery and Settings search finds it as Designs.
 
+- **Claude can read the saved designs.** `get_desk` now returns `designs`: each saved design's id, name, pinned flag and applied time, newest first. It never includes a design's contents, and the list is empty when none are saved.
+
 ### Changed
 
 - **Settings is grouped as on Windows 5.0.** The sidebar has six groups: General and Privacy; Agents (Accounts, Claude Code, Mods & Config, Notifications); Pacing & usage (Usage, Alerts); Desktop; Widget; Help. The Claude Code group is gone, and search lists pages in the new order. Every page keeps its link and its name.
