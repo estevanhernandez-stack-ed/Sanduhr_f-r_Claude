@@ -1,0 +1,11 @@
+{
+  "launcher": {
+    "buttons": [
+      {
+        "kind": "link",
+        "target": "https://example.com",
+        "image": "fedcba9876543210fedcba9876543210.png"
+      }
+    ]
+  }
+}

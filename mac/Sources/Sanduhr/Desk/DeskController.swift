@@ -1068,7 +1068,8 @@ final class DeskController: NSObject, NSMenuDelegate {
         store.pressed = index
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { if store.pressed == index { store.pressed = nil } }
         let masked = MainActor.assumeIsolated { StreamerMode.shared.mask.on }
-        LauncherClick.perform(index: index, model: store.model, resolver: LaunchServicesResolver(), workspace: LiveWorkspace(),
+        let shown = MainActor.assumeIsolated { DeskDesignPreview.shared.launcher } ?? store.model
+        LauncherClick.perform(index: index, model: shown, resolver: LaunchServicesResolver(), workspace: LiveWorkspace(),
                               masked: masked,
                               openSettings: { i in DispatchQueue.main.async { MainActor.assumeIsolated { SettingsWindowController.shared.showLauncher(button: i) } } },
                               toast: { text in DispatchQueue.main.async { Notifier.shared.launcherFailed(text) } })

@@ -17,20 +17,24 @@ final class LauncherSettingsModel {
     @ObservationIgnored private let images: LauncherImages
     @ObservationIgnored private let resolver: AppResolving
     @ObservationIgnored private let roots: [URL]
-    /// The stored images the saved designs still name. Saved designs carry the launcher from item 6; until then
-    /// nothing is wired here and only the current model counts.
+    /// The stored images the saved designs still name.
     @ObservationIgnored private let designImages: () -> Set<String>
 
     init(store: LauncherStore = .shared, defaults: DefaultsStore = UserDefaults.desk,
          images: LauncherImages = LauncherImages(dir: LauncherImages.defaultDir),
          resolver: AppResolving = LaunchServicesResolver(), roots: [URL] = LauncherApps.roots,
-         designImages: @escaping () -> Set<String> = { [] }) {
+         designImages: @escaping () -> Set<String> = LauncherSettingsModel.savedDesignImages) {
         self.store = store
         self.defaults = defaults
         self.images = images
         self.resolver = resolver
         self.roots = roots
         self.designImages = designImages
+    }
+
+    /// The stored images the saved designs name (the library on disk).
+    static func savedDesignImages() -> Set<String> {
+        SavedDesignStore().list().reduce(into: Set<String>()) { $0.formUnion($1.design.launcherNow.images) }
     }
 
     var buttons: [LauncherButton] { store.model.buttons }
@@ -167,8 +171,8 @@ final class LauncherSettingsModel {
 
     // MARK: pictures nothing uses
 
-    /// Every stored image still named by something kept: the current buttons and, once item 6 wires `designImages`
-    /// to the saved designs, the designs. A removal deletes only what is not in this set.
+    /// Every stored image still named by something kept: the current buttons and the saved
+    /// designs (`designImages`). A removal deletes only what is not in this set.
     func imagesStillUsed() -> Set<String> {
         store.model.images.union(designImages())
     }

@@ -216,7 +216,7 @@ struct LauncherDeskPiece: View {
     }
 
     var body: some View {
-        let launcher = store.model
+        let launcher = DeskDesignPreview.shared.launcher ?? store.model
         if !launcher.isEmpty {
             let resolver = LaunchServicesResolver()
             let images = LauncherImages(dir: LauncherImages.defaultDir)

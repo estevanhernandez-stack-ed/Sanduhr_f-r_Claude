@@ -40,7 +40,8 @@ struct SetupPromptTests {
     }
 
     @Test func teachesNothingTheDeskValidatorRefuses() {
-        #expect(!prompt.contains("launcher"))
+        // The launcher piece may be placed, but the pasted chat cannot name this Mac's apps or images: no launcher field is taught.
+        #expect(!prompt.contains("mac_target"))
         #expect(prompt.contains("monitor"))
         #expect(!prompt.contains("messages"))
         // The glow is a design field now (2.49); the Windows glow piece is still not taught.

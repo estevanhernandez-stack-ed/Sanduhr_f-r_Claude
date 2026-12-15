@@ -1,0 +1,12 @@
+{
+  "launcher": {
+    "buttons": [
+      {
+        "kind": "app",
+        "mac_target": "com.example.pet",
+        "sprite": "hopper",
+        "catch": 2
+      }
+    ]
+  }
+}

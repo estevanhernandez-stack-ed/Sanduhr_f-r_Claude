@@ -70,8 +70,9 @@ struct DeskReadyLooksTests {
         for look in DeskReadyLooks.all {
             let named = (look.design.layout ?? []).map(\.piece)
             #expect(Set(named) == Set(Self.pieces) && named.count == Self.pieces.count, "\(look.id)")
-            // The looks name the pieces a design may (the Launcher joins them with item 6's validator).
-            #expect(Set(Self.pieces) == Set(DeskDesign.pieces))
+            // The looks name every piece a design may except the Launcher: its buttons are the user's own, so a look never
+            // places or hides it.
+            #expect(Set(Self.pieces).union(["launcher"]) == Set(DeskDesign.pieces))
         }
     }
 

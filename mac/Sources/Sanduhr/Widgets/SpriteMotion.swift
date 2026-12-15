@@ -37,6 +37,18 @@ enum SpriteMotionState {
         return Array(found.prefix(maxSprites))
     }
 
+    /// Every installed sprite pack, the catalog's included (not only the ones made here): id and name, by id. What a
+    /// Launcher button's `sprite` may name; `get_desk` lists them as `sprite_packs`.
+    static func installedPacks(store: WidgetStore) -> [(id: String, name: String)] {
+        var found: [(id: String, name: String)] = []
+        for row in store.load().packs where WidgetStore.isSafeId(row.id) {
+            guard let info = store.readInfo(row.id), info.kind == "sprite" else { continue }
+            found.append((row.id, String(info.name.prefix(maxNameChars))))
+        }
+        found.sort { $0.id < $1.id }
+        return Array(found.prefix(maxSprites))
+    }
+
     static func sprite(_ id: String, store: WidgetStore) -> SpriteMotionSprite? {
         guard let info = store.readInfo(id), info.kind == "sprite" else { return nil }
         let dir = store.packDir(id)

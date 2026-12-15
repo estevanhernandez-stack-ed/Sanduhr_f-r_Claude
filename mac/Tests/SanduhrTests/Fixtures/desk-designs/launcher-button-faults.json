@@ -1,0 +1,26 @@
+{
+  "launcher": {
+    "buttons": [
+      {
+        "kind": "tool",
+        "target": 4,
+        "extra": 1
+      },
+      {
+        "kind": "link",
+        "target": "https://example.com",
+        "mac_target": "com.example.x",
+        "label": "A label that is far too long to fit",
+        "glow": "red",
+        "sprite": "has space",
+        "behavior": "sleepy",
+        "runs_away": "yes"
+      },
+      {
+        "kind": "app",
+        "mac_target": "Chrome",
+        "behavior": "alive"
+      }
+    ]
+  }
+}
