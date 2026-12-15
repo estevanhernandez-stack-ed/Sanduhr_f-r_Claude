@@ -23,26 +23,36 @@ The trust page first: it is what a new user reads, and it carries tests that sto
    (`propose_desk`, `propose_theme`, `propose_widget`, `propose_mod`, `propose_desk_messages`,
    `propose_now_playing_looks`, `propose_config`, `propose_install`), what each touches and how it
    is undone. Ships in the same minor as item 1.
-3. **Settings regrouped as Windows 5.0 groups them** (S to M). The Agents and Pacing & usage
+3. **Settings regrouped as Windows 5.0 groups them** (S to M). On main (#581), ships in 2.53.0. The Agents and Pacing & usage
    groups, as the Windows multi-agent spec asks the Mac to match when it gains them (it has). Fix
    PRIVACY.md's "Claude Usage (item 48)" paragraph in the same change.
-4. **Ink words in `propose_desk`** (M). Accept `auto`, `light`, `dark` and `theme` instead of
+4. **Ink words in `propose_desk`** (M). On main (#581), ships in 2.53.0; resolved once at Apply (item 8 makes it live). Accept `auto`, `light`, `dark` and `theme` instead of
    refusing them, resolving `auto` against the wallpaper brightness the Mac already reads
    (DeskLookFit). Today a design an agent writes for both apps is refused on the Mac, and the
    Dashboard look had to be bent around it.
-5. **Saved designs** (M). Up to 10 named Desk designs with pinning, beside Put my Desk back, as
+5. **Saved designs** (M). On main (#581) with a Mac-only Save this Desk button, ships in 2.53.0. Up to 10 named Desk designs with pinning, beside Put my Desk back, as
    in the Windows 5.0 looks spec. The Mac keeps one snapshot, so a person cannot keep two custom
    Desks.
 
 The pin chip and the notarize retry rode 2.52.0 with items 1 and 2.
 
+The open call is decided: **one format, two renderers** (2026-12-14, below). The next three items
+follow from it.
+
+6. **The Launcher piece** (L). The biggest remaining Desk gap: the MCP refuses `launcher`, agent
+   designs lose it, and the Dashboard look was adapted around it. Spec first: what a Mac Launcher
+   is (pinned apps on the Desk is the obvious reading; confirm it), how a Windows launcher entry
+   maps to a Mac app, and what the Mac draws for an entry it cannot open. Then the Dashboard look
+   gets its launcher back.
+7. **Desk follows the widget theme** (M). Windows has Follow the widget theme and theme colors for
+   the message; the Mac only has the reverse (Match Desk). Port it, so a design that says follow
+   the widget means the same on both.
+8. **Ink words stay live** (S to M). The Mac resolves an ink word once, at Apply; Windows
+   re-resolves on every draw, so `auto` follows a wallpaper change. Store the ink mode and resolve
+   it in the Desk's draw path (reverses decision D2 of the 2026-12-14 run).
+
 ## Next
 
-- **The Launcher piece** (L). The biggest remaining Desk gap: the MCP refuses `launcher`, agent
-  designs lose it, and the Dashboard look was adapted around it. Wait for the call below.
-- **Desk follows the widget theme** (M). Windows has Follow the widget theme and theme colors for
-  the message; the Mac only has the reverse (Match Desk). Port it, or record that the split is on
-  purpose.
 - **Codex waiting on you** (S per app). Build it once with the Windows agent: whichever Codex log
   marker it finds, the Mac reads the same files.
 - **Setup at 640 pt** (S). Check the setup window by eye on a short screen; port Windows 5.0's
@@ -81,10 +91,10 @@ The pin chip and the notarize retry rode 2.52.0 with items 1 and 2.
   releases in a row.
 - An ICS URL field for meetings: meetings stay on EventKit unless Windows parity asks for it.
 
-## The open call
+## The call: one format, two renderers
 
-The Launcher, the ink words and the follow-direction split are one question: is the Desk a single
-product with one design format and two renderers, or two products that share looks? The first
-means the Mac accepts every field a Windows design carries and draws its nearest equivalent; the
-second keeps refusing with a reason. Recommendation: one format, two renderers, because agents
-already write designs for both apps and every refusal is a design lost on one of them.
+Decided 2026-12-14. The Desk is one product with one design format and two renderers: the Mac
+accepts every field a Windows design carries and draws its nearest equivalent, instead of refusing
+with a reason. Agents write designs for both apps, and every refusal is a design lost on one of
+them. A field the Mac cannot draw yet is a roadmap item, not a refusal to keep. The same holds the
+other way: a Mac-only addition (Save this Desk) is handed to the Windows agent.
