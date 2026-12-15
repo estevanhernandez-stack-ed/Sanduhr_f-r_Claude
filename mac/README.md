@@ -2200,14 +2200,15 @@ state.yaml's `menu_submenus` and `scenarios/settings-names.yaml`.
 
 ## Settings pages
 
-Settings v2, slice 2 (item 72): eighteen pages in five groups (Lock Screen joined Desktop for #137, Widgets after it for 2.35), each feature with one home and every
+Settings v2, slice 2 (item 72): twenty-two pages in six groups, as Windows 5.0 groups them (Lock Screen joined Desktop for #137, Widgets after it for 2.35), each feature with one home and every
 other mention a status line and a "<Page> Settings…" link.
 
 | Group | Pages (raw value) |
 | --- | --- |
-| (none) | General (`general`), Accounts (`credentials`), Usage (`usage`), Alerts (`alerts`), Notifications (`notifications`), Privacy (`privacy`) |
-| Desktop | Desk (`deskLayout`), Desk Look (`deskLook`), Message (`message`), Notch (`notch`), Lock Screen (`lockScreen`), Widgets (`widgets`), Now Playing (`nowPlaying`), Watchers (`watchers`) |
-| Claude Code | Claude Code (`integrations`), Mods & Config (`mods`) |
+| (none) | General (`general`), Privacy (`privacy`) |
+| Agents | Accounts (`credentials`), Claude Code (`integrations`), Mods & Config (`mods`), Notifications (`notifications`) |
+| Pacing & usage | Usage (`usage`), Alerts (`alerts`) |
+| Desktop | Desk (`deskLayout`), Desk Look (`deskLook`), Message (`message`), Notch (`notch`), Lock Screen (`lockScreen`), Widgets (`widgets`), Now Playing (`nowPlaying`), Weather (`weather`), Watchers (`watchers`), Drawers (`drawers`) |
 | Widget | Widget (`widgetLook`), Themes (`themes`) |
 | Help | Updates (`updates`), About (`about`) |
 

@@ -1,7 +1,7 @@
 # docs/mac-smoke-test.md section 4: the Claude Usage page (item 48) opens in Settings and each
 # tab renders, whatever the active account keeps (Meters, item 37, from the meter history). Read only: nothing is linked, recorded,
 # exported or erased here.
-name: Claude Usage page tabs
+name: Usage page tabs
 steps:
   - do: usage
     arg: overview
