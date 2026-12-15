@@ -161,6 +161,17 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    /// A Launcher button that could not open (spec §4). `text` is built with the streamer mask already applied
+    /// (LauncherClick.failure), so a button's name never reaches a banner while streamer mode is on.
+    func launcherFailed(_ text: String) {
+        let content = UNMutableNotificationContent() // streamer: masked — the name is masked by LauncherClick.failure
+        content.title = "Launcher"
+        content.body = text // streamer: masked — built by LauncherClick.failure
+        content.sound = nil
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: "launcher-failed", content: content, trigger: nil))
+    }
+
     // MARK: - Agent notifications (2.47.0)
 
     /// An agent's turn ended or waits on you (AgentNotifier decided it may interrupt). Its own path beside

@@ -25,7 +25,7 @@ struct SetupPromptTests {
     }
 
     @Test func listsEveryPieceAnchorKindAndLook() {
-        for piece in DeskArrangement.known {
+        for piece in DeskDesign.pieces {
             #expect(prompt.contains("  \(piece): "), "\(piece)")
             #expect(!SetupPrompt.note(for: piece).isEmpty, "\(piece) has no note")
         }

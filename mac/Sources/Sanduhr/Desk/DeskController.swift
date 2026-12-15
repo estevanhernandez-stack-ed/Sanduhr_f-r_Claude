@@ -925,9 +925,13 @@ final class DeskController: NSObject, NSMenuDelegate {
             // the shared items, whose Settings… then reads All Settings….
             let extra = hit.flatMap { DeskPieceClicks.menuItem($0.kind) }
             if let extra {
-                let item = NSMenuItem(title: extra.title, action: #selector(pieceSettingsFromMenu(_:)), keyEquivalent: "")
+                // A Launcher button's item opens Settings, Launcher at that button.
+                let launcher = hit?.kind == .launcherButton
+                let item = NSMenuItem(title: extra.title,
+                                      action: launcher ? #selector(launcherSettingsFromMenu(_:)) : #selector(pieceSettingsFromMenu(_:)),
+                                      keyEquivalent: "")
                 item.target = self
-                item.representedObject = extra.section.rawValue
+                item.representedObject = launcher ? (hit?.key ?? "") : extra.section.rawValue
                 menu.addItem(item)
                 menu.addItem(.separator())
             }
@@ -941,6 +945,12 @@ final class DeskController: NSObject, NSMenuDelegate {
     @objc private func pieceSettingsFromMenu(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let page = SettingsSection.resolve(raw) else { return }
         MainActor.assumeIsolated { SettingsWindowController.shared.show(page.section, anchor: page.anchor) }
+    }
+
+    /// Launcher Settings… (a Launcher button's menu): Settings, Launcher, at that button.
+    @objc private func launcherSettingsFromMenu(_ sender: NSMenuItem) {
+        let index = (sender.representedObject as? String).flatMap(Int.init)
+        MainActor.assumeIsolated { SettingsWindowController.shared.showLauncher(button: index) }
     }
 
     /// "Arrange Desk…" (item 60), at the end of a Desk menu that has no shared items.
@@ -1037,6 +1047,8 @@ final class DeskController: NSObject, NSMenuDelegate {
                 guard let self else { return }
                 self.popUpAtPointer(AVIndicatorMenu.menu(self.model.avIndicators))
             }
+        case .launcherButton:
+            clickLauncher(hit)
         case .meters, .meterRow, .clock, .message, .claudeLine:
             // The window holds the mouse over these so a two-finger click reaches their menu
             // (DeskPieceClicks for the clock, message and claude line); a plain click is
@@ -1046,6 +1058,20 @@ final class DeskController: NSObject, NSMenuDelegate {
             return false
         }
         return true
+    }
+
+    /// A left click on a Launcher button: it dips, then opens its app or link through Launch Services (the id is
+    /// resolved again now; a button with no Mac app here opens Settings, Launcher at it instead).
+    private func clickLauncher(_ hit: DeskElement) {
+        guard let index = LauncherClick.index(of: hit) else { return }
+        let store = LauncherStore.shared
+        store.pressed = index
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { if store.pressed == index { store.pressed = nil } }
+        let masked = MainActor.assumeIsolated { StreamerMode.shared.mask.on }
+        LauncherClick.perform(index: index, model: store.model, resolver: LaunchServicesResolver(), workspace: LiveWorkspace(),
+                              masked: masked,
+                              openSettings: { i in DispatchQueue.main.async { MainActor.assumeIsolated { SettingsWindowController.shared.showLauncher(button: i) } } },
+                              toast: { text in DispatchQueue.main.async { Notifier.shared.launcherFailed(text) } })
     }
 
     /// The limit menu's Show Widget: a hidden widget comes back beside the meters, or where it
