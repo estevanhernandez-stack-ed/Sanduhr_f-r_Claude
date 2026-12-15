@@ -52,6 +52,7 @@
 ### Changed
 
 - **Settings is grouped as on Windows 5.0.** The sidebar has six groups: General and Privacy; Agents (Accounts, Claude Code, Mods & Config, Notifications); Pacing & usage (Usage, Alerts); Desktop; Widget; Help. The Claude Code group is gone, and search lists pages in the new order. Every page keeps its link and its name.
+- **Claude can send the ink words auto, light, dark and theme in a Desk design.** `propose_desk` used to refuse them. Light is white, dark is a near-black, theme is the widget theme's text color, and auto picks dark on a bright wallpaper and light on a dark one. The review says what the word became ("Ink: auto, dark for this wallpaper"), and Apply saves that color, not the word, so the Desk keeps it until the next design. A dark ink also gets a dark blue message color.
 
 ## v2.52.0-mac — 2026-12-14
 

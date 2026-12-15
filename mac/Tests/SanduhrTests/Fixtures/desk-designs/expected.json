@@ -170,7 +170,7 @@
       "reasons": [
         {
           "field": "ink",
-          "message": "must be one #rrggbb color, or two to four colors for a gradient"
+          "message": "must be auto, light, dark, theme, one #rrggbb color, or two to four colors for a gradient"
         }
       ],
       "fonts": []
@@ -198,14 +198,20 @@
       }
     },
     "ink-windows-words.json": {
-      "status": "rejected",
-      "reasons": [
-        {
-          "field": "ink",
-          "message": "auto is a Windows ink word; the Mac Desk's ink is one #rrggbb color, or two to four for a gradient"
-        }
-      ],
-      "fonts": []
+      "status": "ok",
+      "reasons": [],
+      "fonts": [],
+      "design": {
+        "ink": "auto"
+      }
+    },
+    "ink-word-case.json": {
+      "status": "ok",
+      "reasons": [],
+      "fonts": [],
+      "design": {
+        "ink": "theme"
+      }
     },
     "layout-change.json": {
       "status": "ok",
@@ -323,7 +329,7 @@
         },
         {
           "field": "ink",
-          "message": "must be one #rrggbb color, or two to four colors for a gradient"
+          "message": "must be auto, light, dark, theme, one #rrggbb color, or two to four colors for a gradient"
         },
         {
           "field": "plate",

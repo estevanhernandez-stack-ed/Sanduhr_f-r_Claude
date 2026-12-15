@@ -59,11 +59,19 @@ struct DeskDesignLook: Equatable {
 /// `merged`, so what is previewed is what is applied (Windows' `DeskDesignApply` and `DeskDesign.Merge/Diff`).
 enum DeskDesignApply {
     /// The look a design asks for, over `current`. A field the design leaves nil keeps its current value.
-    static func merged(_ current: DeskDesignLook, _ design: DeskDesign, screens: [DeskScreenInfo] = []) -> DeskDesignLook {
+    static func merged(_ current: DeskDesignLook, _ design: DeskDesign, screens: [DeskScreenInfo] = [],
+                       inkContext: DeskInkContext = .none) -> DeskDesignLook {
         var next = current
         if let layout = design.layout { next.arrangement = mergeLayout(current.arrangement, layout, screens: screens) }
         if let font = design.font { next.font = fontSetting(font) }
-        if let ink = design.ink, !ink.isEmpty {
+        if let word = DeskInkWord.word(of: design.ink) {
+            // An ink word becomes a color here, once: the preview and Apply both come through, so they agree. The
+            // wallpaper is read under the pieces the merged layout shows.
+            let lum = word == "auto" ? DeskInkWord.wallpaperLuminance(arrangement: next.arrangement, reading: inkContext.reading, screens: screens) : nil
+            let hex = DeskInkWord.resolve(word: word, luminance: lum, themeTextHex: inkContext.themeTextHex)
+            next.ink = hex.joined(separator: ",")
+            next.messageColor = DeskInkWord.messageColor(word: word, resolved: hex, themeTextHex: inkContext.themeTextHex)
+        } else if let ink = design.ink, !ink.isEmpty {
             next.ink = ink.compactMap { DeskDesign.hex($0) }.prefix(4).joined(separator: ",")
             // The preview paints the message in the design's ink, so Apply saves it as the message color too.
             if !next.ink.isEmpty { next.messageColor = next.ink }
@@ -271,7 +279,7 @@ enum DeskDesignApply {
     /// The "what changed" lines for the banner: one plain sentence per difference, pieces first (in the Desk's
     /// order), then the font, ink, plate and shadow. Windows' `Diff`, with this Mac's own names.
     static func changes(from a: DeskDesignLook, to b: DeskDesignLook, available: (String) -> Bool = DeskFont.isAvailable,
-                        screens: [DeskScreenInfo] = []) -> [String] {
+                        screens: [DeskScreenInfo] = [], inkWord: String? = nil) -> [String] {
         var lines: [String] = []
         for key in DeskArrangement.known {
             let name = DeskLayout.widgets.first { $0.key == key }?.name ?? key
@@ -318,7 +326,13 @@ enum DeskDesignApply {
         if let asked = b.font, asked != a.font, asked.lowercased() != fa.lowercased() {
             lines.append("Font: \(fontName(fa)) to \(fontName(asked))")
         }
-        if a.inkWords != b.inkWords { lines.append("Ink: \(a.inkWords.joined(separator: ", ")) to \(b.inkWords.joined(separator: ", "))") }
+        if a.inkWords != b.inkWords {
+            if let inkWord {
+                lines.append("Ink: " + DeskInkWord.reviewLine(word: inkWord, resolved: b.inkWords.map { String($0.dropFirst()) }))
+            } else {
+                lines.append("Ink: \(a.inkWords.joined(separator: ", ")) to \(b.inkWords.joined(separator: ", "))")
+            }
+        }
         if a.messageColorWords != b.messageColorWords {
             lines.append("Message color: \(a.messageColorWords.joined(separator: ", ")) to \(b.messageColorWords.joined(separator: ", "))")
         }

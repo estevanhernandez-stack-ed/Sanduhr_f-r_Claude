@@ -266,8 +266,6 @@ class ProposeRefusals(Base):
             ({"layout": {"system": {"anchor": "tr"}}}, "layout.system", "not a Desk piece"),
             ({"layout": {"launcher": {"anchor": "tr"}}}, "layout.launcher", "no Launcher"),
             ({"layout": {"glow": {}}}, "layout.glow", "no glow piece"),
-            ({"ink": "auto"}, "ink", "Windows ink word"),
-            ({"ink": "Theme"}, "ink", "Windows ink word"),
         )
         for design, field, needle in cases:
             with self.subTest(design=design):
@@ -277,6 +275,20 @@ class ProposeRefusals(Base):
                 self.assertTrue(hit, r)
                 self.assertIn(needle, hit[0]["message"])
                 self.assert_no_request()
+
+    def test_the_ink_words_are_accepted_trimmed_and_case_insensitive_and_sent_lowercase(self):
+        for given, sent in (("auto", "auto"), ("Light", "light"), (" dark ", "dark"), ("THEME", "theme")):
+            with self.subTest(ink=given):
+                v = mcp.design_validate({"ink": given}, [], [])
+                self.assertEqual(v["status"], "ok", v)
+                self.assertEqual(mcp.design_to_json(v["design"]), {"ink": sent})
+
+    def test_a_bad_ink_word_is_refused_with_the_new_help_text(self):
+        v = mcp.design_validate({"ink": "blue"}, [], [])
+        self.assertEqual(v["status"], "rejected")
+        self.assertEqual(v["reasons"], [{"field": "ink", "message": "must be auto, light, dark, theme, one #rrggbb color, or two to four colors for a gradient"}])
+        v = mcp.design_validate({"ink": 5}, [], [])
+        self.assertEqual(v["reasons"][0]["message"], "must be auto, light, dark, theme, one #rrggbb color, or two to four colors for a gradient")
 
     def test_two_pieces_of_one_stack_with_different_tilts_are_refused(self):
         r = self.propose({"layout": {"clock": {"anchor": "ml", "tilt": -10}, "claude": {"anchor": "ml", "tilt": 12}}})
