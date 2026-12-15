@@ -469,4 +469,18 @@ struct ResetTests {
         }
         #expect(callers == ["Views/ResetSheet.swift"])
     }
+
+    @Test func theSavedDesignsFolderGoesWithTheRecords() throws {
+        let b = ResetBed()
+        defer { b.cleanUp() }
+        let store = SavedDesignStore(dir: b.supportDir.appendingPathComponent("designs", isDirectory: true),
+                                     defaults: UserDefaults(suiteName: b.suites[1])!)
+        let look = DeskDesignLook(arrangement: DeskArrangement("clock:bl"), font: nil, ink: "ffffff", plate: true, shadow: true)
+        #expect(store.keepApplied(look, name: "Dusk"))
+        #expect(store.list().count == 1)
+
+        _ = Reset.perform(Reset.plan([.records], in: b.env), in: b.env)
+        #expect(!FileManager.default.fileExists(atPath: store.dir.path))
+        #expect(store.list().isEmpty)
+    }
 }

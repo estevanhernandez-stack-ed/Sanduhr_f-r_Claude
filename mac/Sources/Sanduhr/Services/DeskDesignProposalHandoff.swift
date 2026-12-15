@@ -143,6 +143,8 @@ final class DeskDesignProposalHandoff {
     private(set) var fontTick = 0
 
     @ObservationIgnored let paths: Paths
+    /// The saved designs: Apply keeps the Desk it replaces and the design it writes here (additive: the undo snapshot is separate).
+    @ObservationIgnored let designs: SavedDesignStore
     @ObservationIgnored private let defaults: DefaultsStore
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let installedFamilies: @MainActor () -> [String]
@@ -165,10 +167,13 @@ final class DeskDesignProposalHandoff {
     ///   - installedFamilies: The font families this Mac has (the picker's list); tests inject their own.
     ///   - screens: The connected displays, for a piece's monitor; tests inject their own.
     ///   - inkContext: The wallpaper reading and theme text color the ink words resolve against (given the displays).
+    ///   - designs: The saved-designs library; by default `designs/` in `paths.support`.
     init(paths: Paths = .standard, defaults: DefaultsStore = UserDefaults.desk, now: @escaping () -> Date = Date.init,
          installedFamilies: (@MainActor () -> [String])? = nil, screens: (@MainActor () -> [DeskScreenInfo])? = nil,
-         inkContext: (@MainActor ([DeskScreenInfo]) -> DeskInkContext)? = nil) {
+         inkContext: (@MainActor ([DeskScreenInfo]) -> DeskInkContext)? = nil, designs: SavedDesignStore? = nil) {
         self.paths = paths
+        self.designs = designs ?? SavedDesignStore(dir: paths.support.appendingPathComponent("designs", isDirectory: true),
+                                                   defaults: defaults, now: now)
         self.defaults = defaults
         self.now = now
         self.screens = screens ?? { DeskScreens.current() }
@@ -376,8 +381,11 @@ final class DeskDesignProposalHandoff {
         let next = DeskDesignApply.merged(current, p.design, screens: screens, inkContext: inkContext(screens))
         let changes = DeskDesignApply.changes(from: current, to: next, available: { [self] in fontInstalled($0) },
                                               screens: screens, inkWord: DeskInkWord.word(of: p.design.ink))
+        // The library first (a failure is logged and never stops the Apply: the undo snapshot below still protects it).
+        designs.keepBefore(current, incomingName: p.design.name)
         DeskDesignApply.recordBefore(next, over: current, name: p.design.name, now: now(), in: defaults)
         DeskDesignApply.write(next, over: current, to: defaults)
+        designs.keepApplied(next, name: p.design.name)
         endPreview()   // the preview gives way to what was written
         if p.pasted { return }
         onDecided?(p.id)
