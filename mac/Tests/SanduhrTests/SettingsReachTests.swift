@@ -41,7 +41,8 @@ struct SettingsSearchTests {
     }
 
     @Test func theSpecsWordsFindTheirControl() {
-        #expect(first("glow").map { [$0.page.rawValue, $0.anchor] } == ["notch", SettingsAnchor.glow])
+        // Hits follow sidebar order, so Claude Code's glow hint now leads; the Notch row is still found.
+        #expect(SettingsSearch.hits("glow").contains { $0.entry.page == .notch && $0.entry.anchor == SettingsAnchor.glow })
         #expect(first("percent").map { [$0.page.rawValue, $0.anchor] } == ["general", SettingsAnchor.menuBarShows])
         #expect(first("hourglass")?.anchor == SettingsAnchor.menuBarItem)
         #expect(first("hide")?.anchor == SettingsAnchor.menuBarItem)
@@ -50,7 +51,7 @@ struct SettingsSearchTests {
         #expect(first("corner")?.anchor == SettingsAnchor.pieces)
         #expect(first("position")?.anchor == SettingsAnchor.pieces)
         #expect(first("statusline")?.page == .integrations)
-        #expect(first("prompt")?.page == .integrations || first("prompt")?.page == .watchers)
+        #expect([.integrations, .mods, .watchers].contains(first("prompt")?.page))
         #expect(SettingsSearch.hits("prompt").contains { $0.entry.page == .integrations })
         // The meters mod lives on Mods & Config (2026-10-08): its words find it there.
         let meters = first("meters above")
@@ -87,8 +88,8 @@ struct SettingsSearchTests {
     @Test func groupedListsEachPageOnceBestFirst() {
         let groups = SettingsSearch.grouped(SettingsSearch.hits("glow"))
         let pages = groups.map(\.page)
-        // Title matches first, in sidebar order; Notifications and Desk Look match only by a synonym, so they follow.
-        #expect(pages == [.notch, .watchers, .integrations, .notifications, .deskLook])
+        // Title matches first, in sidebar order (Agents before Desktop); Notifications and Desk Look match only by a synonym, so they follow.
+        #expect(pages == [.integrations, .notch, .watchers, .notifications, .deskLook])
         #expect(Set(pages).count == pages.count)
         #expect(groups.first?.entries.first == SettingsSearch.hits("glow").first?.entry)
         #expect(groups.first { $0.page == .notch }?.entries.map(\.title) == [SettingsNames.notchGlow])

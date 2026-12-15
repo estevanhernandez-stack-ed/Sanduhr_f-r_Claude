@@ -352,14 +352,14 @@ struct AgentTryItTests {
 
 @Suite("Settings, Notifications: the section")
 struct NotificationsSectionTests {
-    @Test func theSectionSitsAfterAlertsWithABellBadge() {
+    @Test func theSectionClosesAgentsWithABellBadge() {
         #expect(SettingsSection.notifications.title == "Notifications")
         #expect(SettingsSection.notifications.symbol == "bell.badge")
         #expect(SettingsSection.notifications.rawValue == "notifications")
         #expect(SettingsSection.notifications.linkTitle == "Notifications Settings…")
-        let first = SettingsSection.groups[0].sections
-        #expect(first == [.general, .credentials, .usage, .alerts, .notifications, .privacy])
-        #expect(SettingsSection.allCases.firstIndex(of: .notifications) == SettingsSection.allCases.firstIndex(of: .alerts)! + 1)
+        // Windows 5.0 grouping: Notifications closes the Agents group, after Mods & Config.
+        #expect(SettingsSection.groups[1].sections.last == .notifications)
+        #expect(SettingsSection.allCases.firstIndex(of: .notifications) == SettingsSection.allCases.firstIndex(of: .mods)! + 1)
     }
 
     @Test func theSmokeAndLinkParsersFindIt() {

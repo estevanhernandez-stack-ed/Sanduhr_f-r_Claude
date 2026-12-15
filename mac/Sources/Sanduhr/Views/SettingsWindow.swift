@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The pages of the Settings window, in sidebar order (Settings v2, item 72, slice 2: sixteen
-/// pages in five groups, each feature with one home).
+/// The pages of the Settings window, in sidebar order (Settings v2, item 72, slice 2, regrouped as
+/// Windows 5.0 groups them: twenty-two pages in six groups, each feature with one home).
 ///
 /// Raw values are a public contract: `sanduhr://debug/action?name=settings&arg=<raw>`, the smoke
 /// scenarios, state.yaml's `settings_section`, the tour's and What's New's Show me and the Desk
@@ -10,9 +10,10 @@ import SwiftUI
 /// `usage` is Usage, `integrations` is Claude Code, `mods` is Mods & Config, `deskLayout` is Desk
 /// and `widgetLook` is Widget. The two retired pages parse as aliases (`resolve`).
 enum SettingsSection: String, CaseIterable, Identifiable {
-    case general, credentials, usage, alerts, notifications, privacy
+    case general, privacy
+    case credentials, integrations, mods, notifications
+    case usage, alerts
     case deskLayout, deskLook, message, notch, lockScreen, widgets, nowPlaying, weather, watchers, drawers
-    case integrations, mods
     case widgetLook, themes
     case updates, about
 
@@ -74,9 +75,10 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 
     /// Sidebar groups: a header (nil for the first) and its pages.
     static let groups: [(header: String?, sections: [SettingsSection])] = [
-        (nil, [.general, .credentials, .usage, .alerts, .notifications, .privacy]),
+        (nil, [.general, .privacy]),
+        ("Agents", [.credentials, .integrations, .mods, .notifications]),
+        ("Pacing & usage", [.usage, .alerts]),
         ("Desktop", [.deskLayout, .deskLook, .message, .notch, .lockScreen, .widgets, .nowPlaying, .weather, .watchers, .drawers]),
-        ("Claude Code", [.integrations, .mods]),
         ("Widget", [.widgetLook, .themes]),
         ("Help", [.updates, .about]),
     ]
