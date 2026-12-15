@@ -140,7 +140,7 @@ struct SettingsSidebarTests {
     @Test func everySectionOnceInOrder() {
         let listed = SettingsSection.groups.flatMap(\.sections)
         #expect(listed == SettingsSection.allCases)
-        #expect(SettingsSection.groups.map(\.header) == [nil, "Desktop", "Claude Code", "Widget", "Help"])
+        #expect(SettingsSection.groups.map(\.header) == [nil, "Agents", "Pacing & usage", "Desktop", "Widget", "Help"])
         #expect(SettingsSection.groups.last?.sections == [.updates, .about])
         #expect(SettingsSection.allCases.suffix(2).map(\.title) == ["Updates", "About"])
     }
@@ -149,12 +149,13 @@ struct SettingsSidebarTests {
         // Item 36: Accounts replaced Credentials; the raw value stays for links and smoke.
         #expect(SettingsSection(rawValue: "credentials") == .credentials)
         #expect(SettingsSection.credentials.title == "Accounts")
-        #expect(SettingsSection.groups.first?.sections == [.general, .credentials, .usage, .alerts, .notifications, .privacy])
-        // Settings v2, slice 2: Integrations is Claude Code and Mods is Mods & Config, under their
-        // own group; the raw values stay.
+        #expect(SettingsSection.groups.first?.sections == [.general, .privacy])
+        // Settings v2, slice 2: Integrations is Claude Code and Mods is Mods & Config; as Windows 5.0
+        // groups it they sit under Agents with Accounts and Notifications. The raw values stay.
         #expect(SettingsSection(rawValue: "integrations")?.title == "Claude Code")
         #expect(SettingsSection(rawValue: "mods")?.title == "Mods & Config")
-        #expect(SettingsSection.groups[2].sections == [.integrations, .mods])
+        #expect(SettingsSection.groups[1].sections == [.credentials, .integrations, .mods, .notifications])
+        #expect(SettingsSection.groups[2].sections == [.usage, .alerts])
     }
 
     @Test func lookPagesNameTheirGroup() {

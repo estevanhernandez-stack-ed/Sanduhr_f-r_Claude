@@ -575,11 +575,11 @@ struct DebugStateTests {
     @Test func deskLookState() {
         let rest = YAMLEmitter.emit(DebugState.yaml(DebugStateInput()))
         #expect(rest.contains("desk_arrange:\n"))
-        #expect(rest.contains("\ndesk:\n  glow: false\n  glow_strength: 0.6\n  look: null\n  look_line: null\nnotch:"))
+        #expect(rest.contains("\ndesk:\n  glow: false\n  glow_strength: 0.6\n  look: null\n  look_line: null\n  designs_count: 0\nnotch:"))
         var s = DebugStateInput()
-        s.deskLook = DeskLookDebug(glow: true, glowStrength: 0.8, look: "marquee", lookLine: "Marquee is on your Desk.")
+        s.deskLook = DeskLookDebug(glow: true, glowStrength: 0.8, look: "marquee", lookLine: "Marquee is on your Desk.", designsCount: 3)
         let yaml = YAMLEmitter.emit(DebugState.yaml(s))
-        #expect(yaml.contains("\ndesk:\n  glow: true\n  glow_strength: 0.8\n  look: marquee\n  look_line: Marquee is on your Desk.\n"))
+        #expect(yaml.contains("\ndesk:\n  glow: true\n  glow_strength: 0.8\n  look: marquee\n  look_line: Marquee is on your Desk.\n  designs_count: 3\n"))
     }
 
     @Test func emptyState() {

@@ -22,6 +22,7 @@ struct DeskLayoutSection: View {
             DeskLooksSection()
             DeskDesignSuggestionSection()
             DeskDesignUndoSection()
+            DeskDesignsSection()
             Section {
                 Toggle(SettingsNames.deskSwitch, isOn: $deskOn)
                     .onChange(of: deskOn) { _, _ in DeskController.shared.apply() }

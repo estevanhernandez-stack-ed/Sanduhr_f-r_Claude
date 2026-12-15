@@ -2200,14 +2200,15 @@ state.yaml's `menu_submenus` and `scenarios/settings-names.yaml`.
 
 ## Settings pages
 
-Settings v2, slice 2 (item 72): eighteen pages in five groups (Lock Screen joined Desktop for #137, Widgets after it for 2.35), each feature with one home and every
+Settings v2, slice 2 (item 72): twenty-two pages in six groups, as Windows 5.0 groups them (Lock Screen joined Desktop for #137, Widgets after it for 2.35), each feature with one home and every
 other mention a status line and a "<Page> Settings…" link.
 
 | Group | Pages (raw value) |
 | --- | --- |
-| (none) | General (`general`), Accounts (`credentials`), Usage (`usage`), Alerts (`alerts`), Notifications (`notifications`), Privacy (`privacy`) |
-| Desktop | Desk (`deskLayout`), Desk Look (`deskLook`), Message (`message`), Notch (`notch`), Lock Screen (`lockScreen`), Widgets (`widgets`), Now Playing (`nowPlaying`), Watchers (`watchers`) |
-| Claude Code | Claude Code (`integrations`), Mods & Config (`mods`) |
+| (none) | General (`general`), Privacy (`privacy`) |
+| Agents | Accounts (`credentials`), Claude Code (`integrations`), Mods & Config (`mods`), Notifications (`notifications`) |
+| Pacing & usage | Usage (`usage`), Alerts (`alerts`) |
+| Desktop | Desk (`deskLayout`), Desk Look (`deskLook`), Message (`message`), Notch (`notch`), Lock Screen (`lockScreen`), Widgets (`widgets`), Now Playing (`nowPlaying`), Weather (`weather`), Watchers (`watchers`), Drawers (`drawers`) |
 | Widget | Widget (`widgetLook`), Themes (`themes`) |
 | Help | Updates (`updates`), About (`about`) |
 
@@ -2453,8 +2454,11 @@ gradient), `plate`, `shadow` and `weather` (`{nickname}`: up to 24 characters, `
 `telemetry` and `weather` pieces are ordinary layout pieces, `telemetry` takes a style). `design_validate` in `sanduhr_mcp.py` checks it with the app's rules; a refusal returns
 `rejected` with reasons and writes nothing. Windows' rules govern the fields and the messages (the Windows C# is the
 guide), the spec governs the Mac surfaces. The Mac refuses, with a reason and never silently: `messages`, `looks` and
-`theme` (their own tools exist), Windows-only fields (`launcher`, the ink words `auto`, `light`, `dark` and
-`theme`, the glow piece, the Launcher piece). A tilt that differs inside one
+`theme` (their own tools exist), Windows-only fields (`launcher`, the glow piece, the Launcher piece). `ink` takes one of the words
+`auto`, `light`, `dark` and `theme` (trimmed, any case, sent lowercase), one `#rrggbb`, or a gradient: the app resolves a
+word to a hex once, when the design is previewed and again at Apply (`DeskInkWord`: light `ffffff`, dark `1b1f27`, theme the
+widget theme's text color or light, auto dark when the wallpaper under the shown pieces is brighter than 0.55, else light),
+so the saved ink is always hex; a dark ink makes the message color `1f4f86` instead of `9ad7ff`. A tilt that differs inside one
 stack (an anchor on one display; a piece that names no monitor keeps its display) is refused, a style on a piece other than `claude`, `meters` and `telemetry` or an unknown word is refused, and Windows'
 wallpaper contrast rule is skipped. A good design goes to `desk-request.json` (owner-only, atomic, at most 128 KB) and
 the tool waits about ten seconds for `desk-result.json`; no answer is `queued`, `widget_not_responding`, and the request
@@ -2480,8 +2484,14 @@ Sanduhr… ran.
 - **Put my Desk back.** Apply first saves the stored values of the keys it is about to change as `deskDesignBefore`
   (`DeskDesignApply.recordBefore`; an absent key is recorded as absent). Settings, Desk shows one undo while it exists:
   **Put my Desk back** restores those values and clears the snapshot, **Keep it** only clears it. One snapshot is kept
-  (the next applied design replaces it; a design that changes nothing leaves it). Windows' saved-designs library and
-  its "Before <name>" auto-save are not ported.
+  (the next applied design replaces it; a design that changes nothing leaves it).
+- **Saved designs.** Beside that snapshot, `SavedDesigns.swift` keeps up to ten designs as JSON in
+  `Application Support/Sanduhr/designs/`, and Settings, Desk, Designs (`DeskDesignsSection`, `DeskDesignsModel` over
+  `DeskDesignProposalHandoff.shared.designs`) lists them newest first with Switch to, Rename, Pin or Unpin and Delete.
+  Each action answers with the store's status line; Delete asks nothing, as on Windows. Search finds it as "Designs"
+  (anchor `desk-designs`; also "save this desk"). The section's **Save this Desk** button opens a name sheet and calls
+  `SavedDesignStore.save(current:name:)`: the Desk as it is, unpinned, pruned by the same ten-slot rule, refused when the
+  name is empty or a saved design already is this look. `state.yaml` `desk.designs_count` reports how many are kept.
 - **`state.yaml`** `pending_suggestions.desk` is a flag only.
 
 ## Ready-made Desk looks and the neon glow
@@ -2507,7 +2517,7 @@ look** in Set up Sanduhr applies one after the choices are saved, only when the 
 - **Claude.** `propose_desk` takes `glow` (`true`, `false` or a number from 0.2 to 1.0; refused with `shadow: true`), and
   `get_desk` reports `glow` and `glow_strength` inside `design`. An applied design's `ink` now also writes the message color, and
   its preview leaves the notch's text and glow outline alone (`DeskInkPreview`).
-- **Smoke.** `smoke do look <id>|put-back`, and `state.yaml`'s `desk` block (`glow`, `glow_strength`, `look`, `look_line`). The
+- **Smoke.** `smoke do look <id>|put-back`, and `state.yaml`'s `desk` block (`glow`, `glow_strength`, `look`, `look_line`, `designs_count`). The
   walk is section 82 in `docs/mac-smoke-test.md`.
 
 ## Font packs

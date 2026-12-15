@@ -412,7 +412,7 @@ MOTION_GUIDE = (
     "uploaded.")
 
 # get_desk and propose_desk (2.37.0): Windows' tool names and schemas, with the guide text cut to what the
-# Mac Desk has (no wallpaper summary, Launcher, saved designs or direct-change switch).
+# Mac Desk has (no wallpaper summary, Launcher or direct-change switch).
 DESIGN_GUIDE_READ = (
     "Read the user's Desk before designing it. The Desk is what Sanduhr draws on the Mac desktop: a clock, Claude "
     "usage, a handwritten message and other pieces, each placed at one of eight anchors (tl tc tr ml mr bl bc br) "
@@ -426,10 +426,12 @@ DESIGN_GUIDE_READ = (
     "height, primary, left, top; the Desk places pieces per display), fonts (installed families, and the "
     "bundled handwriting fonts EsteFont Pro and EsteFont 26), shown (the pieces the Desk draws now), "
     "message_color and notch_text_color (hex colors, read-only: propose_desk does not change them), limits and "
-    "sprites (each sprite made here: id, name, frame_w, frame_h and cells, never its image; propose_sprite_motion uses it). "
-    "The Mac Desk has no wallpaper summary, Launcher, saved designs or direct-change switch, so those "
-    "keys are never here, and propose_desk cannot judge ink against the wallpaper: choose an ink that reads on "
-    "what the user has. Call this before propose_desk and design from what it says. status no_data with reason "
+    "sprites (each sprite made here: id, name, frame_w, frame_h and cells, never its image; propose_sprite_motion uses it) "
+    "and designs (the saved designs: id, name, pinned and applied_at, newest first, never a design's contents; an empty "
+    "list when none are saved). "
+    "The Mac Desk has no wallpaper summary, Launcher or direct-change switch, so those "
+    "keys are never here, and propose_desk cannot judge a hex ink against the wallpaper: choose an ink that reads on "
+    "what the user has, or send the word auto. Call this before propose_desk and design from what it says. status no_data with reason "
     "missing means Sanduhr is not running or has not written the Desk state yet.")
 
 DESIGN_GUIDE_PROPOSE = (
@@ -453,8 +455,10 @@ DESIGN_GUIDE_PROPOSE = (
     "source's own limits); a design that names no source leaves each piece's own, and with only Claude on every "
     "piece draws as it always has; font (a family from get_desk fonts.installed or the bundled EsteFont Pro or EsteFont 26, or {family, "
     "link} with an https link to get a font the user lacks: Sanduhr never downloads it, the review shows the link "
-    "and Apply waits for the font, status needs_font); ink (one #rrggbb, or a list of 2 to 4 #rrggbb for a "
-    "left-to-right gradient); plate and shadow (true or false; the plate is a soft panel behind each stack of "
+    "and Apply waits for the font, status needs_font); ink (one of the words auto, light, dark or theme, one "
+    "#rrggbb, or a list of 2 to 4 #rrggbb for a left-to-right gradient; light is white, dark is a near-black, "
+    "theme is the widget theme's text color, auto is dark on a bright wallpaper and light on a dark one; the "
+    "app turns the word into a color when the user previews and applies, and a dark ink gets a dark blue message color); plate and shadow (true or false; the plate is a soft panel behind each stack of "
     "pieces); glow (false is off, true is on at the strength already set, a number from 0.2 to 1.0 is on at that "
     "strength: a neon glow in the ink's own colors, so a gradient glows as its gradient; the glow and the shadow are "
     "one or the other, so glow on with shadow: true in one design is refused, and turning the glow on turns the "
@@ -462,8 +466,7 @@ DESIGN_GUIDE_PROPOSE = (
     "name, \"\" for the place's own name; the city and the unit stay the user's to choose in Settings, Weather). "
     "The Mac refuses, with a reason and nothing written, what only Windows has: "
     "the launcher and glow pieces, the launcher field, the messages, looks and theme fields (send message lines with propose_desk_messages, song "
-    "looks with propose_now_playing_looks and a widget theme with propose_theme), and the Windows ink words auto, "
-    "light, dark and theme. The server checks before anything is sent: every field's shape and range, the tilt of "
+    "looks with propose_now_playing_looks and a widget theme with propose_theme). The server checks before anything is sent: every field's shape and range, the tilt of "
     "each stack, the style words and that a monitor id is a display connected now. status rejected comes with reasons, each {field, message}: fix those fields "
     "and call again; nothing was written. Otherwise Sanduhr draws the design live on the desktop with a bar on "
     "Settings, Desk where the user chooses Apply or Dismiss: previewing means the user is reviewing it now (do not "
@@ -851,7 +854,7 @@ TOOLS += [
                                     "properties": {"nickname": {"type": "string", "maxLength": 24}},
                                     "additionalProperties": False},
                         "font": {"description": "A font family name, or {family, link} with an https link to get a font the user lacks."},
-                        "ink": {"description": "One #rrggbb color, or a list of 2 to 4 #rrggbb colors (gradient). The Windows words auto, light, dark and theme are refused here."},
+                        "ink": {"description": "One of the words auto, light, dark or theme, one #rrggbb color, or a list of 2 to 4 #rrggbb colors (gradient). A word is turned into a color when the user previews and applies the design."},
                         "plate": {"type": "boolean"},
                         "shadow": {"type": "boolean"},
                         "glow": {"type": ["boolean", "number"], "minimum": 0.2, "maximum": 1.0,
@@ -4000,8 +4003,9 @@ def build_propose_sprite_motion(args, now=None, paths=None, wait=MOTION_WAIT_SEC
 # tools' entries; the app's Swift DeskDesign and DeskDesignValidator are the third copy, and
 # Tests/SanduhrTests/Fixtures/desk-designs/ holds the designs both this file and the Swift build are held
 # to. Rules and messages are Windows' where the field exists on the Mac. What only Windows has (the launcher
-# and glow pieces, the launcher, messages, looks and theme fields,
-# the auto, light, dark and theme ink words) is refused with a reason, never dropped. This server never
+# and glow pieces, the launcher, messages, looks and theme fields) is refused with a reason, never dropped.
+# The ink words auto, light, dark and theme are accepted and sent as the one lowercase word; the app resolves
+# the word to a hex ink when the design is previewed and applied. This server never
 # changes the Desk: it validates, queues desk-request.json and waits for desk-result.json.
 
 DESIGN_ARGS = ("design", "name", "note")
@@ -4032,6 +4036,10 @@ DESIGN_ANSWER_STATUSES = ("previewing", "applied", "rejected", "needs_font")
 DESIGN_STATE_KEYS = ("design", "pieces", "anchors", "fonts", "monitors", "shown", "message_color", "notch_text_color",
                      "limits", "sprites")
 DESIGN_MONITOR_ID_MAX = 300
+DESIGNS_DIR = "designs"
+DESIGNS_MAX_FILES = 200
+DESIGNS_MAX_FILE_BYTES = 1024 * 1024
+DESIGN_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 DESIGN_INK_WORDS = ("auto", "light", "dark", "theme")
 DESIGN_WINDOWS_ONLY_FIELDS = {
     "launcher": "is Windows only: the Mac Desk has no Launcher piece",
@@ -4377,12 +4385,11 @@ def design_hex(raw):
 def design_parse_ink(node, reasons):
     if node is None:
         return None
-    help_text = "must be one #rrggbb color, or two to four colors for a gradient"
+    help_text = "must be auto, light, dark, theme, one #rrggbb color, or two to four colors for a gradient"
     if isinstance(node, str):
         word = node.strip().lower()
         if word in DESIGN_INK_WORDS:
-            reasons.append(design_reason("ink", "%s is a Windows ink word; the Mac Desk's ink is one #rrggbb color, or two to four for a gradient" % word))
-            return None
+            return [word]
         if "," not in node and design_hex(node) is not None:
             return ["#" + design_hex(node)]
         reasons.append(design_reason("ink", help_text))
@@ -4482,7 +4489,7 @@ def design_to_json(d):
     if d["font"] is not None:
         o["font"] = d["font"]["family"] if d["font"]["link"] is None else {"family": d["font"]["family"], "link": d["font"]["link"]}
     if d["ink"] is not None:
-        o["ink"] = d["ink"][0] if len(d["ink"]) == 1 else list(d["ink"])
+        o["ink"] = d["ink"][0] if len(d["ink"]) == 1 else list(d["ink"])  # one color or one ink word (lowercase)
     if d["plate"] is not None:
         o["plate"] = d["plate"]
     if d["shadow"] is not None:
@@ -4582,6 +4589,35 @@ def design_current_monitors(state):
     return out
 
 
+def read_saved_designs(paths):
+    """The saved designs the app keeps (Sanduhr/designs/<id>.json): id, name, pinned and applied_at of each,
+    newest first. Never a design's contents. A file that is not JSON, has another schema_version or an id
+    outside the design id rule is skipped; no folder is an empty list."""
+    folder = os.path.join(paths.support_dir, DESIGNS_DIR)
+    try:
+        names = sorted(n for n in os.listdir(folder) if n.endswith(".json"))[:DESIGNS_MAX_FILES]
+    except OSError:
+        return []
+    rows = []
+    for n in names:
+        full = os.path.join(folder, n)
+        try:
+            if os.path.getsize(full) > DESIGNS_MAX_FILE_BYTES:
+                continue
+        except OSError:
+            continue
+        doc = read_json(full)
+        if not isinstance(doc, dict) or doc.get("schema_version") != 1:
+            continue
+        did, name, when = doc.get("id"), doc.get("name"), doc.get("applied_at")
+        if not isinstance(did, str) or not DESIGN_ID_RE.match(did) or not isinstance(name, str) \
+                or not isinstance(when, str):
+            continue
+        rows.append({"id": did, "name": name, "pinned": doc.get("pinned") is True, "applied_at": when})
+    rows.sort(key=lambda r: (r["applied_at"], r["id"]), reverse=True)
+    return rows
+
+
 def build_get_desk(now=None, paths=None):
     """The app's note of the Desk (desk-state.json), the keys it promises and nothing else. Writes nothing."""
     now = now or datetime.now(timezone.utc)
@@ -4604,6 +4640,7 @@ def build_get_desk(now=None, paths=None):
             answer[key] = state[key]
     if isinstance(state.get("writer_version"), str):
         answer["writer_version"] = state["writer_version"]
+    answer["designs"] = read_saved_designs(paths)
     try:
         age = now.timestamp() - os.path.getmtime(paths.design_state)
         answer["state_age_seconds"] = int(min(2 ** 31 - 1, max(0, round(age))))

@@ -143,11 +143,15 @@ final class DeskDesignProposalHandoff {
     private(set) var fontTick = 0
 
     @ObservationIgnored let paths: Paths
+    /// The saved designs: Apply keeps the Desk it replaces and the design it writes here (additive: the undo snapshot is separate).
+    @ObservationIgnored let designs: SavedDesignStore
     @ObservationIgnored private let defaults: DefaultsStore
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let installedFamilies: @MainActor () -> [String]
     /// The displays connected now (`DeskScreens.current()`); tests inject their own.
     @ObservationIgnored private let screens: @MainActor () -> [DeskScreenInfo]
+    /// What the ink words auto and theme read now (the wallpaper and the widget theme's text color); tests inject their own.
+    @ObservationIgnored private let inkContext: @MainActor ([DeskScreenInfo]) -> DeskInkContext
     /// The Desk side of a review; nil answers a design `not_ready` (tests, a build with no Desk).
     @ObservationIgnored var host: DeskDesignPreviewHost?
     /// A design arrived and waits (the notification is the caller's).
@@ -162,12 +166,18 @@ final class DeskDesignProposalHandoff {
     ///   - defaults: The Desk defaults suite an Apply writes (the app's, or an isolated one in tests).
     ///   - installedFamilies: The font families this Mac has (the picker's list); tests inject their own.
     ///   - screens: The connected displays, for a piece's monitor; tests inject their own.
+    ///   - inkContext: The wallpaper reading and theme text color the ink words resolve against (given the displays).
+    ///   - designs: The saved-designs library; by default `designs/` in `paths.support`.
     init(paths: Paths = .standard, defaults: DefaultsStore = UserDefaults.desk, now: @escaping () -> Date = Date.init,
-         installedFamilies: (@MainActor () -> [String])? = nil, screens: (@MainActor () -> [DeskScreenInfo])? = nil) {
+         installedFamilies: (@MainActor () -> [String])? = nil, screens: (@MainActor () -> [DeskScreenInfo])? = nil,
+         inkContext: (@MainActor ([DeskScreenInfo]) -> DeskInkContext)? = nil, designs: SavedDesignStore? = nil) {
         self.paths = paths
+        self.designs = designs ?? SavedDesignStore(dir: paths.support.appendingPathComponent("designs", isDirectory: true),
+                                                   defaults: defaults, now: now)
         self.defaults = defaults
         self.now = now
         self.screens = screens ?? { DeskScreens.current() }
+        self.inkContext = inkContext ?? { DeskInkContext.live(screens: $0) }
         self.installedFamilies = installedFamilies ?? {
             DeskFont.pickerFamilies(installed: NSFontManager.shared.availableFontFamilies)
         }
@@ -281,8 +291,9 @@ final class DeskDesignProposalHandoff {
     private func changeLines(for r: Review) -> [String] {
         let current = DeskDesignLook.read(defaults)
         let screens = screens()
-        return DeskDesignApply.changes(from: current, to: DeskDesignApply.merged(current, r.design, screens: screens),
-                                       available: { [self] in fontInstalled($0) }, screens: screens)
+        let next = DeskDesignApply.merged(current, r.design, screens: screens, inkContext: inkContext(screens))
+        return DeskDesignApply.changes(from: current, to: next, available: { [self] in fontInstalled($0) },
+                                       screens: screens, inkWord: DeskInkWord.word(of: r.design.ink))
     }
 
     /// What the banner shows for the pending design, nil with none.
@@ -304,7 +315,8 @@ final class DeskDesignProposalHandoff {
     /// it has; the design keeps the family it asked for.
     private func previewState(_ p: Review) -> DeskDesignPreviewState {
         let current = DeskDesignLook.read(defaults)
-        let next = DeskDesignApply.merged(current, p.design, screens: screens())
+        let screens = screens()
+        let next = DeskDesignApply.merged(current, p.design, screens: screens, inkContext: inkContext(screens))
         var state = DeskDesignPreviewState()
         if p.design.layout != nil { state.layout = next.arrangement }
         if let asked = p.design.font {
@@ -366,10 +378,14 @@ final class DeskDesignProposalHandoff {
         previewNote = nil
         let current = DeskDesignLook.read(defaults)
         let screens = screens()
-        let next = DeskDesignApply.merged(current, p.design, screens: screens)
-        let changes = DeskDesignApply.changes(from: current, to: next, available: { [self] in fontInstalled($0) }, screens: screens)
+        let next = DeskDesignApply.merged(current, p.design, screens: screens, inkContext: inkContext(screens))
+        let changes = DeskDesignApply.changes(from: current, to: next, available: { [self] in fontInstalled($0) },
+                                              screens: screens, inkWord: DeskInkWord.word(of: p.design.ink))
+        // The library first (a failure is logged and never stops the Apply: the undo snapshot below still protects it).
+        designs.keepBefore(current, incomingName: p.design.name)
         DeskDesignApply.recordBefore(next, over: current, name: p.design.name, now: now(), in: defaults)
         DeskDesignApply.write(next, over: current, to: defaults)
+        designs.keepApplied(next, name: p.design.name)
         endPreview()   // the preview gives way to what was written
         if p.pasted { return }
         onDecided?(p.id)

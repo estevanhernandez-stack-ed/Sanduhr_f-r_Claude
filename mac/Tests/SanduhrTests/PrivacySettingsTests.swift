@@ -42,7 +42,7 @@ struct PrivacySettingsTests {
         #expect(SettingsSection.privacy.linkTitle == "Privacy Settings…")
         #expect(SettingsSection.linked("Privacy Settings…") == .privacy)
         let all = SettingsSection.allCases
-        #expect(all.firstIndex(of: .privacy) == all.firstIndex(of: .notifications)! + 1)
+        #expect(all.firstIndex(of: .privacy) == all.firstIndex(of: .general)! + 1)
         #expect(SettingsSection.resolve("privacy")?.section == .privacy)
         #expect(SettingsSection.groups[0].sections.last == .privacy)
         #expect(SettingsPreviewKind.of(.privacy) == nil)

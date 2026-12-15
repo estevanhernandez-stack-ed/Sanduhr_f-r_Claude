@@ -47,6 +47,23 @@
 - **A widget pack zip you made yourself installs.** Install widget from file… now reads the zips Explorer's Send to, Compressed folder, Finder's Compress and zip tools make: compressed, with the pack's folder inside (its name may have spaces, as Finder and Explorer keep it), or with a Mac's hidden `__MACOSX` and `.DS_Store` files, which are skipped. It still holds every file to the same size limits while unpacking, checks each one's checksum, and runs every pack rule, so a zip that fails installs nothing and says why. Packs from the catalog keep their own stricter format (#459).
 - **Installing the MCP server checks that it starts.** After Install in Settings ▸ Claude Code, Sanduhr starts the server the way Claude Code will and waits for it to answer, then says so: installed and answering, with its version, or installed but not starting, and why (its launcher is missing, the server file it points to is gone, it stopped at once or didn't answer). Before, a launcher that couldn't start looked to Claude Code like no server at all, and nothing said otherwise (#144).
 
+## Unreleased (mac)
+
+### New
+
+- **Every design Claude applies is kept.** Before a design from Claude is applied, the Desk it replaces is saved as "Before <name>", and the design itself is kept after. Ten are kept, oldest first, and a pinned one is never dropped. One JSON file each under `~/Library/Application Support/Sanduhr/designs/`, local only, removed by Reset. Put my Desk back and Keep it work as before. The Settings list comes next.
+
+- **Settings, Desk, Designs lists the designs kept.** Each row has Switch to, Rename, Pin or Unpin and Delete, with a line saying what the last one did and a count ("3 designs kept."). It sits under the Looks gallery and Settings search finds it as Designs.
+
+- **Save this Desk.** Settings, Desk, Designs has a **Save this Desk** button: type a name and the Desk as it is now joins the saved designs, so a Desk you tuned by hand is kept without waiting for Claude to replace it. A Desk that is already saved is not saved twice ("This Desk is already saved as ..."), and the same ten-design rule applies, with the new one never the one dropped.
+
+- **Claude can read the saved designs.** `get_desk` now returns `designs`: each saved design's id, name, pinned flag and applied time, newest first. It never includes a design's contents, and the list is empty when none are saved.
+
+### Changed
+
+- **Settings is grouped as on Windows 5.0.** The sidebar has six groups: General and Privacy; Agents (Accounts, Claude Code, Mods & Config, Notifications); Pacing & usage (Usage, Alerts); Desktop; Widget; Help. The Claude Code group is gone, and search lists pages in the new order. Every page keeps its link and its name.
+- **Claude can send the ink words auto, light, dark and theme in a Desk design.** `propose_desk` used to refuse them. Light is white, dark is a near-black, theme is the widget theme's text color, and auto picks dark on a bright wallpaper and light on a dark one. The review says what the word became ("Ink: auto, dark for this wallpaper"), and Apply saves that color, not the word, so the Desk keeps it until the next design. A dark ink also gets a dark blue message color.
+
 ## v2.52.0-mac — 2026-12-14
 
 ### New

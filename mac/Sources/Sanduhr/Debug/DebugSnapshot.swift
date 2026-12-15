@@ -200,11 +200,14 @@ struct DeskLookDebug: Equatable {
     var glowStrength = DeskGlow.defaultStrength
     var look: String?
     var lookLine: String?
+    /// How many saved designs the library holds (Settings, Desk, Designs).
+    var designsCount = 0
 
     static func yaml(_ d: DeskLookDebug) -> YAMLNode {
         .map([YAMLPair("glow", .bool(d.glow)), YAMLPair("glow_strength", .double(d.glowStrength)),
               YAMLPair("look", d.look.map(YAMLNode.string) ?? .null),
-              YAMLPair("look_line", d.lookLine.map(YAMLNode.string) ?? .null)])
+              YAMLPair("look_line", d.lookLine.map(YAMLNode.string) ?? .null),
+              YAMLPair("designs_count", .int(d.designsCount))])
     }
 }
 

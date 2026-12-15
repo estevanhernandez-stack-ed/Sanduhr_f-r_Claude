@@ -127,7 +127,7 @@ enum DeskLookFit {
     }
 
     /// The reading's cell under every shown stack, on every display it draws on. A display with no reading adds none.
-    private static func cellLuminances(of design: DeskDesign, current: DeskDesignLook, reading: DeskWallpaperReading,
+    static func cellLuminances(of design: DeskDesign, current: DeskDesignLook, reading: DeskWallpaperReading,
                                        screens: [DeskScreenInfo]) -> [Double] {
         var cells: [Double] = []
         for p in design.layout ?? [] where p.hidden != true {

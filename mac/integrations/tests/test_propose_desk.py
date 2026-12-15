@@ -116,6 +116,53 @@ class SharedFixtures(unittest.TestCase):
                     self.assertIsNone(v["design"])
 
 
+class GetDeskDesigns(Base):
+    def put(self, name, doc):
+        d = os.path.join(self.support, "designs")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+            f.write(doc if isinstance(doc, str) else json.dumps(doc))
+
+    def design_doc(self, id, name="Look", pinned=False, applied="2026-12-01T10:00:00Z", **extra):
+        doc = {"schema_version": 1, "id": id, "name": name, "pinned": pinned, "applied_at": applied,
+               "design": {"font": "Secret Font"}}
+        doc.update(extra)
+        return doc
+
+    def designs(self):
+        self.write_state()
+        return mcp.build_get_desk(now=NOW, paths=self.paths)["designs"]
+
+    def test_absent_folder_is_an_empty_list(self):
+        self.assertEqual(self.designs(), [])
+
+    def test_lists_newest_first_with_four_fields_only(self):
+        self.put("old.json", self.design_doc("old", "Old", False, "2026-12-01T10:00:00Z"))
+        self.put("new.json", self.design_doc("new", "New", True, "2026-12-09T10:00:00Z"))
+        self.put("mid.json", self.design_doc("mid", "Mid", False, "2026-12-05T10:00:00Z"))
+        got = self.designs()
+        self.assertEqual([d["id"] for d in got], ["new", "mid", "old"])
+        self.assertEqual(got[0], {"id": "new", "name": "New", "pinned": True, "applied_at": "2026-12-09T10:00:00Z"})
+        for d in got:
+            self.assertEqual(sorted(d), ["applied_at", "id", "name", "pinned"])
+
+    def test_skips_corrupt_wrong_schema_and_bad_ids(self):
+        self.put("good.json", self.design_doc("good"))
+        self.put("junk.json", "not json {")
+        self.put("v2.json", self.design_doc("v2", schema_version=2))
+        self.put("bad.json", self.design_doc("Bad_Id"))
+        self.put("empty.json", self.design_doc(""))
+        self.put("list.json", "[1, 2]")
+        self.put("note.txt", json.dumps(self.design_doc("txt")))
+        self.assertEqual([d["id"] for d in self.designs()], ["good"])
+        self.assertNotIn("Secret", json.dumps(self.designs()))
+
+    def test_the_description_names_designs_and_drops_the_old_no_saved_designs_claim(self):
+        text = next(t for t in mcp.TOOLS if t["name"] == "get_desk")["description"]
+        self.assertIn("designs", text)
+        self.assertNotIn("no wallpaper summary, Launcher, saved designs", text)
+
+
 class GetDesk(Base):
     def test_it_returns_the_weather_nickname_and_the_new_pieces(self):
         def edit(doc):
@@ -151,7 +198,7 @@ class GetDesk(Base):
         self.assertEqual(r["shown"], ["clock", "claude"])
         self.assertEqual(r["message_color"], "9ad7ff")
         self.assertNotIn("secret", r)
-        for windows_only in ("wallpaper", "designs", "direct", "start_menu_apps"):
+        for windows_only in ("wallpaper", "direct", "start_menu_apps"):
             self.assertNotIn(windows_only, r)
 
     def test_it_passes_the_tilts_and_the_styles_and_their_limits_through(self):
@@ -266,8 +313,6 @@ class ProposeRefusals(Base):
             ({"layout": {"system": {"anchor": "tr"}}}, "layout.system", "not a Desk piece"),
             ({"layout": {"launcher": {"anchor": "tr"}}}, "layout.launcher", "no Launcher"),
             ({"layout": {"glow": {}}}, "layout.glow", "no glow piece"),
-            ({"ink": "auto"}, "ink", "Windows ink word"),
-            ({"ink": "Theme"}, "ink", "Windows ink word"),
         )
         for design, field, needle in cases:
             with self.subTest(design=design):
@@ -277,6 +322,20 @@ class ProposeRefusals(Base):
                 self.assertTrue(hit, r)
                 self.assertIn(needle, hit[0]["message"])
                 self.assert_no_request()
+
+    def test_the_ink_words_are_accepted_trimmed_and_case_insensitive_and_sent_lowercase(self):
+        for given, sent in (("auto", "auto"), ("Light", "light"), (" dark ", "dark"), ("THEME", "theme")):
+            with self.subTest(ink=given):
+                v = mcp.design_validate({"ink": given}, [], [])
+                self.assertEqual(v["status"], "ok", v)
+                self.assertEqual(mcp.design_to_json(v["design"]), {"ink": sent})
+
+    def test_a_bad_ink_word_is_refused_with_the_new_help_text(self):
+        v = mcp.design_validate({"ink": "blue"}, [], [])
+        self.assertEqual(v["status"], "rejected")
+        self.assertEqual(v["reasons"], [{"field": "ink", "message": "must be auto, light, dark, theme, one #rrggbb color, or two to four colors for a gradient"}])
+        v = mcp.design_validate({"ink": 5}, [], [])
+        self.assertEqual(v["reasons"][0]["message"], "must be auto, light, dark, theme, one #rrggbb color, or two to four colors for a gradient")
 
     def test_two_pieces_of_one_stack_with_different_tilts_are_refused(self):
         r = self.propose({"layout": {"clock": {"anchor": "ml", "tilt": -10}, "claude": {"anchor": "ml", "tilt": 12}}})
@@ -506,7 +565,7 @@ class Displays(Base):
         propose = [t for t in mcp.TOOLS if t["name"] == "propose_desk"][0]
         self.assertIn("monitors", read)
         self.assertNotIn("no monitors", read)
-        self.assertIn("no wallpaper summary, Launcher, saved designs or direct-change switch", read)
+        self.assertIn("no wallpaper summary, Launcher or direct-change switch", read)
         self.assertIn("from get_desk monitors", propose["description"])
         self.assertIn("monitor: main|all", propose["inputSchema"]["properties"]["design"]["properties"]["layout"]["description"])
 

@@ -34,6 +34,7 @@ struct DeskDesignReviewTests {
         let handoff: DeskDesignProposalHandoff
         var families = DeskDesignReviewTests.installed
         var screens: [DeskScreenInfo] = []
+        var inkContext = DeskInkContext.none
         var answers: [(String, DeskAnswer)] = []
         var decided: [String] = []
         var suggested: [DeskDesignReviewModel] = []
@@ -46,10 +47,13 @@ struct DeskDesignReviewTests {
             let support = root.appendingPathComponent("support", isDirectory: true)
             var fonts: () -> [String] = { [] }
             var displays: () -> [DeskScreenInfo] = { [] }
+            var context: () -> DeskInkContext = { .none }
             handoff = DeskDesignProposalHandoff(paths: .init(support: support), defaults: defaults, now: { now },
-                                                installedFamilies: { fonts() }, screens: { displays() })
+                                                installedFamilies: { fonts() }, screens: { displays() },
+                                                inkContext: { _ in context() })
             fonts = { [unowned self] in families }
             displays = { [unowned self] in screens }
+            context = { [unowned self] in inkContext }
             if wired { handoff.host = host }
             handoff.onAnswered = { [unowned self] in answers.append(($0, $1)) }
             handoff.onDecided = { [unowned self] in decided.append($0) }
@@ -299,6 +303,20 @@ struct DeskDesignReviewTests {
     }
 
     // MARK: - Apply, dismiss
+
+    @Test func anInkWordIsResolvedOnceAndApplyStoresTheHexTheReviewSaid() throws {
+        let w = World()
+        w.defaults.set("ffffff", forKey: "inkColor")
+        w.inkContext = DeskInkContext(reading: DeskWallpaperReading(luminance: ["main": Dictionary(uniqueKeysWithValues: DeskAnchor.allCases.map { ($0, 0.8) })]),
+                                      themeTextHex: nil)
+        w.send("w1", #"{"ink":"Auto"}"#)
+        #expect(try w.status() == "previewing")
+        let lines = try #require(TJ.get(try w.result(), ["result", "changes"])?.array).compactMap(\.string)
+        #expect(lines.contains("Ink: auto, dark for this wallpaper"))
+        w.handoff.apply()
+        #expect(w.defaults.string(forKey: "inkColor") == "1b1f27")
+        #expect(w.defaults.string(forKey: "messageColor") == "1f4f86")
+    }
 
     @Test func applyWritesTheSavedDeskSettingsEndsThePreviewAndAnswersApplied() throws {
         let w = World()
