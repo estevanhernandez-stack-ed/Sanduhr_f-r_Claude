@@ -417,7 +417,7 @@ struct SettingsRoot: View {
         case .notch: DeskNotchSection().withPreview(.notch) { NotchPreview(live: deskModel) }
         case .lockScreen: LockScreenSettings(vm: vm).settingsViewport()
         case .widgets: WidgetsSettings(vm: vm, model: navigation.widgetsPage).settingsViewport()
-        case .launcher: LauncherSettingsPlaceholder(button: navigation.launcherButton).settingsViewport()
+        case .launcher: LauncherSettings(button: navigation.launcherButton).settingsViewport()
         case .nowPlaying: NowPlayingSection().withPreview(.nowPlaying) { NowPlayingPreview(live: deskModel) }
         case .weather: WeatherSection().settingsViewport()
         case .watchers: WatchersSection().withPreview(.watchers) { WatchersPreview(live: deskModel) }

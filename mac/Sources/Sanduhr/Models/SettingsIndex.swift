@@ -102,6 +102,8 @@ enum SettingsAnchor {
     static let companion = "companion"
     static let ownArt = "own-art"
     static let newSprite = "new-sprite"
+    // Launcher
+    static let deskLauncher = "desk-launcher"
     // Now Playing
     static let source = "source"
     static let show = "show"
@@ -149,7 +151,7 @@ enum SettingsAnchor {
     static let advanced = "advanced"
 
     /// Every anchor in sidebar order, page by page, with its title and synonyms.
-    static let all: [SettingsEntry] = general + accountsAndAlerts + notificationsPages + privacyPages + deskPages + notchPages + lockScreenPages + drawersPages + widgetsPages + claudeCodePages + widgetAndHelp
+    static let all: [SettingsEntry] = general + accountsAndAlerts + notificationsPages + privacyPages + deskPages + notchPages + lockScreenPages + drawersPages + widgetsPages + launcherPages + claudeCodePages + widgetAndHelp
 
     private static let general: [SettingsEntry] = [
         SettingsEntry(title: SetupCopy.menuItem, page: .general, anchor: setup,
@@ -285,6 +287,11 @@ enum SettingsAnchor {
                                  "worry", "own art", "my art", "image", "made here", "gif", "animated gif", "aseprite", "json", "frame tags"]),
         SettingsEntry(title: "Companion", page: .widgets, anchor: companion,
                       synonyms: ["roam", "sprite", "pet", "hourglass"]),
+    ]
+
+    private static let launcherPages: [SettingsEntry] = [
+        SettingsEntry(title: "Launcher", page: .launcher, anchor: deskLauncher,
+                      synonyms: ["button", "buttons", "shortcut", "shortcuts", "app", "apps", "link", "sprite", "row", "column", "Add app", "Add link", "image", "label"]),
     ]
 
     private static let notchPages: [SettingsEntry] = [
