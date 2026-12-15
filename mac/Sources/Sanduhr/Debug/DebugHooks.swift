@@ -186,6 +186,7 @@ enum DebugHooks {
         case .tour(let step): WelcomeTourWindowController.shared.show(step: step - 1)
         case .closeTour: WelcomeTourWindowController.shared.close()
         case .watchTest(let test): WatcherStore.shared.debug(test)
+        case .launcherTest(let test): LauncherStore.shared.debug(test)
         case .avTest(.camera, let on): AVIndicatorController.shared.setFake(camera: on)
         case .avTest(.mic, let on): AVIndicatorController.shared.setFake(mic: on)
         case .messageEditor(.add):
@@ -515,6 +516,7 @@ enum DebugHooks {
         s.deskLook = DeskLookDebug(glow: deskLook.glow, glowStrength: deskLook.glowStrength,
                                    look: DeskLookApplier.shared.currentLookID(), lookLine: lookLine,
                                    designsCount: DeskDesignProposalHandoff.shared.designs.list().count)
+        s.launcher = LauncherDebug(model: LauncherStore.shared.model)
         s.oledCare = OledCare.isOn(in: UserDefaults.desk)
         if desk.running, let size = desk.windowSize {
             s.deskFrames = desk.model.elements()

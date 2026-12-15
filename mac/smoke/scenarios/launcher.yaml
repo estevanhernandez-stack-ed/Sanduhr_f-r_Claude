@@ -1,0 +1,19 @@
+# Launcher part 1: the still Launcher on the Desk. The launcher-test action puts in one app button (the
+# system's TextEdit) and one https link (example.com) through the same store Settings, Launcher saves to, then
+# clears them. The Desk's layout is set for the run to put the Launcher at the bottom center; the run puts the
+# layout and the buttons back. state.yaml's launcher: holds counts and on/off only, never a target or a label.
+# Watch the snap: two oversized Desk buttons side by side along the bottom, the app's icon and a globe.
+name: The Launcher on the Desk
+needs: [desk]
+steps:
+  - defaults: { domain: desk, key: layout, type: string, value: "message:tl clock:bl launcher:bc" }
+  - expect_state: { launcher.buttons: 0, launcher.roaming: 0, launcher.guard: false }
+  - do: launcher-test
+    arg: add-app
+  - do: launcher-test
+    arg: add-link
+  - expect_state: { launcher.buttons: 2, "desk_frames[kind=launcher_button].key": "0", desk_frames_ok: true }
+  - snap: launcher-two-buttons
+  - do: launcher-test
+    arg: clear
+  - expect_state: { launcher.buttons: 0 }

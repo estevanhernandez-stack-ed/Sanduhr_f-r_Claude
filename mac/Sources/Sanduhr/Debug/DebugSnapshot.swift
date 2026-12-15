@@ -11,6 +11,8 @@ struct DebugStateInput {
     var deskPieces: [DeskPlacement] = []
     /// The companion piece while it shows (CompanionDriver.debug), nil otherwise.
     var companion: CompanionDebug?
+    /// The Launcher's counts (never a target or a label).
+    var launcher = LauncherDebug()
     /// Settings, Widgets: the installed packs, the companion's pick and the file install's last sentence.
     var widgets = WidgetsDebug()
     /// Arrange mode (item 60): on or off, an unsaved change, the layout being edited, and whether
@@ -208,6 +210,25 @@ struct DeskLookDebug: Equatable {
               YAMLPair("look", d.look.map(YAMLNode.string) ?? .null),
               YAMLPair("look_line", d.lookLine.map(YAMLNode.string) ?? .null),
               YAMLPair("designs_count", .int(d.designsCount))])
+    }
+}
+
+/// state.yaml's `launcher:`: how many buttons, how many sprites roam, whether the guard is on. Counts and on/off
+/// only: never a target, a label or an image name. Part 1 has nothing that roams and no guard.
+struct LauncherDebug: Equatable {
+    var buttons = 0
+    var roaming = 0
+    var `guard` = false
+
+    init(buttons: Int = 0, roaming: Int = 0, guard on: Bool = false) {
+        self.buttons = buttons; self.roaming = roaming; self.guard = on
+    }
+
+    init(model: LauncherModel) { self.init(buttons: model.buttons.count) }
+
+    static func yaml(_ d: LauncherDebug) -> YAMLNode {
+        .map([YAMLPair("buttons", .int(d.buttons)), YAMLPair("roaming", .int(d.roaming)),
+              YAMLPair("guard", .bool(d.guard))])
     }
 }
 
@@ -669,6 +690,7 @@ enum DebugState {
         pairs.append(("desk_pieces", deskPiecesYAML(s.deskPieces)))
         pairs.append(("companion", CompanionDebug.yaml(s.companion)))
         pairs.append(("widgets", WidgetsDebug.yaml(s.widgets)))
+        pairs.append(("launcher", LauncherDebug.yaml(s.launcher)))
         pairs.append(("desk_arrange", deskArrangeYAML(s.deskArrange)))
         pairs.append(("desk", DeskLookDebug.yaml(s.deskLook)))
         pairs.append(("notch", .bool(s.notch)))

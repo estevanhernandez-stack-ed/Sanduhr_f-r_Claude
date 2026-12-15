@@ -52,6 +52,18 @@ final class LauncherStore {
         }
     }
 
+    /// The smoke tools' made-up buttons (`smoke do launcher-test …`), saved as Settings saves them.
+    func debug(_ test: DebugAction.LauncherTest) {
+        var next = model
+        switch test {
+        case .addApp where next.canAdd: next.buttons.append(LauncherButton(kind: .app, macTarget: "com.apple.TextEdit"))
+        case .addLink where next.canAdd: next.buttons.append(LauncherButton(kind: .link, target: "https://example.com/"))
+        case .clear: next.buttons = []
+        default: return
+        }
+        save(next)
+    }
+
     // MARK: First placement
 
     /// The corners the first button looks at, in order (Windows' rule).

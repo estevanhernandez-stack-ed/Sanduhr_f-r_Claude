@@ -278,6 +278,15 @@ class FakeApp
         end
       when 'off' then d.merge!('on' => false, 'review_pending' => false, 'drawers' => 0, 'files' => [])
       end
+    when 'launcher-test'
+      # Launcher part 1: made-up buttons, counts only. Frames are the Desk's, so a button adds a launcher_button frame.
+      l = (s['launcher'] ||= { 'buttons' => 0, 'roaming' => 0, 'guard' => false })
+      case arg
+      when 'add-app', 'add-link' then l['buttons'] += 1 if l['buttons'] < 8
+      when 'clear' then l['buttons'] = 0
+      end
+      s['desk_frames'] = Array(s['desk_frames']).reject { |f| f['kind'] == 'launcher_button' } +
+                         (0...l['buttons']).map { |i| { 'kind' => 'launcher_button', 'key' => i.to_s, 'clickable' => true, 'frame' => [400 + i * 100, 700, 96, 96] } }
     when 'watch-test'
       w = (s['watchers'] ||= { 'count' => 0, 'states' => [], 'placements' => [] })
       case arg
@@ -564,6 +573,11 @@ eq('theme unchanged or unknown before is left alone',
     Restore.plan(base, base.merge('theme' => 'match-desk'))], [[], []])
 eq('watchers a scenario put up are cleared',
    Restore.plan(base, base.merge('watchers' => { 'count' => 1 })), [%w[watch-test clear]])
+eq('launcher buttons a scenario added are cleared',
+   Restore.plan(base, base.merge('launcher' => { 'buttons' => 2 })), [%w[launcher-test clear]])
+eq('launcher buttons there before are left alone',
+   [Restore.plan(base.merge('launcher' => { 'buttons' => 1 }), base.merge('launcher' => { 'buttons' => 3 })),
+    Restore.plan(base, base)], [[], []])
 eq('watchers there before are left alone',
    [Restore.plan(base.merge('watchers' => { 'count' => 2 }), base.merge('watchers' => { 'count' => 3 })),
     Restore.plan(base.merge('watchers' => { 'count' => 0 }), base.merge('watchers' => { 'count' => 0 }))], [[], []])
@@ -878,7 +892,7 @@ Dir[File.join(Smoke::SCENARIOS, '*.yaml')].sort.each do |f|
     kinds = s.is_a?(Hash) ? s.keys & Runner::STEP_KINDS : []
     check("#{name}: step #{i + 1} has one known kind", kinds.length == 1)
     next unless kinds == ['do']
-    known = %w[show-widget hide-widget settings settings-link settings-search close-settings refresh test-alert pulse tool desk notch notch-pill just-the-desk setup sources notify drawers camera-light glow look theme demo account usage whats-new close-whats-new tour tour-step close-tour watch-test av-test message-editor desk-arrange hot-key reset mods-config widget-from-file widget-remove]
+    known = %w[show-widget hide-widget settings settings-link settings-search close-settings refresh test-alert pulse tool desk notch notch-pill just-the-desk setup sources notify drawers camera-light glow look theme demo account usage whats-new close-whats-new tour tour-step close-tour watch-test launcher-test av-test message-editor desk-arrange hot-key reset mods-config widget-from-file widget-remove]
     check("#{name}: step #{i + 1} action #{s['do']}", known.include?(s['do']))
   end
 end

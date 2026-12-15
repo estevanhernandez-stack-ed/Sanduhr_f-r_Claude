@@ -237,6 +237,38 @@ struct DeskLookFitTests {
         for l in DeskReadyLooks.all { #expect(!DeskLookFit.isUntouched(base, look: l), "\(l.id)") }
     }
 
+    @Test func untouchedIgnoresButtons() {
+        let link = LauncherButton(kind: .link, target: "https://example.com/a")
+        let model = LauncherModel(orientation: .row, buttons: [link])
+        for l in DeskReadyLooks.all {
+            var desk = applied(fit(l, nil))
+            desk.launcher = model
+            #expect(DeskLookFit.isUntouched(desk, look: l), "\(l.id) with buttons")
+            // Adding a first button places the piece in a corner; a look that does not name it still reads untouched.
+            if l.id != "dashboard" {
+                desk.arrangement.place(LauncherModel.widget, at: .bl)
+                #expect(DeskLookFit.isUntouched(desk, look: l), "\(l.id) with the piece placed")
+            }
+        }
+    }
+
+    @Test func dashboardReadsChangedWhenItsLauncherMoves() throws {
+        let l = try #require(DeskReadyLooks.look("dashboard"))
+        var desk = applied(fit(l, nil))
+        #expect(DeskLookFit.isUntouched(desk, look: l))
+        desk.arrangement.place(LauncherModel.widget, at: .tl)
+        #expect(!DeskLookFit.isUntouched(desk, look: l))
+    }
+
+    @Test func emptyLauncherHidesWithTheSentence() throws {
+        let dash = try #require(DeskReadyLooks.look("dashboard"))
+        #expect(DeskLookFit.needs(dash, launcherHasButtons: false) == ["The Launcher needs buttons."])
+        #expect(DeskLookFit.needs(dash, launcherHasButtons: true).isEmpty)
+        for l in DeskReadyLooks.all where l.id != "dashboard" {
+            #expect(DeskLookFit.needs(l, launcherHasButtons: false).isEmpty, "\(l.id)")
+        }
+    }
+
     @Test func movedResizedTiltedInkFontDiffer() {
         let t = look("terminal")
         let ok = applied(fit(t, reading(0.02)))
