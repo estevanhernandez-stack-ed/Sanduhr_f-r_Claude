@@ -125,7 +125,11 @@ struct LaunchServicesResolver: AppResolving {
 
 struct LiveWorkspace: Workspacing {
     func openApplication(at url: URL, configuration: NSWorkspace.OpenConfiguration, completion: @escaping (Error?) -> Void) {
+        // network: local (opens an installed app Launch Services resolved; no arguments)
         NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in completion(error) }
     }
-    func open(_ url: URL) -> Bool { NSWorkspace.shared.open(url) }
+    func open(_ url: URL) -> Bool {
+        // network: your-browser (a button's https link, validated, and nothing else)
+        NSWorkspace.shared.open(url)
+    }
 }

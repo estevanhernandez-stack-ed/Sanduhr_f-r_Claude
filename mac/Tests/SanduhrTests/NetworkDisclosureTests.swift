@@ -159,6 +159,8 @@ struct NetworkDisclosureTests {
         ("Services/ConfigPack.swift", "local", 1),
         ("Services/DockerUnixConnection.swift", "local", 1),
         ("Services/KeptMods.swift", "local", 2),
+        ("Services/LauncherApps.swift", "local", 1),
+        ("Services/LauncherApps.swift", "your-browser", 1),
         ("Services/McpLaunchProbe.swift", "local", 1),
         ("Services/ModCheck.swift", "local", 1),
         ("Services/ModMarketplace.swift", "git-push", 1),
@@ -198,6 +200,7 @@ struct NetworkDisclosureTests {
         ("Services/ConfigPack.swift", 1),
         ("Services/DockerUnixConnection.swift", 1),
         ("Services/KeptMods.swift", 2),
+        ("Services/LauncherApps.swift", 2),
         ("Services/McpLaunchProbe.swift", 1),
         ("Services/ModCheck.swift", 1),
         ("Services/ModMarketplace.swift", 1),
@@ -218,8 +221,8 @@ struct NetworkDisclosureTests {
         ("Widgets/WidgetCatalogClient.swift", 3),
     ]
 
-    /// Lines the scan must find: 18 calls Sanduhr makes, 20 browser hand-offs, 28 local.
-    static let knownSites = 66
+    /// Lines the scan must find: 18 calls Sanduhr makes, 21 browser hand-offs, 29 local.
+    static let knownSites = 68
     static let knownOutboundSites = 18
 
     static func allowed() -> Set<String> {
