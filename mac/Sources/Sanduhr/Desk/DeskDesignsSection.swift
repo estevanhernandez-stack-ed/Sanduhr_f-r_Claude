@@ -7,10 +7,16 @@ import SwiftUI
 /// The section's copy, exact.
 enum DeskDesignsCopy {
     static let title = "Designs"
-    static let intro = "Every design Claude applies is kept here, with the Desk it replaced. Ten are kept; the oldest goes first, and a pinned design is never dropped."
-    static let empty = "No designs yet. The first one is kept when Claude changes your Desk."
+    static let intro = "Every design Claude applies is kept here, with the Desk it replaced, and any Desk you save yourself. Ten are kept; the oldest goes first, and a pinned design is never dropped."
+    static let empty = "No designs yet. Save this Desk, or the first one is kept when Claude changes your Desk."
     static let renameTitle = "Rename design"
     static let renameField = "New name"
+    static let saveButton = "Save this Desk"
+    static let saveTitle = "Save this Desk"
+    static let saveField = "Name"
+
+    /// Save is enabled once the name has something in it after the store's own cleaning.
+    static func canSave(_ name: String) -> Bool { DeskDesignLibrary.normalizeName(name) != nil }
 
     static func countLine(_ n: Int) -> String {
         switch n {
@@ -74,6 +80,9 @@ final class DeskDesignsModel {
 
     func delete(_ id: String) { done(store.delete(id)) }
 
+    /// Save this Desk: the Desk as it is, under `name`; the store answers with the status line.
+    func saveCurrent(name: String) { done(store.save(name: name)) }
+
     /// An unchanged name does nothing (Windows); an empty one is the store's "A design needs a name."
     func rename(_ id: String, to name: String) {
         if let clean = DeskDesignLibrary.normalizeName(name), rows.first(where: { $0.id == id })?.name == clean { return }
@@ -86,10 +95,14 @@ struct DeskDesignsSection: View {
     @State private var model = DeskDesignsModel(store: DeskDesignProposalHandoff.shared.designs)
     @State private var renaming: DeskDesignRow?
     @State private var newName = ""
+    @State private var saving = false
+    @State private var saveName = ""
 
     var body: some View {
         Section(DeskDesignsCopy.title) {
             header
+            Button(DeskDesignsCopy.saveButton) { saveName = ""; saving = true }
+                .accessibilityLabel(DeskDesignsCopy.saveButton)
             if !model.status.isEmpty {
                 Text(model.status).font(.caption).foregroundStyle(.secondary)
                     .accessibilityAddTraits(.updatesFrequently)
@@ -102,6 +115,9 @@ struct DeskDesignsSection: View {
             }
         }
         .onAppear { model.reload() }
+        .sheet(isPresented: $saving) {
+            DeskDesignSaveSheet(name: $saveName) { model.saveCurrent(name: saveName) }
+        }
         .sheet(item: $renaming) { row in
             DeskDesignRenameSheet(name: $newName) { model.rename(row.id, to: newName) }
         }
@@ -157,5 +173,34 @@ private struct DeskDesignRenameSheet: View {
         }
         .padding(20)
         .frame(width: 320)
+    }
+}
+
+private struct DeskDesignSaveSheet: View {
+    @Binding var name: String
+    let commit: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    private var canSave: Bool { DeskDesignsCopy.canSave(name) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(DeskDesignsCopy.saveTitle).font(.headline)
+            TextField(DeskDesignsCopy.saveField, text: $name)
+                .onSubmit(save)
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Save", action: save).keyboardShortcut(.defaultAction).disabled(!canSave)
+            }
+        }
+        .padding(20)
+        .frame(width: 320)
+    }
+
+    private func save() {
+        guard canSave else { return }
+        commit()
+        dismiss()
     }
 }

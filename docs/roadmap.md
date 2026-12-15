@@ -72,6 +72,8 @@ The pin chip and the notarize retry rode 2.52.0 with items 1 and 2.
   near-black. The Mac floor should win.
 - **Unreadable codename book:** the Mac moves it aside to `.bad` and fails closed; pin the same on
   Windows.
+- **Save this Desk:** Windows has no manual save; the Mac added a Save this Desk button in Settings, Desk,
+  Designs. Decide whether Windows follows.
 
 ## Not doing
 

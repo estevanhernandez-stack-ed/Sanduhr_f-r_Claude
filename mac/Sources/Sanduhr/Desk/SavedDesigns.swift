@@ -17,9 +17,11 @@ import Foundation
 //   switchTo(_ id) -> SavedDesignResult    records the existing undo snapshot (Put my Desk back still works), saves the
 //                                          current Desk first ("Before <name>", unless a saved design already is that
 //                                          look), applies the look, and moves the design to the top of the list
+//   save(current:name:) -> SavedDesignResult   Save this Desk: the Desk as it is, by hand, under a name (refused when empty
+//                                          or when a saved design already is this Desk)
 //   rename(_ id, _ name) / setPinned(_ id, _ pinned) / delete(_ id) -> SavedDesignResult (`ok`, `message`: the status line)
 // Ten are kept (`DeskDesignLibrary.keep`): the oldest unpinned goes first, a pinned one never, and the design just added
-// never. Only agent design Applies and Switch to save designs; a built-in look takes no slot.
+// never (a design saved by hand included). Only agent design Applies and Switch to save designs; a built-in look takes no slot.
 //
 // Additive (decision D3): the single-snapshot Put my Desk back / Keep it unchanged are untouched, and a failure to save
 // here never stops an Apply. Saved designs are never written after Reset Sanduhr… ran (`HandoffFiles`' gate).
@@ -257,6 +259,21 @@ final class SavedDesignStore {
         moved.appliedAt = Self.whole(now())
         do { try add(moved) } catch { log("Sanduhr could not move a saved design to the top (\(type(of: error)))") }
         return SavedDesignResult(ok: true, message: "Switched to \(target.name).")
+    }
+
+    /// Saves the Desk as it is now under `name` (Save this Desk): normalized like every name, added as a new unpinned design
+    /// stamped now and pruned by the library's rules (never the one just added). A Desk a saved design already is is not
+    /// saved twice, whatever the name. `current` is for tests; nil reads the Desk.
+    func save(current: DeskDesignLook? = nil, name: String?) -> SavedDesignResult {
+        guard let clean = DeskDesignLibrary.normalizeName(name) else { return SavedDesignResult(ok: false, message: "A design needs a name.") }
+        let look = current ?? DeskDesignLook.read(defaults)
+        if let same = DeskDesignLibrary.findSame(list(), look) {
+            return SavedDesignResult(ok: false, message: "This Desk is already saved as \(same.name).")
+        }
+        do { try add(SavedDesign(id: SavedDesign.newId(), name: clean, pinned: false, appliedAt: Self.whole(now()), design: look)) } catch {
+            return SavedDesignResult(ok: false, message: "That did not work (\(type(of: error))).")
+        }
+        return SavedDesignResult(ok: true, message: "Saved \(clean).")
     }
 
     func rename(_ id: String, _ name: String?) -> SavedDesignResult {
