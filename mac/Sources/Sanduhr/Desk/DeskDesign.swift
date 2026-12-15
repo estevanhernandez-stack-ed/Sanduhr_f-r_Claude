@@ -66,6 +66,9 @@ struct DeskDesignContext {
     var monitors: [DeskScreenInfo]? = nil
     /// Each placed piece's display now. A design piece that names no monitor keeps it (for the one slant per stack).
     var displays: [String: DeskDisplay]? = nil
+    /// The stored launcher image names `get_desk` returns (the current launcher's and the saved designs'): a design's
+    /// button image must be one of them. Nil is unknown, and the rule is left to the app.
+    var launcherImages: Set<String>? = nil
 
     static let unknown = DeskDesignContext(installedFonts: nil)
 }
@@ -86,7 +89,7 @@ struct DeskValidation {
 /// tilt, style}}), `font` (a family, or {family, link}), `ink` (one of the words auto, light, dark and theme, one `#rrggbb`,
 /// or two to four for a gradient),
 /// `plate`, `shadow`, `glow` (false, true or 0.2 to 1.0) and `weather` ({nickname}); a layout piece's `monitor` is "main", "all" or a display id.
-/// What only Windows has is refused with a reason, never dropped: the launcher and glow pieces, the launcher,
+/// What only Windows has is refused with a reason, never dropped: the glow piece,
 /// messages, looks and theme fields. An ink word is kept as the word and turned into a color only when the design is
 /// previewed and applied (`DeskInkWord`).
 ///
@@ -107,6 +110,8 @@ struct DeskDesign: Equatable {
     /// The weather piece's nickname (Windows' `weather.nickname`): nil leaves it alone, "" goes back to the
     /// place's own name.
     var weatherNickname: String?
+    /// The whole Launcher (Windows' `design.Launcher`): nil leaves the user's alone, a model replaces it.
+    var launcher: LauncherModel? = nil
 
     static let nameMax = 40
     static let noteMax = 200
@@ -118,25 +123,21 @@ struct DeskDesign: Equatable {
     /// The whole design is far below this by construction; the cap is a belt against a runaway request.
     static let maxJsonBytes = 128 * 1024
 
-    static let fields = ["name", "note", "layout", "weather", "font", "ink", "plate", "shadow", "glow"]
+    static let fields = ["name", "note", "layout", "weather", "font", "ink", "plate", "shadow", "glow", "launcher"]
     static let layoutMembers = ["anchor", "size", "hidden", "monitor", "tilt", "style", "source"]
     static let inkWords = ["auto", "light", "dark", "theme"]
 
     /// Fields Windows has and the Mac Desk lacks: refused with this reason.
     static let windowsOnlyFields: [(field: String, reason: String)] = [
-        ("launcher", "is Windows only: the Mac Desk has no Launcher piece"),
         ("messages", "is not part of a Mac Desk design; send message lines with propose_desk_messages"),
         ("looks", "is not part of a Mac Desk design; send song looks with propose_now_playing_looks"),
         ("theme", "is not part of a Mac Desk design; send a widget theme with propose_theme"),
     ]
     /// Pieces Windows has and the Mac Desk does not: refused with this reason.
     static let windowsOnlyPieces: [String: String] = [
-        "launcher": "is a Windows piece; the Mac Desk has no Launcher",
         "glow": "is a Windows piece; the Mac Desk has no glow piece",
     ]
-    /// The pieces a design may name: the ones the Desk knows less the Windows-only ones. The Launcher piece is drawn
-    /// (DeskArrangement.known) before designs carry it (item 6 takes it out of the Windows-only lists), so a design
-    /// that names it is still refused here.
+    /// The pieces a design may name: the ones the Desk knows less the Windows-only ones.
     static var pieces: [String] { DeskArrangement.known.filter { windowsOnlyPieces[$0] == nil } }
 
     // MARK: - Reading
@@ -162,12 +163,13 @@ struct DeskDesign: Equatable {
         let plate = bool(o, "plate", &r)
         let shadow = bool(o, "shadow", &r)
         let glow = parseGlow(present(o["glow"]), shadow: shadow, &r)
+        let launcher = parseLauncher(present(o["launcher"]), context.launcherImages, &r)
         for (field, reason) in windowsOnlyFields where present(o[field]) != nil {
             r.append(DeskReason(field, reason))
         }
         if !r.isEmpty { return (nil, Array(r.prefix(40))) }
         return (DeskDesign(name: name, note: note, layout: layout, font: font, ink: ink, plate: plate, shadow: shadow,
-                           glow: glow, weatherNickname: weatherNickname), [])
+                           glow: glow, weatherNickname: weatherNickname, launcher: launcher), [])
     }
 
     /// A key's value, nil when it is absent or a JSON null (System.Text.Json reads a null as no node).
@@ -225,6 +227,66 @@ struct DeskDesign: Equatable {
             return nil
         }
         return glow
+    }
+
+    /// Windows' `ParseLauncher` on the Mac's format: {orientation, buttons}. Each button goes through
+    /// `LauncherFormat.check`; `images` is the set of stored names `get_desk` returned (nil: not known here).
+    private static func parseLauncher(_ node: PackValue?, _ images: Set<String>?, _ r: inout [DeskReason]) -> LauncherModel? {
+        guard let node else { return nil }
+        guard let lo = node.object else {
+            r.append(DeskReason("launcher", "must be an object with orientation and buttons"))
+            return nil
+        }
+        let before = r.count
+        for bad in WidgetProposal.ordinalSorted(lo.keys.filter { $0 != "orientation" && $0 != "buttons" }).prefix(3) {
+            r.append(DeskReason("launcher", "unknown member '\(clip(bad, 20))'; use orientation and buttons"))
+        }
+        var orientation = LauncherOrientation.row
+        if let on = present(lo["orientation"]) {
+            if let w = on.string?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), let o = LauncherOrientation(rawValue: w) {
+                orientation = o
+            } else {
+                r.append(DeskReason("launcher.orientation", "must be row or column"))
+            }
+        }
+        var buttons: [LauncherButton] = []
+        if let list = lo["buttons"]?.array {
+            if list.count > LauncherModel.maxButtons {
+                r.append(DeskReason("launcher.buttons", "\(list.count) buttons; the limit is \(LauncherModel.maxButtons)"))
+            } else {
+                for (i, item) in list.enumerated() {
+                    let field = "launcher.buttons[\(i)]"
+                    guard let bo = item.object else {
+                        r.append(DeskReason(field, "must be an object with " + LauncherFormat.buttonMembers))
+                        continue
+                    }
+                    let checked = LauncherFormat.check(button: anyObject(bo), field: field, images: images)
+                    r.append(contentsOf: checked.1)
+                    if let b = checked.0 { buttons.append(b) }
+                }
+            }
+        } else {
+            r.append(DeskReason("launcher.buttons", "must be a list of 0 to \(LauncherModel.maxButtons) buttons"))
+        }
+        return r.count > before ? nil : LauncherModel(orientation: orientation, buttons: buttons)
+    }
+
+    /// A parsed JSON object as the Foundation dictionary `LauncherFormat.check` reads.
+    private static func anyObject(_ o: PackObject) -> [String: Any] {
+        var out: [String: Any] = [:]
+        for k in o.keys { if let v = o[k] { out[k] = foundation(v) } }
+        return out
+    }
+
+    private static func foundation(_ v: PackValue) -> Any {
+        switch v {
+        case .null: return NSNull()
+        case .bool(let b): return NSNumber(value: b)
+        case .number(let n): return n.isInt ? NSNumber(value: Int(n.value)) : NSNumber(value: n.value)
+        case .string(let s): return s
+        case .array(let a): return a.map(foundation)
+        case .object(let o): return anyObject(o)
+        }
     }
 
     /// Windows' `ParseWeather`: an object with one member, `nickname`, a one-line string of at most 24 characters;
@@ -567,7 +629,21 @@ struct DeskDesign: Equatable {
             case .strength(let s): f.append(("glow", Self.num(s)))
             }
         }
+        if let launcher { f.append(("launcher", Self.packValue(launcher.json()))) }
         return WidgetJson.object(f)
+    }
+
+    /// A Foundation JSON value as the pack tree `toJson` builds.
+    private static func packValue(_ v: Any) -> PackValue {
+        switch v {
+        case let o as [String: Any]: return .object(WidgetJson.object(o.keys.sorted().map { ($0, packValue(o[$0]!)) }))
+        case let a as [Any]: return .array(a.map(packValue))
+        case let s as String: return .string(s)
+        case let n as NSNumber:
+            if CFGetTypeID(n) == CFBooleanGetTypeID() { return .bool(n.boolValue) }
+            return num(n.doubleValue)
+        default: return .null
+        }
     }
 
     // MARK: - Validating

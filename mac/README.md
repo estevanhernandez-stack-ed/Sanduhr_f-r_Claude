@@ -2454,7 +2454,7 @@ gradient), `plate`, `shadow` and `weather` (`{nickname}`: up to 24 characters, `
 `telemetry` and `weather` pieces are ordinary layout pieces, `telemetry` takes a style). `design_validate` in `sanduhr_mcp.py` checks it with the app's rules; a refusal returns
 `rejected` with reasons and writes nothing. Windows' rules govern the fields and the messages (the Windows C# is the
 guide), the spec governs the Mac surfaces. The Mac refuses, with a reason and never silently: `messages`, `looks` and
-`theme` (their own tools exist), Windows-only fields (`launcher`, the glow piece, the Launcher piece). `ink` takes one of the words
+`theme` (their own tools exist), Windows-only fields (the glow piece). `launcher` is a design field and the Launcher a layout piece: `{orientation, buttons}`, each button through the shared format (`LauncherFormat`, mirrored by `design_launcher` in the MCP), an image only a stored name `get_desk` returned, and the review lists an app button this Mac lacks as "Not installed on this Mac" (it draws dimmed, never refused). `ink` takes one of the words
 `auto`, `light`, `dark` and `theme` (trimmed, any case, sent lowercase), one `#rrggbb`, or a gradient: the app resolves a
 word to a hex once, when the design is previewed and again at Apply (`DeskInkWord`: light `ffffff`, dark `1b1f27`, theme the
 widget theme's text color or light, auto dark when the wallpaper under the shown pieces is brighter than 0.55, else light),

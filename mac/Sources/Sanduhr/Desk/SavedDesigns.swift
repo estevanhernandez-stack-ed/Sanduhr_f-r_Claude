@@ -131,8 +131,17 @@ enum DeskDesignLibrary {
         o["ink"] = look.inkWords.joined(separator: ",")
         o["message_color"] = look.messageColorWords.joined(separator: ",")
         if !look.glow { o.removeValue(forKey: "glow_strength") }
+        // No buttons and no launcher member are the same Desk.
+        if look.launcherNow.isEmpty { o.removeValue(forKey: "launcher") }
         let data = (try? JSONSerialization.data(withJSONObject: o, options: [.sortedKeys])) ?? Data()
         return String(decoding: data, as: UTF8.self)
+    }
+
+    /// The Launcher images to delete once `gone` designs are removed: those they used that no remaining design and not
+    /// the Launcher now uses (Windows' `ImagesToDelete`).
+    static func imagesToDelete(gone: [SavedDesign], remaining: [SavedDesign], current: LauncherModel) -> Set<String> {
+        func used(_ designs: [SavedDesign]) -> Set<String> { designs.reduce(into: Set<String>()) { $0.formUnion($1.design.launcherNow.images) } }
+        return used(gone).subtracting(used(remaining)).subtracting(current.images)
     }
 
     /// The saved design that is this look, if one is (newest first).
@@ -149,6 +158,8 @@ final class SavedDesignStore {
     private let defaults: DefaultsStore
     private let now: () -> Date
     private let log: (String) -> Void
+    /// The launcher's stored images, next to `designs/` (a test's temp folder has its own).
+    private let images: LauncherImages
 
     static let maxFileBytes = 256 * 1024
 
@@ -156,7 +167,8 @@ final class SavedDesignStore {
     static var standardDir: URL { HandoffFiles.support.appendingPathComponent("designs", isDirectory: true) }
 
     init(dir: URL = SavedDesignStore.standardDir, defaults: DefaultsStore = UserDefaults.desk, now: @escaping () -> Date = Date.init,
-         log: @escaping (String) -> Void = { NSLog("%@", $0) }) {
+         log: @escaping (String) -> Void = { NSLog("%@", $0) }, images: LauncherImages? = nil) {
+        self.images = images ?? LauncherImages(dir: dir.deletingLastPathComponent().appendingPathComponent("launcher", isDirectory: true))
         self.dir = dir
         self.defaults = defaults
         self.now = now
@@ -198,6 +210,19 @@ final class SavedDesignStore {
         let result = DeskDesignLibrary.add(list(), design)
         try save(design)
         for gone in result.removed { try? FileManager.default.removeItem(at: url(gone.id)) }
+        deleteImages(of: result.removed)
+    }
+
+    /// Every launcher image a saved design or the Launcher itself still names.
+    func launcherImagesInUse() -> Set<String> {
+        list().reduce(into: LauncherStore.read(defaults).images) { $0.formUnion($1.design.launcherNow.images) }
+    }
+
+    /// Deletes the launcher images only `gone` designs used (no remaining design and no current button uses them).
+    private func deleteImages(of gone: [SavedDesign]) {
+        guard !gone.isEmpty else { return }
+        let names = DeskDesignLibrary.imagesToDelete(gone: gone, remaining: list(), current: LauncherStore.read(defaults))
+        if !names.isEmpty { images.delete(names) }
     }
 
     // MARK: - The Apply path
@@ -294,6 +319,7 @@ final class SavedDesignStore {
         do { try FileManager.default.removeItem(at: url(id)) } catch {
             return SavedDesignResult(ok: false, message: "That did not work (\(type(of: error))).")
         }
+        deleteImages(of: [d])
         return SavedDesignResult(ok: true, message: "Deleted \(d.name).")
     }
 
@@ -325,6 +351,7 @@ extension DeskDesignLook {
                                 "weather_nickname": weatherNickname, "glow": glow, "glow_strength": glowStrength,
                                 "message_color": messageColor]
         if let font { o["font"] = font }
+        if let launcher { o["launcher"] = launcher.json() }
         return o
     }
 
@@ -335,13 +362,14 @@ extension DeskDesignLook {
                   plate: o["plate"] as? Bool ?? DeskPlate.defaultOn, shadow: o["shadow"] as? Bool ?? true,
                   weatherNickname: o["weather_nickname"] as? String ?? "", glow: o["glow"] as? Bool ?? false,
                   glowStrength: o["glow_strength"] as? Double ?? DeskGlow.defaultStrength,
-                  messageColor: o["message_color"] as? String ?? Self.defaultMessageColor)
+                  messageColor: o["message_color"] as? String ?? Self.defaultMessageColor,
+                  launcher: (o["launcher"] as? [String: Any]).map { LauncherModel.parse($0) })
     }
 }
 
 extension DeskDesignLook: Codable {
     private enum Key: String, CodingKey {
-        case layout, font, ink, plate, shadow, glow
+        case layout, font, ink, plate, shadow, glow, launcher
         case weatherNickname = "weather_nickname", glowStrength = "glow_strength", messageColor = "message_color"
     }
 
@@ -355,7 +383,16 @@ extension DeskDesignLook: Codable {
                   weatherNickname: try c.decodeIfPresent(String.self, forKey: .weatherNickname) ?? "",
                   glow: try c.decodeIfPresent(Bool.self, forKey: .glow) ?? false,
                   glowStrength: try c.decodeIfPresent(Double.self, forKey: .glowStrength) ?? DeskGlow.defaultStrength,
-                  messageColor: try c.decodeIfPresent(String.self, forKey: .messageColor) ?? Self.defaultMessageColor)
+                  messageColor: try c.decodeIfPresent(String.self, forKey: .messageColor) ?? Self.defaultMessageColor,
+                  launcher: Self.decodeLauncher(c))
+    }
+
+    /// The launcher as the Codable form keeps it (the model's JSON text), nil when absent. The saved file itself is
+    /// written by `jsonObject`, with the launcher as an object.
+    private static func decodeLauncher(_ c: KeyedDecodingContainer<Key>) -> LauncherModel? {
+        guard let text = try? c.decodeIfPresent(String.self, forKey: .launcher), let data = text.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) else { return nil }
+        return LauncherModel.parse(object)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -369,5 +406,6 @@ extension DeskDesignLook: Codable {
         try c.encode(glow, forKey: .glow)
         try c.encode(glowStrength, forKey: .glowStrength)
         try c.encode(messageColor, forKey: .messageColor)
+        if let launcher, let text = LauncherStore.text(launcher) { try c.encode(text, forKey: .launcher) }
     }
 }

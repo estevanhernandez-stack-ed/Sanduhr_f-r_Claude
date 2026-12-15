@@ -49,9 +49,11 @@ struct DeskDesignFixtureTests {
         let all = Self.expected()
         let installed = all["installed_fonts"] as! [String]
         let monitors = Self.monitors(all)
+        let images = Set(all["launcher_images"] as? [String] ?? [])
         let cases = all["cases"] as! [String: [String: Any]]
         for (file, want) in cases.sorted(by: { $0.key < $1.key }) {
-            let v = DeskDesign.validate(Self.design(file), context: DeskDesignContext(installedFonts: installed, monitors: monitors))
+            let v = DeskDesign.validate(Self.design(file), context: DeskDesignContext(installedFonts: installed, monitors: monitors,
+                                                                                  launcherImages: images))
             let detail = v.reasons.map(\.description).joined(separator: " | ")
             #expect(v.status.word == (want["status"] as! String), "\(file): status \(v.status.word): \(detail)")
             let wantReasons = (want["reasons"] as! [[String: String]]).map { DeskReason($0["field"]!, $0["message"]!) }
@@ -84,7 +86,7 @@ struct DeskDesignTests {
         #expect(DeskDesignHandoff.maxAge == 600)
         #expect(DeskDesign.maxJsonBytes == 128 * 1024)
         #expect(DeskAnswer.statuses == ["previewing", "applied", "rejected", "needs_font"])
-        #expect(DeskDesign.fields == ["name", "note", "layout", "weather", "font", "ink", "plate", "shadow", "glow"])
+        #expect(DeskDesign.fields == ["name", "note", "layout", "weather", "font", "ink", "plate", "shadow", "glow", "launcher"])
     }
 
     @Test func aGoodRequestIsAProposal() {
@@ -116,9 +118,9 @@ struct DeskDesignTests {
         let r = DeskDesignHandoff.decode(request(design: #"{"layout":{"clock":{"anchor":"ml","tilt":-10},"claude":{"anchor":"ml","tilt":12}}}"#), now: Self.now)
         #expect(r.kind == .refused)
         #expect(r.reasons.first?.message == "the pieces at ml share one slant; give clock and claude the same tilt")
-        let windows = DeskDesignHandoff.decode(request(design: #"{"launcher":{"buttons":[]},"layout":{"system":{"anchor":"tr"}}}"#), now: Self.now)
+        let windows = DeskDesignHandoff.decode(request(design: #"{"messages":{"lines":["Hi."]},"layout":{"system":{"anchor":"tr"}}}"#), now: Self.now)
         #expect(windows.kind == .refused)
-        #expect(Set(windows.reasons.map(\.field)) == ["launcher", "layout.system"])
+        #expect(Set(windows.reasons.map(\.field)) == ["messages", "layout.system"])
     }
 
     @Test func aFontTheMacLacksWaitsForIt() {
@@ -473,7 +475,7 @@ struct DeskStateExportTests {
         #expect(!text.contains("pinned message"))
         let s = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(Set(s.keys) == ["schema_version", "writer_version", "design", "pieces", "anchors", "fonts", "monitors",
-                                "shown", "message_color", "notch_text_color", "limits", "sprites"])
+                                "shown", "message_color", "notch_text_color", "limits", "sprites", "launcher", "sprite_packs"])
     }
 
     @Test func installedFamiliesAreValidNamesOnceEachAndCapped() {

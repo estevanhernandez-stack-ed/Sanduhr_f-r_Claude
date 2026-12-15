@@ -23,10 +23,13 @@ final class LauncherStore {
     func save(_ new: LauncherModel) {
         guard new != model else { return }
         model = new
-        if let data = try? JSONSerialization.data(withJSONObject: new.json(), options: [.sortedKeys]),
-           let text = String(data: data, encoding: .utf8) {
-            defaults.set(text, forKey: LauncherModel.key)
-        }
+        if let text = Self.text(new) { defaults.set(text, forKey: LauncherModel.key) }
+    }
+
+    /// The model as the one JSON string the Desk suite keeps (also what a design Apply writes).
+    static func text(_ model: LauncherModel) -> String? {
+        guard let data = try? JSONSerialization.data(withJSONObject: model.json(), options: [.sortedKeys]) else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 
     /// Reads the saved value again (the Desk suite changed under us: a design applied, Reset).
@@ -35,7 +38,7 @@ final class LauncherStore {
         if fresh != model { model = fresh }
     }
 
-    private static func read(_ defaults: DefaultsStore) -> LauncherModel {
+    static func read(_ defaults: DefaultsStore) -> LauncherModel {
         switch defaults.object(forKey: LauncherModel.key) {
         case let text as String:
             guard let data = text.data(using: .utf8), let object = try? JSONSerialization.jsonObject(with: data) else { return .empty }

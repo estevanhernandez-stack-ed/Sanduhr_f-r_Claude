@@ -1,0 +1,32 @@
+{
+  "launcher": {
+    "orientation": "column",
+    "buttons": [
+      {
+        "kind": "app",
+        "mac_target": "com.example.notes",
+        "label": "Notes"
+      },
+      {
+        "kind": "link",
+        "target": "https://example.com/docs",
+        "label": "Docs",
+        "glow": "#9AD7FF",
+        "image": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.png"
+      },
+      {
+        "kind": "app",
+        "mac_target": "com.example.pet",
+        "sprite": "hopper",
+        "behavior": "alive",
+        "runs_away": true,
+        "catch": 4
+      }
+    ]
+  },
+  "layout": {
+    "launcher": {
+      "anchor": "bl"
+    }
+  }
+}

@@ -189,11 +189,11 @@ struct DeskDesignReviewTests {
 
     @Test func aDesignThatBreaksARuleIsRefusedWithItsReasonsAndNeverHeld() throws {
         let w = World()
-        w.send("b1", #"{"launcher":{"buttons":[]},"layout":{"clock":{"wobble":1}}}"#)
+        w.send("b1", #"{"messages":{"lines":["Hi."]},"layout":{"clock":{"wobble":1}}}"#)
         #expect(try w.status() == "rejected")
         #expect(try w.reason() == nil)
         let fields = try #require(TJ.get(try w.result(), ["result", "reasons"])?.array).compactMap { TJ.get($0, ["field"])?.string }
-        #expect(fields.contains("launcher") && fields.contains("layout.clock"))
+        #expect(fields.contains("messages") && fields.contains("layout.clock"))
         #expect(w.handoff.pending == nil && w.suggested.isEmpty && w.host.calls.isEmpty)
     }
 

@@ -74,6 +74,8 @@ struct DeskDesignPreviewState: Equatable {
     /// The neon glow and its strength (2.49): a design that sets either, or turns the glow off through `shadow: true`.
     var glow: Bool?
     var glowStrength: Double?
+    /// The whole Launcher a design carries, drawn from memory.
+    var launcher: LauncherModel?
 }
 
 /// The Desk side of a review, behind a seam so the review's tests need no Desk window.
@@ -148,6 +150,8 @@ final class DeskDesignProposalHandoff {
     @ObservationIgnored private let defaults: DefaultsStore
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let installedFamilies: @MainActor () -> [String]
+    /// How an app button's bundle id resolves, for the review's "Not installed on this Mac" lines; tests inject their own.
+    @ObservationIgnored var launcherResolver: AppResolving = LaunchServicesResolver()
     /// The displays connected now (`DeskScreens.current()`); tests inject their own.
     @ObservationIgnored private let screens: @MainActor () -> [DeskScreenInfo]
     /// What the ink words auto and theme read now (the wallpaper and the widget theme's text color); tests inject their own.
@@ -222,7 +226,9 @@ final class DeskDesignProposalHandoff {
         let arrangement = DeskDesignLook.read(defaults).arrangement
         var displays: [String: DeskDisplay] = [:]
         for p in arrangement.pieces { displays[p.widget] = p.monitor }
-        return DeskDesignContext(installedFonts: installedFamilies(), monitors: screens(), displays: displays)
+        // get_desk's image names: the Launcher's own and every saved design's (a design may reuse them, never add one).
+        return DeskDesignContext(installedFonts: installedFamilies(), monitors: screens(), displays: displays,
+                                 launcherImages: designs.launcherImagesInUse())
     }
 
     // MARK: - The review
@@ -293,7 +299,8 @@ final class DeskDesignProposalHandoff {
         let screens = screens()
         let next = DeskDesignApply.merged(current, r.design, screens: screens, inkContext: inkContext(screens))
         return DeskDesignApply.changes(from: current, to: next, available: { [self] in fontInstalled($0) },
-                                       screens: screens, inkWord: DeskInkWord.word(of: r.design.ink))
+                                       screens: screens, inkWord: DeskInkWord.word(of: r.design.ink),
+                                       launcherResolver: launcherResolver)
     }
 
     /// What the banner shows for the pending design, nil with none.
@@ -331,6 +338,7 @@ final class DeskDesignProposalHandoff {
             if p.design.glow != nil { state.glowStrength = next.glowStrength }
         }
         if p.design.weatherNickname != nil { state.weatherNickname = next.weatherNickname }
+        if p.design.launcher != nil { state.launcher = next.launcher }
         return state
     }
 
@@ -380,7 +388,8 @@ final class DeskDesignProposalHandoff {
         let screens = screens()
         let next = DeskDesignApply.merged(current, p.design, screens: screens, inkContext: inkContext(screens))
         let changes = DeskDesignApply.changes(from: current, to: next, available: { [self] in fontInstalled($0) },
-                                              screens: screens, inkWord: DeskInkWord.word(of: p.design.ink))
+                                              screens: screens, inkWord: DeskInkWord.word(of: p.design.ink),
+                                              launcherResolver: launcherResolver)
         // The library first (a failure is logged and never stops the Apply: the undo snapshot below still protects it).
         designs.keepBefore(current, incomingName: p.design.name)
         DeskDesignApply.recordBefore(next, over: current, name: p.design.name, now: now(), in: defaults)
@@ -422,6 +431,7 @@ final class DeskDesignDeskHost: DeskDesignPreviewHost {
         preview.glow = state.glow
         preview.glowStrength = state.glowStrength
         preview.weatherNickname = state.weatherNickname
+        preview.launcher = state.launcher
         ink.showDeskDesignInk(state.ink)
     }
 

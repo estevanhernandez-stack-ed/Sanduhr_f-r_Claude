@@ -121,10 +121,12 @@ enum LauncherTarget {
 enum LauncherFormat {
     static let members: Set<String> = ["kind", "target", "mac_target", "image", "label", "glow", "sprite", "behavior", "runs_away", "catch"]
     static let maxSprite = 64
+    /// The members a button may have, as the shape reasons say them.
+    static let buttonMembers = "kind, target, mac_target, image, label, glow, sprite, behavior, runs_away and catch"
 
     /// Check one stored button. Returns the button when there are no reasons, else nil and every reason, with
     /// field paths like Windows (`<field>.kind`, `<field>.target`, ...).
-    static func check(button o: [String: Any], field: String) -> (LauncherButton?, [DeskReason]) {
+    static func check(button o: [String: Any], field: String, images: Set<String>? = nil) -> (LauncherButton?, [DeskReason]) {
         var r: [DeskReason] = []
         for bad in o.keys.filter({ !members.contains($0) }).sorted().prefix(3) {
             r.append(DeskReason(field, "unknown member '\(String(bad.prefix(20)))'; a button has kind, target, mac_target, image, label, glow, sprite, behavior, runs_away and catch"))
@@ -148,14 +150,14 @@ enum LauncherFormat {
 
         var image: String?
         if let raw = o["image"], !(raw is NSNull) {
-            if let n = string(raw), LauncherButton.isImageName(n) { image = n }
-            else { r.append(DeskReason(field + ".image", "must be a stored image name, or null; Claude cannot supply a new image")) }
+            if let n = string(raw), LauncherButton.isImageName(n), images?.contains(n) ?? true { image = n }
+            else { r.append(DeskReason(field + ".image", "must be the stored image name from get_desk, or null; Claude cannot supply a new image")) }
         }
         var label: String?
         if let raw = o["label"], !(raw is NSNull) {
             if let s = string(raw) {
                 if s.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }) { r.append(DeskReason(field + ".label", "must be one line, with no control characters")) }
-                else if s.trimmingCharacters(in: .whitespacesAndNewlines).count > LauncherButton.maxLabel { r.append(DeskReason(field + ".label", "must be at most \(LauncherButton.maxLabel) characters")) }
+                else if s.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count > LauncherButton.maxLabel { r.append(DeskReason(field + ".label", "must be at most \(LauncherButton.maxLabel) characters")) }
                 else { label = LauncherButton.normalizeLabel(s) }
             } else { r.append(DeskReason(field + ".label", "must be a string")) }
         }

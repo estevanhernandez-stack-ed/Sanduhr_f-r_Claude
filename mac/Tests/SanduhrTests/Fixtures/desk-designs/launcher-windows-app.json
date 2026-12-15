@@ -1,0 +1,16 @@
+{
+  "launcher": {
+    "buttons": [
+      {
+        "kind": "app",
+        "target": "Contoso.Notes_8wekyb3d8bbwe!App",
+        "label": "Notes"
+      },
+      {
+        "kind": "app",
+        "target": "Contoso.Notes_8wekyb3d8bbwe!App",
+        "mac_target": "com.example.notes"
+      }
+    ]
+  }
+}

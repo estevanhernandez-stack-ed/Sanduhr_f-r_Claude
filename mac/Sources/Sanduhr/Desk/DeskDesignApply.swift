@@ -21,6 +21,12 @@ struct DeskDesignLook: Equatable {
     /// The saved `messageColor` (Desk suite): one to four colors without the `#`, comma separated. A design that
     /// carries `ink` sets it to that ink, as its preview paints the message; absent in the suite reads as the default.
     var messageColor = defaultMessageColor
+    /// The Launcher (the `deskLauncher` suite key). `read` always has one; nil is a look from a saved design written
+    /// before designs carried it, and leaves the user's alone.
+    var launcher: LauncherModel? = nil
+
+    /// The launcher to compare and draw: none is no buttons.
+    var launcherNow: LauncherModel { launcher ?? .empty }
 
     static let defaultInk = "ffffff"
     static let defaultMessageColor = "9ad7ff"
@@ -35,7 +41,8 @@ struct DeskDesignLook: Equatable {
                  weatherNickname: DeskWeatherSettings.decode(defaults.object(forKey: DeskWeatherSettings.key) as? [String: Any]).nickname,
                  glow: defaults.object(forKey: DeskLook.glowKey) as? Bool ?? false,
                  glowStrength: defaults.object(forKey: DeskLook.glowStrengthKey) as? Double ?? DeskGlow.defaultStrength,
-                 messageColor: defaults.object(forKey: DeskLook.messageColorKey) as? String ?? defaultMessageColor)
+                 messageColor: defaults.object(forKey: DeskLook.messageColorKey) as? String ?? defaultMessageColor,
+                 launcher: LauncherStore.read(defaults))
     }
 
     /// The family the Desk draws in for this look (EsteFont Pro for a font never chosen or no longer installed).
@@ -83,6 +90,8 @@ enum DeskDesignApply {
         }
         mergeGlow(design.glow, into: &next)
         if let nick = design.weatherNickname { next.weatherNickname = Weather.normalizeNickname(nick) }
+        // Windows' `design.Launcher ?? launcher`: a design that carries one replaces the whole Launcher.
+        if let launcher = design.launcher { next.launcher = launcher }
         return next
     }
 
@@ -159,6 +168,10 @@ enum DeskDesignApply {
         if next.glowStrength != current.glowStrength { defaults.set(next.glowStrength, forKey: DeskLook.glowStrengthKey) }
         if next.messageColor != current.messageColor { defaults.set(next.messageColor, forKey: DeskLook.messageColorKey) }
         if next.weatherNickname != current.weatherNickname { writeNickname(next.weatherNickname, to: defaults) }
+        if next.launcherNow != current.launcherNow {
+            defaults.set(LauncherStore.text(next.launcherNow), forKey: LauncherModel.key)
+            LauncherStore.shared.reload()
+        }
     }
 
     /// Sets the nickname inside `desk_weather`, keeping the place and unit; an emptied suite value is removed.
@@ -186,6 +199,7 @@ enum DeskDesignApply {
         if next.glowStrength != current.glowStrength { keys.append(DeskLook.glowStrengthKey) }
         if next.messageColor != current.messageColor { keys.append(DeskLook.messageColorKey) }
         if next.weatherNickname != current.weatherNickname { keys.append(DeskWeatherSettings.key) }
+        if next.launcherNow != current.launcherNow { keys.append(LauncherModel.key) }
         return keys
     }
 
@@ -256,8 +270,10 @@ enum DeskDesignApply {
         /// Writes the saved values back (removing keys that were absent) and clears the snapshot; nothing else.
         func putBack(in store: DefaultsStore) {
             let known = [DeskArrangeMode.layoutKey, DeskFont.key, DeskLook.inkKey, DeskPlate.key, DeskLook.shadowKey,
-                         DeskLook.glowKey, DeskLook.glowStrengthKey, DeskLook.messageColorKey, DeskWeatherSettings.key]
+                         DeskLook.glowKey, DeskLook.glowStrengthKey, DeskLook.messageColorKey, DeskWeatherSettings.key,
+                         LauncherModel.key]
             for (k, v) in values where known.contains(k) { store.set(v is NSNull ? nil : v, forKey: k) }
+            if values[LauncherModel.key] != nil { LauncherStore.shared.reload() }
             store.set(nil, forKey: DeskDesignApply.beforeKey)
         }
 
@@ -279,7 +295,7 @@ enum DeskDesignApply {
     /// The "what changed" lines for the banner: one plain sentence per difference, pieces first (in the Desk's
     /// order), then the font, ink, plate and shadow. Windows' `Diff`, with this Mac's own names.
     static func changes(from a: DeskDesignLook, to b: DeskDesignLook, available: (String) -> Bool = DeskFont.isAvailable,
-                        screens: [DeskScreenInfo] = [], inkWord: String? = nil) -> [String] {
+                        screens: [DeskScreenInfo] = [], inkWord: String? = nil, launcherResolver: AppResolving? = nil) -> [String] {
         var lines: [String] = []
         for key in DeskArrangement.known {
             let name = DeskLayout.widgets.first { $0.key == key }?.name ?? key
@@ -338,10 +354,30 @@ enum DeskDesignApply {
         }
         if a.plate != b.plate { lines.append("\(DeskPlate.title): \(b.plate ? "on" : "off")") }
         if a.shadow != b.shadow { lines.append("\(DeskInkShadow.title): \(b.shadow ? "on" : "off")") }
+        lines.append(contentsOf: launcherLines(from: a.launcherNow, to: b.launcherNow, resolver: launcherResolver))
         if a.glow != b.glow { lines.append("\(glowTitle): \(a.glow ? "on" : "off") to \(b.glow ? "on" : "off")") }
         // A strength nobody can see (the glow is off after the change) is not a change worth a line.
         if b.glow, abs(a.glowStrength - b.glowStrength) > 1e-9 {
             lines.append("Glow strength: \(percent(a.glowStrength)) to \(percent(b.glowStrength))")
+        }
+        return lines
+    }
+
+    static let notInstalled = "Not installed on this Mac"
+
+    /// The Launcher's lines: what it becomes, then each app button this Mac cannot open ("Not installed on this Mac":
+    /// a Windows-only button has no Mac app, and an id that does not resolve is an app that is not here). Never a
+    /// refusal: the button is kept and draws dimmed. Buttons are named by position, so a label never shows here.
+    static func launcherLines(from a: LauncherModel, to b: LauncherModel, resolver: AppResolving?) -> [String] {
+        guard a != b else { return [] }
+        var lines: [String] = []
+        if b.isEmpty {
+            lines.append("Launcher: cleared")
+        } else {
+            lines.append("Launcher: \(b.buttons.count) button\(b.buttons.count == 1 ? "" : "s"), in a \(b.orientation.rawValue)")
+        }
+        if let resolver {
+            for i in LauncherClick.missing(b, resolver: resolver).sorted() { lines.append("Launcher, button \(i + 1): \(notInstalled)") }
         }
         return lines
     }
@@ -394,10 +430,12 @@ final class DeskDesignPreview {
     var glowStrength: Double?
     /// The weather nickname to draw ("" is the place's own name).
     var weatherNickname: String?
+    /// The whole Launcher a design under review would leave: drawn from memory, never saved.
+    var launcher: LauncherModel?
 
     var isShowing: Bool {
         layout != nil || font != nil || plate != nil || shadow != nil || glow != nil || glowStrength != nil
-            || weatherNickname != nil
+            || weatherNickname != nil || launcher != nil
     }
 
     /// The layout string to draw from: the preview's, else `saved`.
@@ -411,5 +449,6 @@ final class DeskDesignPreview {
         if glow != nil { glow = nil }
         if glowStrength != nil { glowStrength = nil }
         if weatherNickname != nil { weatherNickname = nil }
+        if launcher != nil { launcher = nil }
     }
 }
