@@ -82,6 +82,13 @@ enum DeskLookFit {
         return ink == words(design.ink ?? []) || ink == words(look.lightInk)
     }
 
+    /// The sentences for pieces a look shows that have nothing to draw yet, as Windows words them. Only the Launcher
+    /// here (the Mac has no weather or watchers needs line): "The Launcher needs buttons." for a look that places it.
+    static func needs(_ look: DeskReadyLook, launcherHasButtons: Bool) -> [String] {
+        let shows = look.design.layout?.contains { $0.piece == LauncherModel.widget && $0.hidden != true } ?? false
+        return shows && !launcherHasButtons ? ["The Launcher needs buttons."] : []
+    }
+
     // MARK: - Contrast
 
     /// WCAG relative luminance of `#rrggbb` (or `rrggbb`): sRGB linearized, weighted 0.2126, 0.7152, 0.0722.
@@ -163,7 +170,8 @@ enum DeskLookFit {
     private static func layoutMatches(_ arrangement: DeskArrangement, _ layout: [DeskPieceLayout]) -> Bool {
         let named = Set(layout.map(\.piece))
         // A piece the look does not name is none of its business, but one placed that the look hides is not its layout.
-        for key in DeskArrangement.known where !named.contains(key) && arrangement.placement(key) != nil { return false }
+        // The Launcher is the user's own: a look that does not name it never minds where it sits.
+        for key in DeskArrangement.known where !named.contains(key) && key != LauncherModel.widget && arrangement.placement(key) != nil { return false }
         for p in layout {
             guard let placed = arrangement.placement(p.piece) else {
                 if p.hidden == true { continue }

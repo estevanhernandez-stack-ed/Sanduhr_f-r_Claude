@@ -2820,6 +2820,43 @@ Two rules keep them true:
 - **A new network call needs a marker and, if it leaves the Mac, a row.** Mark the call site `// network: <id>` (an id from `NetworkDisclosure.all`, `your-browser` for an address handed to the browser, or `local` for a call that stays on the Mac) and, for a destination not listed, add a `NetworkRow`. `NetworkDisclosureTests` pins the inventory per file and fails otherwise; `integrations/tests/test_network_free.py` fails if the MCP server or the statusline imports a network module.
 - **A new MCP tool needs a row in `AgentConsents`.** `integrations/tests/test_agent_consents.py` holds the rows' tool names to the server's tool list, and `AgentConsentsTests` holds the switch keys to what the app reads.
 
+## The Launcher
+
+Oversized, Desk-styled buttons that open an installed app or an `https://` link. Settings, Launcher (anchor `desk-launcher`) adds,
+orders and edits them; the Desk draws them as the `launcher` piece, placed like any other under Where each piece sits.
+
+- **Rules.** Targets are apps and https links only: no folders, documents, scripts, arguments or command lines. One to eight
+  buttons, in a row (default) or a column. A label is up to 24 characters, control characters dropped; a glow is `#rrggbb`.
+  An app is a bundle id (ASCII letters, digits, `-` and `.`, at least two segments, at most 255 characters) that Launch
+  Services resolves to an `.app` under `/Applications`, `/System/Applications` or `~/Applications`; it is checked at save, at
+  preview and again at every click, and opened with `NSWorkspace.openApplication(at:configuration:)`, never with a path a design
+  or setting supplied. An app that is gone or moved draws dimmed ("Not installed on this Mac") and a click opens Settings,
+  Launcher at that button. A link is absolute `https://`, with a host, at most 2048 characters.
+- **Files.** `Models/Launcher.swift` (the model, the target rules and `LauncherFormat`, the one format Windows shares as
+  `desk_launcher`), `Models/LauncherLayout.swift` (the slot sizes and the fit, from Windows' `LauncherLayout`),
+  `Services/LauncherApps.swift` (Launch Services and icons), `Services/LauncherImages.swift` (picked images),
+  `Desk/LauncherStore.swift` (the saved model), `Desk/LauncherPieceView.swift` (the piece), `Views/LauncherSettings.swift`
+  with its app picker and link sheet. The buttons are one JSON string under `deskLauncher` in the Desk suite
+  (`com.626labs.sanduhr.desk`).
+- **Images.** A picked PNG (at most 1 MB, refused with a reason when it is not a real PNG, is animated or is too large) is
+  re-encoded to a 512 pixel square and stored as `~/Library/Application Support/Sanduhr/launcher/<sha256>.png`, mode 0600. A
+  button's file goes when the button does.
+- **Claude and the MCP.** `propose_desk` accepts a `launcher` object and the `launcher` layout piece; its shape rules are
+  mirrored in `sanduhr_mcp.py` and `DeskDesign.swift`, and the shared fixtures under `Tests/SanduhrTests/Fixtures/desk-designs/`
+  hold the cases both validators judge alike. `image` must be a name `get_desk` returned: Claude cannot supply a picture. A
+  Windows design whose app buttons carry only an AUMID applies, and each such button draws dimmed. `get_desk` returns the
+  launcher.
+- **Dashboard.** The Dashboard look places the Launcher at the bottom center, as Windows' Dashboard does, and hides the
+  meetings (Windows' Dashboard shows none). It is the one look that places the Launcher. A look reads as untouched whatever the
+  buttons are, and whether or not the piece is placed, unless the look places it itself. A look that shows the Launcher while it
+  has no buttons says "The Launcher needs buttons." on its card.
+- **Reset.** The history and records part removes the `launcher/` folder with the rest of Sanduhr's folder; the settings part
+  removes `deskLauncher` with the Desk preferences domain.
+- **Privacy.** `state.yaml`'s `launcher:` block is `buttons`, `roaming` and `guard`, counts and on/off only, never a target
+  or a label. Nothing is sent: a link opens in the browser on a click, and no icon or favicon is fetched.
+- **Smoke.** `smoke do launcher-test add-app|add-link|clear` puts a made-up TextEdit button or an example.com link in through
+  the store, and `scenarios/launcher.yaml` checks two `launcher_button` frames in `desk_frames`. The run clears them.
+
 ## Reset Sanduhr…
 
 Settings v2, slice 5 (item 72): About's last section opens a sheet (`Views/ResetSheet.swift`) that

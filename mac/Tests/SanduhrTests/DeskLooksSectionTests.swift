@@ -31,7 +31,10 @@ struct DeskLooksSectionTests {
             return DeskWallpaperReading(luminance: Dictionary(uniqueKeysWithValues: DeskLooksSectionTests.screens.map { ($0.id ?? "main", cells) }))
         }
 
-        func cards() -> [DeskLookCardModel] { DeskLookCardModel.cards(applier: applier, fit: applier.fit) }
+        var launcherHasButtons = false
+        func cards() -> [DeskLookCardModel] {
+            DeskLookCardModel.cards(applier: applier, launcherHasButtons: launcherHasButtons, fit: applier.fit)
+        }
         func card(_ id: String) throws -> DeskLookCardModel { try #require(cards().first { $0.id == id }) }
     }
 
@@ -49,6 +52,16 @@ struct DeskLooksSectionTests {
         let card = try r.card("editorial")
         #expect(card.note == "Uses its dark ink on your wallpaper.")
         #expect(card.accessibilityLabel == "Editorial look. A big serif clock, the rest kept small. Uses its dark ink on your wallpaper.")
+    }
+
+    @Test func dashboardCardSaysTheLauncherNeedsButtons() throws {
+        let r = Rig()
+        let empty = try r.card("dashboard")
+        #expect(empty.needs == ["The Launcher needs buttons."])
+        #expect(empty.accessibilityLabel.contains("The Launcher needs buttons."))
+        #expect(try r.card("fold").needs.isEmpty)
+        r.launcherHasButtons = true
+        #expect(try r.card("dashboard").needs.isEmpty)
     }
 
     @Test func labelWithNoNoteHasNoTrailingSpace() throws {

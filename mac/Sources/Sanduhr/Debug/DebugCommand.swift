@@ -111,6 +111,14 @@ enum DebugAction: Equatable {
     enum WatchTest: String, CaseIterable {
         case start, wait, pass, fail, clear
     }
+    /// A made-up Launcher button (Launcher part 1), through the store as Settings saves it: add-app puts in the
+    /// system's TextEdit, add-link an https link to example.com, clear removes every button. Held in the Desk suite
+    /// like a real one, so a run that adds one clears it again.
+    case launcherTest(LauncherTest)
+
+    enum LauncherTest: String, CaseIterable {
+        case addApp = "add-app", addLink = "add-link", clear
+    }
     /// A faked camera or microphone signal (item 67), shown through the indicators' own switches;
     /// off hands the indicator back to the real signal. Held in memory only.
     case avTest(AVTest, on: Bool)
@@ -167,7 +175,7 @@ enum DebugAction: Equatable {
     static let names = ["show-widget", "hide-widget", "settings", "settings-link", "settings-search", "close-settings", "refresh",
                         "test-alert", "pulse", "tool", "desk", "notch", "notch-pill", "just-the-desk", "setup", "sources", "notify", "drawers", "camera-light", "glow",
                         "look", "theme", "account", "usage", "whats-new", "close-whats-new",
-                        "tour", "tour-step", "close-tour", "watch-test", "av-test", "message-editor",
+                        "tour", "tour-step", "close-tour", "watch-test", "launcher-test", "av-test", "message-editor",
                         "desk-arrange", "hot-key", "reset", "mods-config", "widget-from-file", "widget-remove"]
 }
 
@@ -322,6 +330,11 @@ enum DebugLink {
                 return bad("watch-test needs arg=start, wait, pass, fail or clear")
             }
             return .success(.watchTest(test))
+        case "launcher-test":
+            guard let test = arg.flatMap({ DebugAction.LauncherTest(rawValue: $0.lowercased()) }) else {
+                return bad("launcher-test needs arg=add-app, add-link or clear")
+            }
+            return .success(.launcherTest(test))
         case "av-test":
             // "camera on", "mic off" (also "camera-on", "mic:off").
             let words = (arg ?? "").lowercased().split(whereSeparator: { " +-:_".contains($0) }).map(String.init)

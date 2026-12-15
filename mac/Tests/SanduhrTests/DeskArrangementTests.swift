@@ -407,6 +407,10 @@ struct DeskArrangementFrameTests {
           companion_pick: null
           companion_active: null
           file_install: null
+        launcher:
+          buttons: 0
+          roaming: 0
+          guard: false
         desk_arrange:
         """))
         #expect(YAMLEmitter.emit(DebugState.yaml(DebugStateInput())).contains("desk_pieces: []\n"))
