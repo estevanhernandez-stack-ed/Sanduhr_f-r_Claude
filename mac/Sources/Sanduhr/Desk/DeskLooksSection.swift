@@ -21,21 +21,26 @@ struct DeskLookCardModel: Equatable {
     let accessibilityLabel: String
     /// The first of the fit's notes (the font before the ink), nil when the look fits as designed.
     let note: String?
+    /// What the look shows that has nothing to draw yet ("The Launcher needs buttons."), after the note.
+    var needs: [String] = []
     let isCurrent: Bool
 
     /// The five cards, in the catalog's order, each fitted by `fit` (the applier's own fit, so a card says what a click
     /// does). The card for the look the Desk is untouched in is current.
     @MainActor
-    static func cards(applier: DeskLookApplier, fit: (DeskReadyLook) -> DeskLookFit.Result) -> [DeskLookCardModel] {
+    static func cards(applier: DeskLookApplier, launcherHasButtons: Bool = !LauncherStore.shared.model.isEmpty,
+                      fit: (DeskReadyLook) -> DeskLookFit.Result) -> [DeskLookCardModel] {
         let current = applier.currentLookID()
         return DeskReadyLooks.all.map { look in
             let note = fit(look).notes.first
             let isCurrent = look.id == current
             var label = "\(look.name) look. \(look.blurb)"
             if let note { label += " \(note)" }
+            let needs = DeskLookFit.needs(look, launcherHasButtons: launcherHasButtons)
+            for need in needs { label += " \(need)" }
             if isCurrent { label += " \(DeskLookCopy.onYourDesk)." }
             return DeskLookCardModel(id: look.id, name: look.name, blurb: look.blurb, accessibilityLabel: label,
-                                     note: note, isCurrent: isCurrent)
+                                     note: note, needs: needs, isCurrent: isCurrent)
         }
     }
 }
@@ -230,6 +235,7 @@ private struct DeskLookCaption: View {
             if let note = model.note {
                 Text(note).font(.caption2).foregroundStyle(.secondary)
             }
+            ForEach(model.needs, id: \.self) { Text($0).font(.caption2).foregroundStyle(.secondary) }
             if model.isCurrent {
                 Label(DeskLookCopy.onYourDesk, systemImage: "checkmark.circle.fill")
                     .font(.caption.weight(.semibold))

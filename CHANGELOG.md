@@ -59,6 +59,8 @@
 
 - **Claude can read the saved designs.** `get_desk` now returns `designs`: each saved design's id, name, pinned flag and applied time, newest first. It never includes a design's contents, and the list is empty when none are saved.
 
+- **The Launcher.** Oversized Desk buttons that open an app or an `https://` link, placed like any other Desk piece. Add up to eight in Settings ▸ Launcher: pick an installed app or type a link, give it a label and a glow, and choose your own image for it. An app that is no longer installed draws dimmed and a click takes you to its button in Settings. Claude's designs can carry a Launcher, and the Dashboard look places one at the bottom center (its meetings move off the Desk, as on Windows). Nothing is sent: a link opens in your browser only when you click it.
+
 ### Changed
 
 - **Settings is grouped as on Windows 5.0.** The sidebar has six groups: General and Privacy; Agents (Accounts, Claude Code, Mods & Config, Notifications); Pacing & usage (Usage, Alerts); Desktop; Widget; Help. The Claude Code group is gone, and search lists pages in the new order. Every page keeps its link and its name.

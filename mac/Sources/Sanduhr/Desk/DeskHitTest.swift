@@ -37,6 +37,10 @@ struct DeskElement: Equatable {
         /// The claude line, the account name inside it keeping its own click. Only while the
         /// switch is on: a plain click does nothing, a two-finger click opens the shared menu.
         case claudeLine = "claude_line"
+        /// One button of the Launcher (key: its index, "0" to "7"). Always takes clicks, whatever
+        /// DeskPieceClicks says, like now playing: a click opens its app or link, a two-finger click
+        /// opens the shared menu with Launcher Settings…. The space between buttons passes clicks on.
+        case launcherButton = "launcher_button"
     }
 
     var kind: Kind
@@ -64,7 +68,7 @@ enum DeskHitTest {
     /// First match wins, in this order: the small targets sit inside or beside the big ones.
     /// The clock, the message and the claude line come last: the account name sits inside the line.
     static let priority: [DeskElement.Kind] = [.meetingRow, .note, .account, .meterRow, .meters, .watcher, .avIndicators, .nowPlayingNext, .nowPlaying,
-                                               .clock, .message, .claudeLine]
+                                               .launcherButton, .clock, .message, .claudeLine]
 
     /// How far past its frame each kind still takes the click, in points (horizontal, vertical):
     /// a little slack, so the gaps between letters and the line above or below still count.
@@ -76,6 +80,8 @@ enum DeskHitTest {
         // The line sits one column gap (10) above the meters, whose slack is 6.
         case .claudeLine: return CGSize(width: 8, height: 2)
         case .nowPlayingNext: return CGSize(width: 4, height: 4)
+        // No slack: the gap between buttons is the desktop's (LauncherLayout.button(at:) does the same).
+        case .launcherButton: return .zero
         case .meters, .meetings: return CGSize(width: 8, height: 6)
         }
     }
@@ -132,7 +138,7 @@ enum DeskHitTest {
     /// the clock, the message and the claude line while they take clicks.
     static func hasSharedMenu(_ element: DeskElement?) -> Bool {
         switch element?.kind {
-        case .meetingRow, .note, .account, .clock, .message, .claudeLine: return true
+        case .meetingRow, .note, .account, .clock, .message, .claudeLine, .launcherButton: return true
         default: return false
         }
     }
@@ -202,6 +208,10 @@ enum DeskElements {
         /// The claude line draws something: the line, or a switch's note on its own.
         var claudeLineDrawn = false
         var claudeLineFrame: CGRect = .zero
+        /// How many Launcher buttons draw (the piece is placed and has buttons), and each one's
+        /// frame by index. Always click areas: DeskPieceClicks does not gate them.
+        var launcherCount = 0
+        var launcherFrames: [Int: CGRect] = [:]
     }
 
     /// Every element DeskView draws, block before its rows, frames as reported (.zero when none
@@ -249,6 +259,11 @@ enum DeskElements {
         }
         if input.avStrip {
             out.append(DeskElement(kind: .avIndicators, key: "strip", frame: input.stripAVFrame))
+        }
+        if input.placed.contains(LauncherModel.widget) {
+            for i in 0..<input.launcherCount {
+                out.append(DeskElement(kind: .launcherButton, key: String(i), frame: input.launcherFrames[i] ?? .zero))
+            }
         }
         if input.piecesTakeClicks {
             if input.placed.contains("clock") {
@@ -413,6 +428,7 @@ enum DeskPieceClicks {
         switch kind {
         case .clock: return (SettingsSection.deskLook.linkTitle, .deskLook)
         case .message: return ("Edit Messages…", .message)
+        case .launcherButton: return ("Launcher Settings…", .launcher)
         default: return nil
         }
     }

@@ -114,7 +114,7 @@ struct DeskArrangementHideShowTests {
         a.hide("clock")
         #expect(a.string == "message:tl meters:bl:0.8 meetings:bl")
         #expect(a.string == DeskLayout.placing("clock", in: "", layout: "message:tl clock:tr:1.2 meters:bl:0.8 meetings:bl"))
-        #expect(a.hidden == ["clock", "claude", "nowPlaying", "telemetry", "weather", "watchers", "companion"])
+        #expect(a.hidden == ["clock", "claude", "nowPlaying", "telemetry", "weather", "watchers", "companion", "launcher"])
         // Hiding a hidden piece changes nothing.
         a.hide("watchers")
         #expect(a.string == "message:tl meters:bl:0.8 meetings:bl")
@@ -156,7 +156,7 @@ struct DeskArrangementHideShowTests {
         #expect(DeskArrangement("toaster:tr").placesNothing)
         #expect(!DeskArrangement("clock:bl").placesNothing)
         #expect(DeskArrangement("").hidden == DeskArrangement.known)
-        #expect(DeskArrangement(DeskLayout.standard).hidden == ["meters", "nowPlaying", "telemetry", "weather", "watchers", "companion"])
+        #expect(DeskArrangement(DeskLayout.standard).hidden == ["meters", "nowPlaying", "telemetry", "weather", "watchers", "companion", "launcher"])
     }
 }
 
@@ -407,6 +407,10 @@ struct DeskArrangementFrameTests {
           companion_pick: null
           companion_active: null
           file_install: null
+        launcher:
+          buttons: 0
+          roaming: 0
+          guard: false
         desk_arrange:
         """))
         #expect(YAMLEmitter.emit(DebugState.yaml(DebugStateInput())).contains("desk_pieces: []\n"))

@@ -1,0 +1,10 @@
+{
+  "launcher": {
+    "buttons": [
+      {
+        "kind": "link",
+        "target": "http://example.com"
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "launcher": {
+    "buttons": [
+      3,
+      {
+        "kind": "app"
+      }
+    ]
+  }
+}

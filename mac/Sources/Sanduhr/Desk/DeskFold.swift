@@ -161,6 +161,7 @@ extension DeskElement {
         case .watcher: return key == "strip" ? nil : "watchers"
         case .clock: return "clock"
         case .message: return "message"
+        case .launcherButton: return LauncherModel.widget
         case .nowPlayingNext, .avIndicators: return nil
         }
     }

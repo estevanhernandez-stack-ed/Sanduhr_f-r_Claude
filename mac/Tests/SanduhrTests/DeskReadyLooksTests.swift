@@ -44,14 +44,14 @@ struct DeskReadyLooksTests {
             Placed("nowPlaying", .bl, 0.8, 0), Placed("meetings", .bl, 0.8, 0)]),
         Expected(id: "dashboard", font: "", ink: ["#eef2f7"], lightInk: ["#1e2530"], shadow: true, glow: .off, placed: [
             Placed("clock", .tr, 1.0, 0), Placed("meters", .mr, 1.0, 0, .ring), Placed("telemetry", .mr, 1.0, 0, .ring),
-            Placed("watchers", .br, 1.0, 0), Placed("meetings", .bc, 1.0, 0)]),
+            Placed("watchers", .br, 1.0, 0), Placed("launcher", .bc, 1.0, 0)]),
     ]
 
     @Test func idsAreTheSevenInOrder() {
         #expect(DeskReadyLooks.all.map(\.id) == ["fold", "ice", "terminal", "editorial", "marquee", "quiet-corner", "dashboard"])
         #expect(DeskReadyLooks.all.map(\.name) == ["Fold", "Ice", "Terminal", "Editorial", "Marquee", "Quiet corner", "Dashboard"])
         #expect(DeskReadyLooks.look("ice")?.blurb == "Handwriting in a cold gradient.")
-        #expect(DeskReadyLooks.look("dashboard")?.blurb == "Rings, watchers and meetings on plates.")
+        #expect(DeskReadyLooks.look("dashboard")?.blurb == "Rings, watchers and a launcher on plates.")
         #expect(DeskReadyLooks.look("marquee")?.name == "Marquee")
         #expect(DeskReadyLooks.look("nope") == nil)
         #expect(DeskReadyLooks.all.allSatisfy { $0.blurb.hasSuffix(".") && !$0.blurb.isEmpty })
@@ -69,9 +69,21 @@ struct DeskReadyLooksTests {
     @Test func everyLookNamesEveryPiece() {
         for look in DeskReadyLooks.all {
             let named = (look.design.layout ?? []).map(\.piece)
-            #expect(Set(named) == Set(Self.pieces) && named.count == Self.pieces.count, "\(look.id)")
-            #expect(Set(Self.pieces) == Set(DeskArrangement.known))
+            // Dashboard is the one look that places the Launcher (its buttons stay the user's own); no other look
+            // names it, shown or hidden.
+            let others = named.filter { $0 != "launcher" }
+            #expect(Set(others) == Set(Self.pieces) && others.count == Self.pieces.count, "\(look.id)")
+            #expect(named.contains("launcher") == (look.id == "dashboard"), "\(look.id) launcher")
+            #expect(Set(Self.pieces).union(["launcher"]) == Set(DeskDesign.pieces))
         }
+    }
+
+    @Test func dashboardPlacesTheLauncher() throws {
+        let d = try #require(DeskReadyLooks.look("dashboard")).design
+        let l = try #require(d.layout?.first { $0.piece == "launcher" })
+        #expect(l.hidden != true && l.anchor == .bc && l.size == 1.0 && l.tilt == 0)
+        // Windows' Dashboard shows no meetings.
+        #expect(d.layout?.first { $0.piece == "meetings" }?.hidden == true)
     }
 
     @Test func noMustNots() {

@@ -24,6 +24,8 @@ struct DeskFrames: Equatable {
     var clockFrame: CGRect = .zero
     var messageFrame: CGRect = .zero
     var claudeLineFrame: CGRect = .zero
+    /// Each Launcher button's frame, by index (LauncherPieceView reports them).
+    var launcherFrames: [Int: CGRect] = [:]
     /// Each slanted stack this window draws: its tilt and top left, by anchor, in the same main
     /// window coordinates (DeskFoldStack moves another window's by its offset). Two windows' stacks
     /// at one anchor keep their own (2.45).
@@ -35,6 +37,7 @@ struct DeskFrames: Equatable {
     func watchedBlocks(piecesTakeClicks: Bool) -> [CGRect] {
         [metersFrame, accountFrame, noteFrame, meetingsFrame, nowPlayingFrame, stripFrame, stripNextFrame,
          watchersFrame, stripWatcherFrame, stripAVFrame]
+            + Array(launcherFrames.values)
             + (piecesTakeClicks ? [clockFrame, messageFrame, claudeLineFrame] : [])
     }
 }
@@ -57,6 +60,7 @@ extension DeskElements.Input {
         clockFrame = f.clockFrame
         messageFrame = f.messageFrame
         claudeLineFrame = f.claudeLineFrame
+        launcherFrames = f.launcherFrames
     }
 }
 

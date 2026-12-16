@@ -344,7 +344,7 @@ struct DebugStateTests {
         let yaml = YAMLEmitter.emit(DebugState.yaml(s))
         let keys = yaml.split(separator: "\n").filter { !$0.hasPrefix(" ") && !$0.hasPrefix("-") }
             .map { String($0.split(separator: ":")[0]) }
-        #expect(keys == ["desk_enabled", "desk_running", "layout", "desk_pieces", "companion", "widgets", "desk_arrange", "desk", "notch", "has_notch",
+        #expect(keys == ["desk_enabled", "desk_running", "layout", "desk_pieces", "companion", "widgets", "launcher", "desk_arrange", "desk", "notch", "has_notch",
                          "notch_pill", "notch_left", "notch_right", "notch_strip", "camera_in_use", "camera_light", "now_playing", "now_playing_idle", "notch_shows", "widget_visible", "widget_visibility",
                          "menu_bar", "menu_bar_item", "settings_open", "settings_section", "settings_anchor", "settings_anchor_visible", "usage_page", "meters", "widget_warnings", "hidden_limits",
                          "temporary_limits", "silenced_limits", "meetings_count", "desk_frames", "desk_frames_ok", "desk_frames_problem", "desk_piece_clicks", "desk_plate", "desk_under_icons", "oled_care", "dock", "alerts",
@@ -580,6 +580,36 @@ struct DebugStateTests {
         s.deskLook = DeskLookDebug(glow: true, glowStrength: 0.8, look: "marquee", lookLine: "Marquee is on your Desk.", designsCount: 3)
         let yaml = YAMLEmitter.emit(DebugState.yaml(s))
         #expect(yaml.contains("\ndesk:\n  glow: true\n  glow_strength: 0.8\n  look: marquee\n  look_line: Marquee is on your Desk.\n  designs_count: 3\n"))
+    }
+
+    /// Part 1 of the Launcher: `launcher:` is counts and on/off only, never a target or a label.
+    @Test func snapshotCountsOnly() {
+        let rest = YAMLEmitter.emit(DebugState.yaml(DebugStateInput()))
+        #expect(rest.contains("\nlauncher:\n  buttons: 0\n  roaming: 0\n  guard: false\n"))
+        let model = LauncherModel(orientation: .row, buttons: [
+            LauncherButton(kind: .link, target: "https://example.com/private-path", label: "Secret label"),
+            LauncherButton(kind: .app, macTarget: "com.example.Hidden"),
+        ])
+        var s = DebugStateInput()
+        s.launcher = LauncherDebug(model: model)
+        #expect(s.launcher == LauncherDebug(buttons: 2, roaming: 0, guard: false))
+        let yaml = YAMLEmitter.emit(DebugState.yaml(s))
+        #expect(yaml.contains("\nlauncher:\n  buttons: 2\n  roaming: 0\n  guard: false\n"))
+        for secret in ["private-path", "Secret label", "com.example.Hidden", "example.com"] {
+            #expect(!yaml.contains(secret), "\(secret)")
+        }
+    }
+
+    @Test func launcherTestHookParses() {
+        #expect(DebugAction.names.contains("launcher-test"))
+        for (word, want) in [("add-app", DebugAction.LauncherTest.addApp), ("ADD-LINK", .addLink), ("clear", .clear)] {
+            guard case .success(.launcherTest(let got)) = DebugLink.action("launcher-test", arg: word) else {
+                Issue.record("launcher-test arg=\(word) should parse"); continue
+            }
+            #expect(got == want)
+        }
+        guard case .failure = DebugLink.action("launcher-test", arg: nil) else { Issue.record("no arg should fail"); return }
+        guard case .failure = DebugLink.action("launcher-test", arg: "add-folder") else { Issue.record("bad arg should fail"); return }
     }
 
     @Test func emptyState() {

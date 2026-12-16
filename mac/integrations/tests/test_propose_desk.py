@@ -106,7 +106,8 @@ class SharedFixtures(unittest.TestCase):
             with self.subTest(name=name):
                 with open(os.path.join(DESIGNS, name), encoding="utf-8") as f:
                     design = json.load(f)
-                v = mcp.design_validate(design, expected["installed_fonts"], expected["monitors"])
+                v = mcp.design_validate(design, expected["installed_fonts"], expected["monitors"],
+                                       launcher_images=expected.get("launcher_images"))
                 self.assertEqual(v["status"], want["status"])
                 self.assertEqual(v["reasons"], want["reasons"])
                 self.assertEqual(v["fonts"], want["fonts"])
@@ -192,7 +193,7 @@ class GetDesk(Base):
         self.assertEqual(r["writer_version"], "2.37.0")
         self.assertEqual(r["design"]["font"], "EsteFont Pro")
         self.assertEqual(r["design"]["layout"]["clock"]["anchor"], "bl")
-        self.assertEqual(len(r["pieces"]), 10)
+        self.assertEqual(len(r["pieces"]), 11)
         self.assertEqual(len(r["anchors"]), 8)
         self.assertEqual(r["fonts"]["installed"][1], "Caveat")
         self.assertEqual(r["shown"], ["clock", "claude"])
@@ -306,12 +307,10 @@ class ProposeRefusals(Base):
 
     def test_what_only_windows_has_is_refused_with_a_reason_never_dropped(self):
         cases = (
-            ({"launcher": {"buttons": []}}, "launcher", "Windows only"),
             ({"messages": {"lines": ["Hello."]}}, "messages", "propose_desk_messages"),
             ({"looks": []}, "looks", "propose_now_playing_looks"),
             ({"theme": {"name": "x"}}, "theme", "propose_theme"),
             ({"layout": {"system": {"anchor": "tr"}}}, "layout.system", "not a Desk piece"),
-            ({"layout": {"launcher": {"anchor": "tr"}}}, "layout.launcher", "no Launcher"),
             ({"layout": {"glow": {}}}, "layout.glow", "no glow piece"),
         )
         for design, field, needle in cases:
@@ -435,7 +434,7 @@ class ProposeGlow(Base):
         self.assertEqual(self.propose({"glow": True, "shadow": False})["status"], "queued")
 
     def test_the_fields_the_schema_and_the_windows_piece_refusal(self):
-        self.assertEqual(mcp.DESIGN_FIELDS[-1], "glow")
+        self.assertIn("glow", mcp.DESIGN_FIELDS)
         tool = next(t for t in mcp.TOOLS if t["name"] == "propose_desk")
         glow = tool["inputSchema"]["properties"]["design"]["properties"]["glow"]
         self.assertEqual(glow["type"], ["boolean", "number"])
@@ -565,7 +564,7 @@ class Displays(Base):
         propose = [t for t in mcp.TOOLS if t["name"] == "propose_desk"][0]
         self.assertIn("monitors", read)
         self.assertNotIn("no monitors", read)
-        self.assertIn("no wallpaper summary, Launcher or direct-change switch", read)
+        self.assertIn("no wallpaper summary or direct-change switch", read)
         self.assertIn("from get_desk monitors", propose["description"])
         self.assertIn("monitor: main|all", propose["inputSchema"]["properties"]["design"]["properties"]["layout"]["description"])
 

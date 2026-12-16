@@ -412,7 +412,7 @@ MOTION_GUIDE = (
     "uploaded.")
 
 # get_desk and propose_desk (2.37.0): Windows' tool names and schemas, with the guide text cut to what the
-# Mac Desk has (no wallpaper summary, Launcher or direct-change switch).
+# Mac Desk has (no wallpaper summary or direct-change switch).
 DESIGN_GUIDE_READ = (
     "Read the user's Desk before designing it. The Desk is what Sanduhr draws on the Mac desktop: a clock, Claude "
     "usage, a handwritten message and other pieces, each placed at one of eight anchors (tl tc tr ml mr bl bc br) "
@@ -428,8 +428,10 @@ DESIGN_GUIDE_READ = (
     "message_color and notch_text_color (hex colors, read-only: propose_desk does not change them), limits and "
     "sprites (each sprite made here: id, name, frame_w, frame_h and cells, never its image; propose_sprite_motion uses it) "
     "and designs (the saved designs: id, name, pinned and applied_at, newest first, never a design's contents; an empty "
-    "list when none are saved). "
-    "The Mac Desk has no wallpaper summary, Launcher or direct-change switch, so those "
+    "list when none are saved), launcher (the user's Launcher: orientation and each button's kind, target, mac_target, image "
+    "(a stored image name, which a design may reuse), label, glow, sprite, behavior, runs_away and catch) and sprite_packs "
+    "(every installed sprite pack, the catalog's included: id and name; a button's sprite is one of these ids). "
+    "The Mac Desk has no wallpaper summary or direct-change switch, so those "
     "keys are never here, and propose_desk cannot judge a hex ink against the wallpaper: choose an ink that reads on "
     "what the user has, or send the word auto. Call this before propose_desk and design from what it says. status no_data with reason "
     "missing means Sanduhr is not running or has not written the Desk state yet.")
@@ -464,8 +466,15 @@ DESIGN_GUIDE_PROPOSE = (
     "one or the other, so glow on with shadow: true in one design is refused, and turning the glow on turns the "
     "shadow off); weather {nickname} (up to 24 characters, shown on the Desk's weather piece instead of the place's "
     "name, \"\" for the place's own name; the city and the unit stay the user's to choose in Settings, Weather). "
+    "launcher {orientation: row|column, buttons: up to 8 of {kind: app|link, target, mac_target, image, label, glow, sprite, behavior, runs_away, catch}} "
+    "replaces the user's whole Launcher: an app button names its Mac app by mac_target (a bundle id such as com.apple.Notes; "
+    "target is a Windows app id and may ride along so one design serves both machines), a link button has an https target; "
+    "image must be a stored image name from get_desk launcher, or null (Claude cannot supply a new image); label is up to 24 "
+    "characters and glow a #rrggbb color; sprite is an id from get_desk sprite_packs, and behavior (still, alive or active), "
+    "runs_away (true) and catch (1 to 5, only with runs_away) need a sprite. The review lists an app button this Mac lacks as "
+    "Not installed on this Mac; it draws dimmed and is never a refusal. Place the launcher piece with layout.launcher. "
     "The Mac refuses, with a reason and nothing written, what only Windows has: "
-    "the launcher and glow pieces, the launcher field, the messages, looks and theme fields (send message lines with propose_desk_messages, song "
+    "the glow piece, the messages, looks and theme fields (send message lines with propose_desk_messages, song "
     "looks with propose_now_playing_looks and a widget theme with propose_theme). The server checks before anything is sent: every field's shape and range, the tilt of "
     "each stack, the style words and that a monitor id is a display connected now. status rejected comes with reasons, each {field, message}: fix those fields "
     "and call again; nothing was written. Otherwise Sanduhr draws the design live on the desktop with a bar on "
@@ -859,7 +868,8 @@ TOOLS += [
                         "shadow": {"type": "boolean"},
                         "glow": {"type": ["boolean", "number"], "minimum": 0.2, "maximum": 1.0,
                                  "description": "The neon glow on the Desk's ink: false is off, true is on at the strength already set, a number from 0.2 to 1.0 is on at that strength. A glow in the ink's own colors, so a gradient glows as its gradient. Not with shadow: true in the same design: send one of them (turning the glow on turns the shadow off)."},
-                        "launcher": {"type": "object", "description": "Windows only: refused here with a reason."},
+                        "launcher": {"type": "object",
+                                     "description": "{orientation: row|column, buttons: up to 8 of {kind: app|link, target, mac_target (a bundle id, for an app), image (a stored image name from get_desk, or null), label (24 characters), glow (#rrggbb), sprite (an id from get_desk sprite_packs), behavior: still|alive|active, runs_away: true, catch: 1-5}}. Replaces the whole Launcher. behavior, runs_away and catch need a sprite; catch needs runs_away."},
                         "messages": {"type": "object", "description": "Not part of a Mac design: refused here with a reason (use propose_desk_messages)."},
                         "looks": {"type": "array", "description": "Not part of a Mac design: refused here with a reason (use propose_now_playing_looks)."},
                         "theme": {"type": "object", "description": "Not part of a Mac design: refused here with a reason (use propose_theme)."},
@@ -4002,14 +4012,14 @@ def build_propose_sprite_motion(args, now=None, paths=None, wait=MOTION_WAIT_SEC
 # A port of the Mac subset of Windows' DeskDesign.Parse and Validate (Core), ToolLogic.Desk.cs and the two
 # tools' entries; the app's Swift DeskDesign and DeskDesignValidator are the third copy, and
 # Tests/SanduhrTests/Fixtures/desk-designs/ holds the designs both this file and the Swift build are held
-# to. Rules and messages are Windows' where the field exists on the Mac. What only Windows has (the launcher
-# and glow pieces, the launcher, messages, looks and theme fields) is refused with a reason, never dropped.
+# to. Rules and messages are Windows' where the field exists on the Mac. What only Windows has (the glow
+# piece, the messages, looks and theme fields) is refused with a reason, never dropped.
 # The ink words auto, light, dark and theme are accepted and sent as the one lowercase word; the app resolves
 # the word to a hex ink when the design is previewed and applied. This server never
 # changes the Desk: it validates, queues desk-request.json and waits for desk-result.json.
 
 DESIGN_ARGS = ("design", "name", "note")
-DESIGN_FIELDS = ("name", "note", "layout", "weather", "font", "ink", "plate", "shadow", "glow")
+DESIGN_FIELDS = ("name", "note", "layout", "weather", "font", "ink", "plate", "shadow", "glow", "launcher")
 DESIGN_GLOW_MIN = 0.2
 DESIGN_GLOW_MAX = 1.0
 DESIGN_NAME_MAX = 40
@@ -4018,7 +4028,7 @@ DESIGN_FONT_FAMILY_MAX = 64
 DESIGN_MAX_PIECES = 16
 DESIGN_WEATHER_NICKNAME_MAX = 24
 DESIGN_PIECES = ("message", "clock", "claude", "meters", "nowPlaying", "telemetry", "weather", "watchers", "meetings",
-                 "companion")
+                 "companion", "launcher")
 DESIGN_ANCHORS = ("tl", "tc", "tr", "ml", "mr", "bl", "bc", "br")
 DESIGN_STYLE_PIECES = ("claude", "meters", "telemetry")
 DESIGN_STYLES = ("bar", "slim", "ring", "ticks")
@@ -4034,7 +4044,7 @@ DESIGN_BUNDLED_FONTS = ("EsteFont Pro", "EsteFont 26")
 DESIGN_LINK_MAX = 2048
 DESIGN_ANSWER_STATUSES = ("previewing", "applied", "rejected", "needs_font")
 DESIGN_STATE_KEYS = ("design", "pieces", "anchors", "fonts", "monitors", "shown", "message_color", "notch_text_color",
-                     "limits", "sprites")
+                     "limits", "sprites", "launcher", "sprite_packs")
 DESIGN_MONITOR_ID_MAX = 300
 DESIGNS_DIR = "designs"
 DESIGNS_MAX_FILES = 200
@@ -4042,13 +4052,11 @@ DESIGNS_MAX_FILE_BYTES = 1024 * 1024
 DESIGN_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 DESIGN_INK_WORDS = ("auto", "light", "dark", "theme")
 DESIGN_WINDOWS_ONLY_FIELDS = {
-    "launcher": "is Windows only: the Mac Desk has no Launcher piece",
     "messages": "is not part of a Mac Desk design; send message lines with propose_desk_messages",
     "looks": "is not part of a Mac Desk design; send song looks with propose_now_playing_looks",
     "theme": "is not part of a Mac Desk design; send a widget theme with propose_theme",
 }
 DESIGN_WINDOWS_ONLY_PIECES = {
-    "launcher": "is a Windows piece; the Mac Desk has no Launcher",
     "glow": "is a Windows piece; the Mac Desk has no glow piece",
 }
 
@@ -4429,7 +4437,232 @@ def design_parse_glow(node, shadow, reasons):
     return glow
 
 
-def design_parse(node, monitors=None, current=None):
+# -- the launcher in a design: a mirror of the Swift LauncherFormat (Models/Launcher.swift) and of Windows'
+# ParseLauncher / ParseButton, with the Mac's members (mac_target, sprite, behavior, runs_away, catch).
+LAUNCHER_MAX_BUTTONS = 8
+LAUNCHER_MAX_LABEL = 24
+LAUNCHER_MEMBERS = ("kind", "target", "mac_target", "image", "label", "glow", "sprite", "behavior", "runs_away", "catch")
+LAUNCHER_BUTTON_LIST = "kind, target, mac_target, image, label, glow, sprite, behavior, runs_away and catch"
+LAUNCHER_BEHAVIORS = ("still", "alive", "active")
+LAUNCHER_DEFAULT_CATCH = 3
+LAUNCHER_IMAGE_RE = re.compile(r"^[0-9a-f]{16,64}\.png$")
+LAUNCHER_SPRITE_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+LAUNCHER_IMAGE_MESSAGE = "must be the stored image name from get_desk, or null; Claude cannot supply a new image"
+
+
+def launcher_is_control(c):
+    return unicodedata.category(c) == "Cc"
+
+
+def launcher_bundle_id_problem(bundle_id):
+    """LauncherTarget.validateBundleID: None is ok, else the reason."""
+    if not bundle_id:
+        return "Choose an app."
+    if len(bundle_id.encode("utf-8", "surrogatepass")) > 255:
+        return "That app ID is too long."
+    if not re.fullmatch(r"[A-Za-z0-9.-]+", bundle_id):
+        return "An app ID has letters, digits, - and . only."
+    parts = bundle_id.split(".")
+    if len(parts) < 2:
+        return "An app ID has at least two parts, like com.example.app."
+    if any(not p for p in parts):
+        return "An app ID has no empty part."
+    return None
+
+
+def launcher_windows_target_problem(target):
+    if not target:
+        return "Choose an app."
+    if len(u16(target)) // 2 > 260:
+        return "That app ID is too long."
+    if any(launcher_is_control(c) for c in target):
+        return "An app ID has no control characters."
+    return None
+
+
+def launcher_glow(raw):
+    """normalizeGlow: #rrggbb lowercase from 3 or 6 hex digits (with or without #), else None."""
+    if not isinstance(raw, str):
+        return None
+    t = raw.strip()
+    if t.startswith("#"):
+        t = t[1:]
+    if not t or not re.fullmatch(r"[0-9a-fA-F]+", t):
+        return None
+    t = t.lower()
+    if len(t) == 3:
+        return "#" + "".join(c * 2 for c in t)
+    return "#" + t if len(t) == 6 else None
+
+
+def launcher_int(v):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    if isinstance(v, float) and not (math.isfinite(v) and v == round(v)):
+        return None
+    return int(v) if abs(v) < 1e9 else None
+
+
+def launcher_optional_string(node, key, field, r):
+    v = node.get(key)
+    if v is None:
+        return None
+    if isinstance(v, str):
+        return v
+    r.append(design_reason(field, "must be a string"))
+    return None
+
+
+def design_launcher_button(o, field, r, images=None):
+    """LauncherFormat.check: the button as the shared format stores it, or None with the reasons added to r."""
+    before = len(r)
+    for bad in sorted((k for k in o if k not in LAUNCHER_MEMBERS), key=u16)[:3]:
+        r.append(design_reason(field, "unknown member '%s'; a button has %s" % (design_clip(bad, 20), LAUNCHER_BUTTON_LIST)))
+    kind = o.get("kind") if o.get("kind") in ("app", "link") else None
+    if kind is None:
+        r.append(design_reason(field + ".kind", "must be app or link"))
+    target = launcher_optional_string(o, "target", field + ".target", r)
+    mac_target = launcher_optional_string(o, "mac_target", field + ".mac_target", r)
+    if kind == "link":
+        if o.get("target") is not None:
+            why = design_link_problem(target)
+            if why:
+                r.append(design_reason(field + ".target", why))
+        elif target is None:
+            r.append(design_reason(field + ".target", "a link needs a target"))
+        if mac_target is not None:
+            r.append(design_reason(field + ".mac_target", "a link has no mac_target"))
+    elif kind == "app":
+        if target is None and mac_target is None and o.get("target") is None and o.get("mac_target") is None:
+            r.append(design_reason(field + ".target", "an app needs a target, a mac_target or both"))
+        if target is not None:
+            why = launcher_windows_target_problem(target)
+            if why:
+                r.append(design_reason(field + ".target", why))
+        if mac_target is not None:
+            why = launcher_bundle_id_problem(mac_target)
+            if why:
+                r.append(design_reason(field + ".mac_target", why))
+    image = None
+    if o.get("image") is not None:
+        name = o["image"]
+        if isinstance(name, str) and LAUNCHER_IMAGE_RE.match(name) and (images is None or name in images):
+            image = name
+        else:
+            r.append(design_reason(field + ".image", LAUNCHER_IMAGE_MESSAGE))
+    label = None
+    if o.get("label") is not None:
+        raw = o["label"]
+        if not isinstance(raw, str):
+            r.append(design_reason(field + ".label", "must be a string"))
+        elif any(launcher_is_control(c) for c in raw):
+            r.append(design_reason(field + ".label", "must be one line, with no control characters"))
+        elif len(raw.strip()) > LAUNCHER_MAX_LABEL:
+            r.append(design_reason(field + ".label", "must be at most %d characters" % LAUNCHER_MAX_LABEL))
+        else:
+            label = raw.strip() or None
+    glow = None
+    if o.get("glow") is not None:
+        glow = launcher_glow(o["glow"])
+        if glow is None:
+            r.append(design_reason(field + ".glow", "must be a #rrggbb color, or null"))
+    sprite = None
+    if o.get("sprite") is not None:
+        if isinstance(o["sprite"], str) and LAUNCHER_SPRITE_RE.match(o["sprite"]):
+            sprite = o["sprite"]
+        else:
+            r.append(design_reason(field + ".sprite", "must be an installed sprite pack id, or null"))
+    behavior = "still"
+    if o.get("behavior") is not None:
+        if isinstance(o["behavior"], str) and o["behavior"] in LAUNCHER_BEHAVIORS:
+            behavior = o["behavior"]
+        else:
+            r.append(design_reason(field + ".behavior", "must be still, alive or active"))
+    runs_away = False
+    if o.get("runs_away") is not None:
+        if isinstance(o["runs_away"], bool):
+            runs_away = o["runs_away"]
+        else:
+            r.append(design_reason(field + ".runs_away", "must be true or false"))
+    catch = LAUNCHER_DEFAULT_CATCH
+    if o.get("catch") is not None:
+        n = launcher_int(o["catch"])
+        if n is not None and 1 <= n <= 5:
+            catch = n
+        else:
+            r.append(design_reason(field + ".catch", "must be a whole number from 1 to 5"))
+        if not runs_away:
+            r.append(design_reason(field + ".catch", "needs runs_away"))
+    if sprite is None:
+        if behavior != "still":
+            r.append(design_reason(field + ".behavior", "needs a sprite"))
+        if runs_away:
+            r.append(design_reason(field + ".runs_away", "needs a sprite"))
+    if len(r) > before or kind is None:
+        return None
+    b = {"kind": kind}
+    if target is not None:
+        b["target"] = target
+    if mac_target is not None:
+        b["mac_target"] = mac_target
+    if image is not None:
+        b["image"] = image
+    if label is not None:
+        b["label"] = label
+    if glow is not None:
+        b["glow"] = glow
+    if sprite is not None:
+        b["sprite"] = sprite
+    if behavior != "still":
+        b["behavior"] = behavior
+    if runs_away:
+        b["runs_away"] = True
+        if catch != LAUNCHER_DEFAULT_CATCH:
+            b["catch"] = catch
+    return b
+
+
+def design_launcher(node, reasons, images=None):
+    """Windows' ParseLauncher on the Mac's format: {orientation, buttons} or None with reasons. images is the list of
+    stored image names get_desk returned (None: not known, so the rule is left to the app)."""
+    if node is None:
+        return None
+    if not isinstance(node, dict):
+        reasons.append(design_reason("launcher", "must be an object with orientation and buttons"))
+        return None
+    before = len(reasons)
+    for bad in sorted((k for k in node if k not in ("orientation", "buttons")), key=u16)[:3]:
+        reasons.append(design_reason("launcher", "unknown member '%s'; use orientation and buttons" % design_clip(bad, 20)))
+    orientation = "row"
+    if node.get("orientation") is not None:
+        word = node["orientation"].strip().lower() if isinstance(node["orientation"], str) else None
+        if word in ("row", "column"):
+            orientation = word
+        else:
+            reasons.append(design_reason("launcher.orientation", "must be row or column"))
+    known = None if images is None else set(images)
+    buttons = []
+    raw = node.get("buttons")
+    if not isinstance(raw, list):
+        reasons.append(design_reason("launcher.buttons", "must be a list of 0 to %d buttons" % LAUNCHER_MAX_BUTTONS))
+    elif len(raw) > LAUNCHER_MAX_BUTTONS:
+        reasons.append(design_reason("launcher.buttons", "%d buttons; the limit is %d" % (len(raw), LAUNCHER_MAX_BUTTONS)))
+    else:
+        for i, item in enumerate(raw):
+            field = "launcher.buttons[%d]" % i
+            if not isinstance(item, dict):
+                reasons.append(design_reason(field, "must be an object with " + LAUNCHER_BUTTON_LIST))
+                continue
+            b = design_launcher_button(item, field, reasons, known)
+            if b is not None:
+                buttons.append(b)
+    if len(reasons) > before:
+        return None
+    return {"orientation": orientation, "buttons": buttons}
+
+
+
+def design_parse(node, monitors=None, current=None, launcher_images=None):
     """(design or None, reasons): shapes, ranges, words and the Mac's refusals. A field that is wrong is a reason
     and the design is None; an unknown field is a reason too, so a typo never silently does nothing."""
     if not isinstance(node, dict):
@@ -4448,13 +4681,14 @@ def design_parse(node, monitors=None, current=None):
     plate = design_bool(node, "plate", r)
     shadow = design_bool(node, "shadow", r)
     glow = design_parse_glow(node.get("glow"), shadow, r)
-    for key in ("launcher", "messages", "looks", "theme"):
+    launcher = design_launcher(node.get("launcher"), r, launcher_images)
+    for key in ("messages", "looks", "theme"):
         if node.get(key) is not None:
             r.append(design_reason(key, DESIGN_WINDOWS_ONLY_FIELDS[key]))
     if r:
         return None, r[:40]
     return {"name": name, "note": note, "layout": layout, "font": font, "ink": ink, "plate": plate, "shadow": shadow,
-                 "glow": glow, "weather_nickname": weather_nickname}, []
+                 "glow": glow, "weather_nickname": weather_nickname, "launcher": launcher}, []
 
 
 def design_to_json(d):
@@ -4496,10 +4730,12 @@ def design_to_json(d):
         o["shadow"] = d["shadow"]
     if d.get("glow") is not None:
         o["glow"] = design_out(d["glow"])
+    if d.get("launcher") is not None:
+        o["launcher"] = d["launcher"]
     return o
 
 
-def design_validate(design, installed_fonts=None, monitors=None, current=None):
+def design_validate(design, installed_fonts=None, monitors=None, current=None, launcher_images=None):
     """The one gate for a design: {status: ok|needs_font|rejected, reasons, fonts, design}. installed_fonts and
     monitors are the lists get_desk reports, current each placed piece's monitor word now (None: unknown, so the rule
     that needs it is left to the app, which always knows)."""
@@ -4511,7 +4747,7 @@ def design_validate(design, installed_fonts=None, monitors=None, current=None):
         if size > DESIGN_MAX_JSON_BYTES:
             return {"status": "rejected", "reasons": [design_reason("design", "is larger than %d KB" % (DESIGN_MAX_JSON_BYTES // 1024))],
                     "fonts": [], "design": None}
-    d, reasons = design_parse(design, monitors, current)
+    d, reasons = design_parse(design, monitors, current, launcher_images)
     if d is None:
         return {"status": "rejected", "reasons": reasons, "fonts": [], "design": None}
     # Windows' CheckMonitors: a monitor id must be a display connected now.
@@ -4587,6 +4823,35 @@ def design_current_monitors(state):
             if word is not None:
                 out[piece] = word
     return out
+
+
+def design_launcher_images(state, paths):
+    """The stored image names get_desk returns: the current launcher's and every saved design's. A design's launcher
+    image must be one of these (Claude cannot supply a new image)."""
+    names = set()
+    launcher = state.get("launcher") if isinstance(state, dict) else None
+    for b in (launcher.get("buttons") if isinstance(launcher, dict) and isinstance(launcher.get("buttons"), list) else []):
+        if isinstance(b, dict) and isinstance(b.get("image"), str):
+            names.add(b["image"])
+    folder = os.path.join(paths.support_dir, DESIGNS_DIR)
+    try:
+        files = sorted(n for n in os.listdir(folder) if n.endswith(".json"))[:DESIGNS_MAX_FILES]
+    except OSError:
+        files = []
+    for n in files:
+        full = os.path.join(folder, n)
+        try:
+            if os.path.getsize(full) > DESIGNS_MAX_FILE_BYTES:
+                continue
+        except OSError:
+            continue
+        doc = read_json(full)
+        design = doc.get("design") if isinstance(doc, dict) else None
+        saved = design.get("launcher") if isinstance(design, dict) else None
+        for b in (saved.get("buttons") if isinstance(saved, dict) and isinstance(saved.get("buttons"), list) else []):
+            if isinstance(b, dict) and isinstance(b.get("image"), str):
+                names.add(b["image"])
+    return sorted(names)
 
 
 def read_saved_designs(paths):
@@ -4693,7 +4958,8 @@ def build_propose_desk(args, now=None, paths=None, wait=DESIGN_WAIT_SECONDS, pol
         proposal["note"] = args["note"]
 
     _outcome, state = read_design_state(paths)
-    verdict = design_validate(proposal, design_installed_fonts(state), design_monitors(state), design_current_monitors(state))
+    verdict = design_validate(proposal, design_installed_fonts(state), design_monitors(state), design_current_monitors(state),
+                              design_launcher_images(state, paths))
     if verdict["status"] == "rejected":
         return {"status": "rejected", "reasons": verdict["reasons"]}
 

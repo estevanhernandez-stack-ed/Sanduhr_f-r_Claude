@@ -6,7 +6,7 @@ import CoreGraphics
 /// reach it. While that choice is on, a second window takes the Desk's old place just below the
 /// app windows: transparent, the Desk's size, and empty but for one faint plate over each small
 /// piece that does something on a click (DeskHitTest's areas: meeting rows with a link, the
-/// calendar note, the account name, watchers, now playing and the camera strip). The plates give
+/// calendar note, the account name, watchers, now playing, the camera strip and the Launcher's buttons). The plates give
 /// the window server a drawn pixel to deliver the click to (DeskPointerMenu.hitPlateOpacity),
 /// and the same monitors and hit test as the Desk window's turn the click into the same action.
 /// The big pieces whose click only opens a menu (the meters, the clock, the message, the claude
@@ -20,7 +20,7 @@ enum DeskClickLayer {
     /// The kinds the layer serves: the small pieces a click acts on. The meters, the clock, the
     /// message and the claude line (a click there only holds the mouse for a menu) stay with the
     /// files; the account name inside the claude line keeps its click.
-    static let kinds: Set<DeskElement.Kind> = [.meetingRow, .note, .account, .watcher, .nowPlaying, .nowPlayingNext, .avIndicators]
+    static let kinds: Set<DeskElement.Kind> = [.meetingRow, .note, .account, .watcher, .nowPlaying, .nowPlayingNext, .avIndicators, .launcherButton]
 
     /// The elements the layer answers for: the clickable ones of its kinds. The one list for the
     /// plates, the mouse-through switch and the click, so they can never disagree.

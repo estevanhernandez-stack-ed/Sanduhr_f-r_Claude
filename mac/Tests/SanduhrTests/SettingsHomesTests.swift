@@ -24,13 +24,13 @@ private func snapshot(_ d: UserDefaults) -> [String: String] {
 
 @Suite("Settings v2 pages")
 struct SettingsPagesTests {
-    @Test func twentyTwoPagesInSixGroups() {
-        #expect(SettingsSection.allCases.count == 22)
-        #expect(SettingsSection.groups.map(\.sections.count) == [2, 4, 2, 10, 2, 2])
+    @Test func twentyThreePagesInSixGroups() {
+        #expect(SettingsSection.allCases.count == 23)
+        #expect(SettingsSection.groups.map(\.sections.count) == [2, 4, 2, 11, 2, 2])
         #expect(SettingsSection.groups.flatMap(\.sections) == SettingsSection.allCases)
         #expect(SettingsSection.allCases.map(\.title) == [
             "General", "Privacy", "Accounts", "Claude Code", "Mods & Config", "Notifications", "Usage", "Alerts",
-            "Desk", "Desk Look", "Message", "Notch", "Lock Screen", "Widgets", "Now Playing", "Weather", "Watchers", "Drawers",
+            "Desk", "Desk Look", "Message", "Notch", "Lock Screen", "Widgets", "Launcher", "Now Playing", "Weather", "Watchers", "Drawers",
             "Widget", "Themes", "Updates", "About",
         ])
     }

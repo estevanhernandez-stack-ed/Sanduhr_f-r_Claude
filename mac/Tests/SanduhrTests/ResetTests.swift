@@ -408,6 +408,23 @@ struct ResetTests {
         for s in b.suites { #expect(b.persisted(s).isEmpty) }
     }
 
+    @Test func resetRemovesLauncher() throws {
+        let b = ResetBed()
+        defer { b.cleanUp() }
+        // A picked image under launcher/, and the buttons in the Desk suite.
+        let image = b.supportDir.appendingPathComponent("launcher/0123456789abcdef.png")
+        try FileManager.default.createDirectory(at: image.deletingLastPathComponent(), withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: image.path, contents: Data([0x89]))
+        for s in b.suites { UserDefaults(suiteName: s)!.set("{\"buttons\":[]}", forKey: LauncherModel.key) }
+        let steps = Reset.plan([.records, .settings], in: b.env)
+        #expect(steps.contains { $0.kind == .supportFiles && $0.count >= 1 })
+        let results = Reset.perform(steps, in: b.env)
+        #expect(results.allSatisfy { $0.ok })
+        #expect(!FileManager.default.fileExists(atPath: image.path))
+        #expect(!FileManager.default.fileExists(atPath: b.supportDir.appendingPathComponent("launcher").path))
+        for s in b.suites { #expect(b.persisted(s)[LauncherModel.key] == nil, "\(s)") }
+    }
+
     @Test func widgetsAreTheirOwnPartNextToThemes() throws {
         #expect(ResetPart.allCases.firstIndex(of: .widgets) == ResetPart.allCases.firstIndex(of: .themes)! + 1)
         let b = ResetBed()

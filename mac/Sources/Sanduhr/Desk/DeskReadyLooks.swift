@@ -14,7 +14,7 @@ struct DeskReadyLook: Equatable, Identifiable {
 }
 
 /// The seven looks: five as auditioned on the owner's Desk (spec 3), then Ice and Dashboard, ported from Windows. Pieces a look does not name shown are hidden, and
-/// every look names all ten pieces the Mac draws. Sizes multiply the user's own clock and message sizes.
+/// every look names all ten pieces the Mac draws (Dashboard also places the Launcher). Sizes multiply the user's own clock and message sizes.
 enum DeskReadyLooks {
     static let all: [DeskReadyLook] = [fold, ice, terminal, editorial, marquee, quietCorner, dashboard]
 
@@ -30,9 +30,11 @@ enum DeskReadyLooks {
         DeskPieceLayout(piece: piece, anchor: anchor, size: size, tilt: tilt, style: style)
     }
 
-    /// A layout naming all ten pieces: the ones given, in Settings' order, and the rest hidden.
+    /// A layout naming all ten pieces: the ones given, in Settings' order, and the rest hidden. A look that places the
+    /// Launcher names it last; every other look leaves it alone.
     private static func layout(_ placed: [DeskPieceLayout]) -> [DeskPieceLayout] {
-        pieces.map { name in placed.first { $0.piece == name } ?? DeskPieceLayout(piece: name, hidden: true) }
+        let named = pieces.map { name in placed.first { $0.piece == name } ?? DeskPieceLayout(piece: name, hidden: true) }
+        return named + placed.filter { $0.piece == LauncherModel.widget }
     }
 
     private static let fold = DeskReadyLook(
@@ -95,17 +97,18 @@ enum DeskReadyLooks {
             font: DeskFontChoice(family: "DIN Condensed"), ink: ["#ffb347", "#ffd08a"], plate: false, shadow: false,
             glow: .strength(0.6)))
 
-    /// Ported from Windows: rings and watchers on plates. Windows takes its ink from the wallpaper; the Mac look has no
-    /// auto ink, so this one is light with a dark `lightInk`, on a plate, in the system font. Meetings take the
-    /// launcher's bottom-center spot (the Mac has no launcher).
+    /// Ported from Windows: rings, watchers and the Launcher on plates. Windows takes its ink from the wallpaper; the Mac
+    /// look has no auto ink, so this one is light with a dark `lightInk`, on a plate, in the system font. The Launcher
+    /// sits at bottom center as on Windows. Windows' Dashboard shows no meetings, so this one hides them. It is the
+    /// one look that places the Launcher; the buttons in it stay the user's own.
     private static let dashboard = DeskReadyLook(
-        id: "dashboard", name: "Dashboard", blurb: "Rings, watchers and meetings on plates.",
+        id: "dashboard", name: "Dashboard", blurb: "Rings, watchers and a launcher on plates.",
         fontFallback: "", lightInk: ["#1e2530"],
         design: DeskDesign(
             layout: layout([
                 shown("clock", .tr, 1.0, tilt: 0), shown("meters", .mr, 1.0, tilt: 0, style: .ring),
                 shown("telemetry", .mr, 1.0, tilt: 0, style: .ring), shown("watchers", .br, 1.0, tilt: 0),
-                shown("meetings", .bc, 1.0, tilt: 0),
+                shown(LauncherModel.widget, .bc, 1.0, tilt: 0),
             ]),
             font: DeskFontChoice(family: ""), ink: ["#eef2f7"], plate: true, shadow: true, glow: .off))
 

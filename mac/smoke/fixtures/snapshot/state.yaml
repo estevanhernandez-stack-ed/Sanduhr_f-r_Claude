@@ -19,6 +19,10 @@ desk_pieces:
     order: 2
     scale: 1
 companion: null
+launcher:
+  buttons: 0
+  roaming: 0
+  guard: false
 widgets:
   installed: []
   companion_pick: null

@@ -1,0 +1,42 @@
+{
+  "launcher": {
+    "buttons": [
+      {
+        "kind": "link",
+        "target": "https://example.com/0"
+      },
+      {
+        "kind": "link",
+        "target": "https://example.com/1"
+      },
+      {
+        "kind": "link",
+        "target": "https://example.com/2"
+      },
+      {
+        "kind": "link",
+        "target": "https://example.com/3"
+      },
+      {
+        "kind": "link",
+        "target": "https://example.com/4"
+      },
+      {
+        "kind": "link",
+        "target": "https://example.com/5"
+      },
+      {
+        "kind": "link",
+        "target": "https://example.com/6"
+      },
+      {
+        "kind": "link",
+        "target": "https://example.com/7"
+      },
+      {
+        "kind": "link",
+        "target": "https://example.com/8"
+      }
+    ]
+  }
+}

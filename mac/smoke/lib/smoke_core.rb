@@ -333,6 +333,10 @@ module Smoke
       if watcher_count(before).zero? && watcher_count(after).positive?
         steps << ['watch-test', 'clear']
       end
+      # Launcher buttons a scenario added go, when there were none before (the user's own are left alone).
+      if launcher_buttons(before).zero? && launcher_buttons(after).positive?
+        steps << ['launcher-test', 'clear']
+      end
       # Lines a scenario added in Settings, Message's editor (item 69) go, unsaved as they were;
       # edits that were unsaved before are left alone.
       if !editor_unsaved(before) && editor_unsaved(after)
@@ -377,6 +381,10 @@ module Smoke
 
     def editor_unsaved(state)
       state['message_editor'].is_a?(Hash) && state['message_editor']['unsaved'] == true
+    end
+
+    def launcher_buttons(state)
+      state['launcher'].is_a?(Hash) ? state['launcher']['buttons'].to_i : 0
     end
 
     def watcher_count(state)

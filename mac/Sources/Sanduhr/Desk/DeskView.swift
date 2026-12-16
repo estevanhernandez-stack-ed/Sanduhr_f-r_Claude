@@ -58,7 +58,7 @@ struct DeskView: View {
     @AppStorage(DeskController.notchKey, store: .desk) private var island = false
     @AppStorage("notchChin", store: .desk) private var chin = 26.0
 
-    enum Widget: String, CaseIterable { case clock, claude, meters, nowPlaying, telemetry, weather, watchers, meetings, message, companion }
+    enum Widget: String, CaseIterable { case clock, claude, meters, nowPlaying, telemetry, weather, watchers, meetings, message, companion, launcher }
 
     private var inset: CGFloat { timeSize * 0.18 }
 
@@ -362,6 +362,7 @@ struct DeskPiece: View {
         case .meetings: meetings.deskInk()
         case .message: message.deskPieceClickArea(.message, model) { $0.messageFrame = $1 }
         case .companion: CompanionPiece(model: model, scale: scale)
+        case .launcher: LauncherDeskPiece(model: model, scale: scale, ink: ink, font: font)
         }
     }
 

@@ -47,9 +47,26 @@ enum DeskStateExport {
         }
     }
 
+    /// get_desk's `launcher`: the orientation and each button as the shared format names it, with the stored image names
+    /// (which a design may reuse) and the defaults spelled out (behavior, catch). No path and no image bytes.
+    static func launcherJson(_ model: LauncherModel) -> [String: Any] {
+        let buttons = model.buttons.map { b -> [String: Any] in
+            var o: [String: Any] = ["kind": b.kind.rawValue, "behavior": b.behavior.rawValue, "runs_away": b.runsAway, "catch": b.catchLevel]
+            if let v = b.target { o["target"] = v }
+            if let v = b.macTarget { o["mac_target"] = v }
+            if let v = b.image { o["image"] = v }
+            if let v = b.label { o["label"] = v }
+            if let v = b.glow { o["glow"] = v }
+            if let v = b.sprite { o["sprite"] = v }
+            return o
+        }
+        return ["orientation": model.orientation.rawValue, "buttons": buttons]
+    }
+
     /// The state file's bytes for the Desk settings in `defaults`, with the displays connected now.
     static func stateJson(defaults d: UserDefaults, installedFonts: [String], writerVersion: String,
-                          sprites: [SpriteMotionSprite] = [], screens: [DeskScreenInfo] = [],
+                          sprites: [SpriteMotionSprite] = [], spritePacks: [(id: String, name: String)] = [],
+                          screens: [DeskScreenInfo] = [],
                           fontAvailable: (String) -> Bool = DeskFont.isAvailable) -> Data {
         let arrangement = DeskArrangement(d.string(forKey: "layout") ?? DeskLayout.standard)
         var layout: [String: Any] = [:]
@@ -76,6 +93,8 @@ enum DeskStateExport {
         ]
         let showMeetings = d.object(forKey: "showMeetings") as? Bool ?? true
         let root: [String: Any] = [
+            "launcher": launcherJson(LauncherStore.read(d)),
+            "sprite_packs": spritePacks.map { ["id": $0.id, "name": $0.name] },
             "schema_version": schemaVersion,
             "writer_version": writerVersion,
             "design": design,
@@ -155,6 +174,7 @@ final class DeskStateExporter {
         let families = DeskFont.pickerFamilies(installed: NSFontManager.shared.availableFontFamilies)
         let sprites = SpriteMotionState.sprites(store: .shared)
         let data = DeskStateExport.stateJson(defaults: defaults, installedFonts: families, writerVersion: version, sprites: sprites,
+                                             spritePacks: SpriteMotionState.installedPacks(store: .shared),
                                              screens: DeskScreens.current())
         guard !data.isEmpty, data != lastData else { return false }
         lastData = data

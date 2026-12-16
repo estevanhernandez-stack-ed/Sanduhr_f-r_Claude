@@ -1,0 +1,7 @@
+{
+  "launcher": {
+    "orientation": "diagonal",
+    "extra": 1,
+    "buttons": "x"
+  }
+}

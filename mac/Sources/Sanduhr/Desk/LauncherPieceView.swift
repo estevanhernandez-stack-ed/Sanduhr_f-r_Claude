@@ -1,0 +1,236 @@
+import AppKit
+import SwiftUI
+
+/// What a button draws as its picture, in the order the spec gives (§4): a picked image, else the app's own icon,
+/// else a link's glyph. An app that is not installed here has nothing of its own to draw, so it gets the generic app
+/// glyph and draws dimmed. Part 1 never returns a sprite (sprite buttons come with part 2).
+enum LauncherArt: Equatable {
+    case sprite(String)
+    case image(URL)
+    case appIcon(URL)
+    case linkGlyph
+    case appGlyph
+
+    static func art(for button: LauncherButton, images: LauncherImages, resolver: AppResolving,
+                    roots: [URL] = LauncherApps.roots) -> LauncherArt {
+        if let name = button.image, let url = images.url(for: name) { return .image(url) }
+        switch button.kind {
+        case .link: return .linkGlyph
+        case .app:
+            if let id = button.macTarget, let url = LauncherApps.resolve(id, with: resolver, roots: roots) { return .appIcon(url) }
+            return .appGlyph
+        }
+    }
+}
+
+/// A click on a button (DeskController hands it the live resolver and workspace; tests hand it fakes). Every click
+/// re-resolves the app (LauncherApps.open); a button with no Mac app here opens Settings, Launcher at that button
+/// instead of launching, and a launch that fails says so with the standard banner.
+enum LauncherClick {
+    /// The index a Launcher element stands for.
+    static func index(of element: DeskElement?) -> Int? {
+        guard element?.kind == .launcherButton else { return nil }
+        return element?.key.flatMap(Int.init)
+    }
+
+    /// The app buttons with nothing to open on this Mac: no Mac target (a design from Windows), or an id that
+    /// does not resolve under the three roots. They draw dimmed.
+    static func missing(_ model: LauncherModel, resolver: AppResolving, roots: [URL] = LauncherApps.roots) -> Set<Int> {
+        var out = Set<Int>()
+        for (i, b) in model.buttons.enumerated() where b.kind == .app {
+            if let id = b.macTarget, LauncherApps.resolve(id, with: resolver, roots: roots) != nil { continue }
+            out.insert(i)
+        }
+        return out
+    }
+
+    /// The banner's words: the button's name, or "that button" while streamer mode masks names.
+    static func failure(_ button: LauncherButton, masked: Bool) -> String {
+        "Couldn't open \(masked ? "that button" : button.displayName(appName: nil))."
+    }
+
+    static func perform(index: Int, model: LauncherModel, resolver: AppResolving, workspace: Workspacing,
+                        roots: [URL] = LauncherApps.roots, masked: Bool = false,
+                        openSettings: @escaping (Int) -> Void, toast: @escaping (String) -> Void) {
+        guard model.buttons.indices.contains(index) else { return }
+        let button = model.buttons[index]
+        let outcome = LauncherApps.open(button, resolver: resolver, workspace: workspace, roots: roots) { later in
+            if case .failed = later { toast(failure(button, masked: masked)) }
+        }
+        switch outcome {
+        case .opened: break
+        case .missing: openSettings(index)
+        case .failed: toast(failure(button, masked: masked))
+        }
+    }
+}
+
+/// The piece's buttons laid out (LauncherLayout): each button is its picture over an optional label, hover glows in
+/// the button's glow (else the ink), a press dips. Dimmed for the buttons in `missing`. No tilt and no style: this
+/// piece has neither. Each button reports its frame (`report`) so it is its own click area; the gaps are not.
+struct LauncherPieceView: View {
+    let model: LauncherModel
+    let geometry: LauncherGeometry
+    let ink: String
+    let font: String
+    let missing: Set<Int>
+    var arts: [LauncherArt] = []
+    var names: [String] = []
+    var pressed: Int?
+    var report: ((Int, CGRect) -> Void)?
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(model.buttons.enumerated()), id: \.offset) { i, button in
+                if geometry.slots.indices.contains(i) {
+                    LauncherButtonView(button: button, slot: geometry.slots[i], labelSize: geometry.labelSize,
+                                       art: arts.indices.contains(i) ? arts[i] : .appGlyph, ink: ink, font: font,
+                                       dimmed: missing.contains(i), pressed: pressed == i,
+                                       name: names.indices.contains(i) ? names[i] : "")
+                        .modifier(LauncherFrameReport(index: i, report: report))
+                        .offset(x: geometry.slots[i].frame.minX, y: geometry.slots[i].frame.minY)
+                }
+            }
+        }
+        .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+    }
+}
+
+/// Reports one button's frame while the piece is a Desk piece (not a preview, which passes no `report`).
+private struct LauncherFrameReport: ViewModifier {
+    let index: Int
+    let report: ((Int, CGRect) -> Void)?
+    @Environment(\.isSurfacePreview) private var preview
+    @Environment(\.deskFrameReporting) private var reporting
+
+    func body(content: Content) -> some View {
+        if let report, SurfacePreview.reportsFrames(preview: preview), reporting.on {
+            let r = reporting, i = index
+            content.background(GeometryReader { geo in
+                Color.clear
+                    .onAppear { report(i, r.shifted(geo.frame(in: .global))) }
+                    .onChange(of: geo.frame(in: .global)) { _, frame in report(i, r.shifted(frame)) }
+            })
+        } else {
+            content
+        }
+    }
+}
+
+/// One button: positioned by its slot, drawn at its picture's size, the label under it.
+private struct LauncherButtonView: View {
+    let button: LauncherButton
+    let slot: LauncherSlot
+    let labelSize: CGFloat
+    let art: LauncherArt
+    let ink: String
+    let font: String
+    let dimmed: Bool
+    let pressed: Bool
+    let name: String
+    @State private var hovering = false
+
+    private var glow: Color {
+        Color.inkStops(button.glow ?? ink, fallback: "ffffff")[0]
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            LauncherArtView(art: art, side: slot.image.width, ink: ink)
+                .frame(width: slot.image.width, height: slot.image.height)
+                .shadow(color: glow.opacity(hovering ? 0.9 : 0), radius: hovering ? slot.image.width * 0.12 : 0)
+                .offset(x: slot.image.minX - slot.frame.minX, y: slot.image.minY - slot.frame.minY)
+            if let text = button.label, !text.isEmpty, !slot.label.isEmpty {
+                Text(text)
+                    .font(.custom(font, size: labelSize))
+                    .foregroundStyle(LinearGradient.ink(ink))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(LauncherLayout.maxLabelLines)
+                    .frame(width: slot.label.width, height: slot.label.height, alignment: .top)
+                    .offset(x: slot.label.minX - slot.frame.minX, y: slot.label.minY - slot.frame.minY)
+            }
+        }
+        .frame(width: slot.frame.width, height: slot.frame.height, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .scaleEffect(pressed ? 0.94 : 1)
+        .animation(.easeOut(duration: 0.1), value: pressed)
+        .opacity(dimmed ? 0.4 : 1)
+        .onHover { hovering = $0 }
+        .accessibilityElement()
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// A picture: loads its file or icon once per change of art, never on a redraw.
+private struct LauncherArtView: View {
+    let art: LauncherArt
+    let side: CGFloat
+    let ink: String
+    @State private var loaded: NSImage?
+
+    var body: some View {
+        Group {
+            switch art {
+            case .image, .appIcon:
+                if let loaded { Image(nsImage: loaded).resizable().interpolation(.high).aspectRatio(contentMode: .fit) } else { Color.clear }
+            case .linkGlyph: glyph("link.circle")
+            case .appGlyph, .sprite: glyph("app.dashed")
+            }
+        }
+        .task(id: art) { loaded = Self.load(art, side: side) }
+    }
+
+    private func glyph(_ name: String) -> some View {
+        Image(systemName: name).resizable().aspectRatio(contentMode: .fit)
+            .foregroundStyle(LinearGradient.ink(ink)).opacity(0.85).padding(side * 0.12)
+    }
+
+    private static func load(_ art: LauncherArt, side: CGFloat) -> NSImage? {
+        switch art {
+        case .image(let url): return NSImage(contentsOf: url)
+        case .appIcon(let url): return LauncherApps.icon(for: url, pixels: Int((side * 2).rounded()))
+        default: return nil
+        }
+    }
+}
+
+/// The piece as DeskPiece draws it: the saved buttons laid out for this window's Desk area, art resolved through
+/// Launch Services, frames reported into the window it is drawn on.
+struct LauncherDeskPiece: View {
+    var model: DeskModel
+    var scale: Double
+    let ink: String
+    let font: String
+    var store: LauncherStore = .shared
+    @Environment(\.deskScreenGeometry) private var room
+    @AppStorage("left", store: .desk) private var left = 52.0
+    @AppStorage("right", store: .desk) private var right = 52.0
+    @AppStorage("top", store: .desk) private var top = 40.0
+    @AppStorage("bottom", store: .desk) private var bottom = 60.0
+
+    /// The Desk area of the piece's own window: its size less the margins.
+    private var available: CGSize {
+        let desk = room?.deskSize ?? model.deskSize
+        return CGSize(width: max(0, desk.width - CGFloat(left + right)), height: max(0, desk.height - CGFloat(top + bottom)))
+    }
+
+    var body: some View {
+        let launcher = DeskDesignPreview.shared.launcher ?? store.model
+        if !launcher.isEmpty {
+            let resolver = LaunchServicesResolver()
+            let images = LauncherImages(dir: LauncherImages.defaultDir)
+            let geometry = LauncherLayout.layout(launcher, scale: scale, labelled: launcher.buttons.map { $0.label?.isEmpty == false },
+                                                 available: available)
+            LauncherPieceView(model: launcher, geometry: geometry, ink: ink, font: font,
+                              missing: LauncherClick.missing(launcher, resolver: resolver),
+                              arts: launcher.buttons.map { LauncherArt.art(for: $0, images: images, resolver: resolver) },
+                              names: launcher.buttons.map { $0.displayName(appName: nil) },
+                              pressed: store.pressed,
+                              report: { i, frame in model.setFrames(in: reporting) { $0.launcherFrames[i] = frame } })
+        }
+    }
+
+    @Environment(\.deskFrameReporting) private var frameReporting
+    private var reporting: DeskDisplay { frameReporting.window }
+}
