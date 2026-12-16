@@ -120,7 +120,8 @@ import UniformTypeIdentifiers
     }
 
     @Test func urlAndDeleteOnlyTouchStoredNames() throws {
-        let dir = Self.tempDir(); defer { try? FileManager.default.removeItem(at: dir.deletingLastPathComponent()) }
+        // Removes `dir` itself: its parent is the system temp folder, and deleting that took every running suite's files.
+        let dir = Self.tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
         let images = LauncherImages(dir: dir)
         guard case .success(let name) = images.importPNG(Self.makePNG(width: 8, height: 8)) else { Issue.record("import failed"); return }
         let keep = dir.appendingPathComponent("notes.txt")
