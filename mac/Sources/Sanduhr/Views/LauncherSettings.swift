@@ -190,8 +190,16 @@ final class LauncherSettingsModel {
     /// or scheme, site and an ellipsis while streamer mode is on).
     @MainActor static func rowTitle(_ b: LauncherButton, appName: String?, streamer: Bool) -> String {
         if let label = b.label, !label.isEmpty { return label }
-        if b.kind == .link { return linkText(b, streamer: streamer) }
+        if b.kind == .link { return linkHost(b, streamer: streamer) }
         return b.displayName(appName: appName)
+    }
+
+    /// A link's site as a row's title says it: the host, by its codename while streamer mode is on. The whole
+    /// link when it has no host.
+    @MainActor static func linkHost(_ b: LauncherButton, streamer: Bool) -> String {
+        let host = LauncherTarget.linkHost(b.target)
+        guard !host.isEmpty else { return linkText(b, streamer: streamer) }
+        return streamer ? StreamerMode.shared.mask.name(.host, host) : host // streamer: masked (the site by its codename)
     }
 
     /// A link as a row shows it. While streamer mode is on the path and query are hidden and the site goes by its
@@ -205,11 +213,15 @@ final class LauncherSettingsModel {
         return "\(scheme)://\(host)\(rest)"
     }
 
-    /// The line under the title: what the button opens.
+    /// The line under the title: what the button opens, never the title again. A link shows the whole link; an
+    /// app says "App", and names the app too when a label took the title.
     @MainActor static func rowDetail(_ b: LauncherButton, appName: String?, streamer: Bool) -> String {
         switch b.kind {
         case .link: return linkText(b, streamer: streamer)
-        case .app: return appName.map { "App, \($0)" } ?? "App"
+        case .app:
+            let title = rowTitle(b, appName: appName, streamer: streamer)
+            guard let name = appName, !name.isEmpty, name != title else { return "App" }
+            return "App, \(name)"
         }
     }
 }
@@ -374,12 +386,14 @@ private struct LauncherButtonRow: View {
 
     private var fields: some View {
         HStack {
-            TextField("Label", text: $label)
+            TextField("Label", text: $label, prompt: Text("Shown under the button"))
+                .textFieldStyle(.roundedBorder)
                 .onSubmit { model.setLabel(index, label) }
                 .onChange(of: label) { _, new in model.setLabel(index, String(new.prefix(LauncherButton.maxLabel))) }
                 .accessibilityLabel("Label for button \(index + 1), 24 characters at most")
-            TextField("Glow #rrggbb", text: $glow)
-                .frame(width: 130)
+            TextField("Glow", text: $glow, prompt: Text("#ffb000"))
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 150)
                 .onSubmit { glowProblem = model.setGlow(index, glow) }
                 .accessibilityLabel("Glow color for button \(index + 1)")
         }
@@ -408,7 +422,7 @@ private struct LauncherButtonRow: View {
     }
 }
 
-/// A button's picture in a row: its stored image, else its app's icon, else the first letter.
+/// A button's picture in a row: its stored image, else its app's icon, else the link glyph, else the first letter.
 private struct LauncherRowPicture: View {
     let button: LauncherButton
     let images: LauncherImages
@@ -416,6 +430,9 @@ private struct LauncherRowPicture: View {
     var body: some View {
         if let image = picture {
             Image(nsImage: image).resizable().scaledToFit()
+        } else if button.kind == .link {
+            // The Desk's own link picture (LauncherArt.linkGlyph), so a row looks like the button it lists.
+            Image(systemName: "link.circle").resizable().scaledToFit().foregroundStyle(.secondary)
         } else {
             RoundedRectangle(cornerRadius: 6).stroke(.secondary.opacity(0.5))
                 .overlay(Text(initial).foregroundStyle(.secondary))

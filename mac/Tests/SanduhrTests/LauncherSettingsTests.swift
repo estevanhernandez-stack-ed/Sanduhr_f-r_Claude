@@ -162,15 +162,24 @@ import Testing
 
     @MainActor @Test func streamerMasksLinkRows() {
         let link = LauncherButton(kind: .link, target: "https://example.test/private/path?q=1")
-        #expect(LauncherSettingsModel.rowTitle(link, appName: nil, streamer: false) == "https://example.test/private/path?q=1")
-        #expect(LauncherSettingsModel.rowTitle(link, appName: nil, streamer: true) == "https://example.test/…")
+        // The title is the site; the line under it is the link, path and query hidden while streaming.
+        #expect(LauncherSettingsModel.rowTitle(link, appName: nil, streamer: false) == "example.test")
+        #expect(LauncherSettingsModel.rowDetail(link, appName: nil, streamer: false) == "https://example.test/private/path?q=1")
+        #expect(LauncherSettingsModel.rowDetail(link, appName: nil, streamer: true) == "https://example.test/…")
+        #expect(LauncherSettingsModel.rowTitle(link, appName: nil, streamer: true) == StreamerMode.shared.mask.name(.host, "example.test"))
         let bare = LauncherButton(kind: .link, target: "https://example.test")
-        #expect(LauncherSettingsModel.rowTitle(bare, appName: nil, streamer: true) == "https://example.test")
+        #expect(LauncherSettingsModel.rowDetail(bare, appName: nil, streamer: true) == "https://example.test")
         var labelled = link
         labelled.label = "Notes"
         #expect(LauncherSettingsModel.rowTitle(labelled, appName: nil, streamer: true) == "Notes")
         let app = LauncherButton(kind: .app, macTarget: "com.test.one")
         #expect(LauncherSettingsModel.rowTitle(app, appName: "One", streamer: true) == "One")
+        // The app's name shows once: as the title, or under a label.
+        #expect(LauncherSettingsModel.rowDetail(app, appName: "One", streamer: false) == "App")
+        var named = app
+        named.label = "Write"
+        #expect(LauncherSettingsModel.rowDetail(named, appName: "One", streamer: false) == "App, One")
+        #expect(LauncherSettingsModel.rowDetail(app, appName: nil, streamer: false) == "App")
         #expect(LauncherSettingsModel.linkText(link, streamer: true) == "https://example.test/…")
     }
 
