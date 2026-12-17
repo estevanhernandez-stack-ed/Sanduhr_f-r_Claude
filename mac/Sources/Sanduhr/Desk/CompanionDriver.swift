@@ -59,6 +59,10 @@ final class CompanionDriver {
     /// Re-seated and not yet started: the next segment waits for the piece view to be in its window.
     @ObservationIgnored private var awaitingSeat = false
 
+    /// The mood the companion shows, while it runs (a launcher sprite follows it); nil while it does not, and
+    /// launcher sprites are then content. Not observed: a launcher reads it on its own tick.
+    var runningMood: CompanionMood? { shown && pick != nil && actor != nil ? lastMood : nil }
+
     // MARK: Showing and hiding
 
     /// A companion piece appeared: read the choice, and start what the pack needs. Idempotent.

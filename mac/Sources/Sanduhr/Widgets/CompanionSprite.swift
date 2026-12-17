@@ -40,6 +40,9 @@ struct CompanionSprite: Equatable, Sendable {
     /// In the order the pack names them, no repeats; bottom alone when it names none.
     let edges: [CompanionEdge]
     let speedPxPerSecond: Double
+    /// Whether the pack's `roam.edges` named any. `edges` falls back to the bottom alone, so this is how a
+    /// pack that does not walk is told from one that walks the bottom (the Launcher's Active needs it).
+    var declaresEdges = true
 
     /// The frame indexes of `animation`; empty when the pack has no such animation.
     func frames(_ animation: String) -> [Int] { animations[animation] ?? [] }
@@ -117,10 +120,11 @@ struct CompanionSprite: Equatable, Sendable {
             }
             if let sp = roam["speed_px_s"]?.number, sp.isFinite { speed = Swift.min(Swift.max(sp.value, 5), 120) }
         }
+        let declared = !edges.isEmpty
         if edges.isEmpty { edges = [.bottom] }
 
         return CompanionSprite(scale: scale, fps: fps, stages: stages, animations: animations, moods: moods,
-                               triggers: triggers, edges: edges, speedPxPerSecond: speed)
+                               triggers: triggers, edges: edges, speedPxPerSecond: speed, declaresEdges: declared)
     }
 
     private static func int(_ v: PackValue?, _ min: Int, _ max: Int) -> Int? {

@@ -214,7 +214,8 @@ struct DeskLookDebug: Equatable {
 }
 
 /// state.yaml's `launcher:`: how many buttons, how many sprites roam, whether the guard is on. Counts and on/off
-/// only: never a target, a label or an image name. Part 1 has nothing that roams and no guard.
+/// only: never a target, a label or an image name. `roaming` is the Active sprites walking or resting on a roam;
+/// part 2 has no guard.
 struct LauncherDebug: Equatable {
     var buttons = 0
     var roaming = 0
@@ -224,7 +225,7 @@ struct LauncherDebug: Equatable {
         self.buttons = buttons; self.roaming = roaming; self.guard = on
     }
 
-    init(model: LauncherModel) { self.init(buttons: model.buttons.count) }
+    init(model: LauncherModel, roaming: Int = 0) { self.init(buttons: model.buttons.count, roaming: roaming) }
 
     static func yaml(_ d: LauncherDebug) -> YAMLNode {
         .map([YAMLPair("buttons", .int(d.buttons)), YAMLPair("roaming", .int(d.roaming)),
