@@ -188,6 +188,40 @@ struct LauncherSpritesTests {
         #expect(sprites.animation(at: 0) == "walk")
     }
 
+    /// The walking tick reports a move only near the pointer (its old area or its new one): each report re-runs the
+    /// Desk's mouse-through pass. Anything else reports every move, so a sprite at rest has its exact area.
+    @Test func walkingTickReportsOnlyNearThePointer() throws {
+        let (sprites, clock) = bed(1)
+        defer { sprites.stop() }
+        var reports = 0
+        sprites.report = { _, _ in reports += 1 }
+        sprites.sync(model: model([button("a")]), packs: [pack("pixie")], mood: nil, reduceMotion: false)
+        let start = try #require(sprites.clickFrames[0])
+        reports = 0
+        // Pointer far away: the tick keeps the old area and reports nothing.
+        sprites.pointer = { CGPoint(x: start.midX + 2000, y: start.midY) }
+        clock.advance(2)
+        sprites.refreshClickFrames(force: false)
+        #expect(sprites.clickFrames[0] == start)
+        #expect(reports == 0)
+        // Off this window: the same.
+        sprites.pointer = { nil }
+        sprites.refreshClickFrames(force: false)
+        #expect(reports == 0)
+        // Pointer on the old area: the move is reported.
+        sprites.pointer = { CGPoint(x: start.midX, y: start.midY) }
+        sprites.refreshClickFrames(force: false)
+        #expect(reports == 1)
+        let moved = try #require(sprites.clickFrames[0])
+        #expect(moved != start)
+        // Far again, then a forced refresh (a sync, a walk starting or ending) reports regardless.
+        sprites.pointer = { CGPoint(x: moved.midX + 2000, y: moved.midY) }
+        clock.advance(2)
+        sprites.refreshClickFrames()
+        #expect(reports == 2)
+        #expect(sprites.clickFrames[0] != moved)
+    }
+
     @Test func clickFramesRefreshWhileMoving() throws {
         let (sprites, clock) = bed(2)
         defer { sprites.stop() }

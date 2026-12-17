@@ -988,6 +988,16 @@ final class DeskController: NSObject, NSMenuDelegate {
     }
 
     /// Pointer position in the window's SwiftUI coordinates (top-left origin).
+    /// The pointer on one Desk window, y down in its points (the Desk's frames), nil when it is on another window
+    /// or Desk is off: a moving launcher sprite reports its click area only near it (LauncherSprites.pointerReach).
+    func pointer(on display: DeskDisplay) -> CGPoint? {
+        let m = NSEvent.mouseLocation
+        guard let w = display == .main ? window : extras.first(where: { $0.key == display })?.window,
+              w.frame.contains(m) else { return nil }
+        let p = w.convertPoint(fromScreen: m)
+        return CGPoint(x: p.x, y: w.frame.height - p.y)
+    }
+
     private func pointerInWindow() -> CGPoint? {
         guard let w = window else { return nil }
         let p = w.convertPoint(fromScreen: NSEvent.mouseLocation)

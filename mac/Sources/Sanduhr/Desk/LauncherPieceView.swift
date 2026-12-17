@@ -290,6 +290,11 @@ struct LauncherDeskPiece: View {
     private func syncSprites() {
         let shifted = frameReporting, window = reporting, desk = model
         sprites.report = { i, frame in desk.setFrames(in: window) { $0.launcherFrames[i] = shifted.shifted(frame) } }
+        sprites.pointer = {
+            MainActor.assumeIsolated {
+                DeskController.shared.pointer(on: window).map { CGPoint(x: $0.x - shifted.offset.x, y: $0.y - shifted.offset.y) }
+            }
+        }
         sprites.moodSource = { desk.companion.runningMood }
         sprites.update(model: launcher, mood: desk.companion.runningMood,
                        reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)

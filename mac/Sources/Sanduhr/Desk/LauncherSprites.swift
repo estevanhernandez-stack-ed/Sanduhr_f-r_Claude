@@ -156,10 +156,17 @@ final class LauncherSprites {
     }
 
     static let clickRefresh: TimeInterval = 0.1
+    /// How near the pointer must be to a moving sprite (its last reported area or its new one) for the move to be
+    /// reported. Reporting re-runs the Desk's whole mouse-through pass, so ten a second for three sprites cost about
+    /// ten times the idle CPU; a sprite the pointer is nowhere near can't take a click, and its stale area can't
+    /// block one.
+    static let pointerReach: CGFloat = 120
 
     /// The Active sprites' click areas, y down in the window's points (the Desk's frames), by button index. Every
     /// Active sprite has one, at home or walking.
-    private(set) var clickFrames: [Int: CGRect] = [:]
+    /// The areas last reported: a moving sprite far from the pointer keeps its old one until the pointer comes near or
+    /// it comes to rest. Not observed: nothing draws from it, and observing it re-rendered at the refresh rate.
+    @ObservationIgnored private(set) var clickFrames: [Int: CGRect] = [:]
     /// What the last sync planned, by button index.
     private(set) var roles: [Int: SpriteRole] = [:]
 
@@ -168,6 +175,9 @@ final class LauncherSprites {
 
     /// A click area changed (the piece reports it into the Desk's frames).
     @ObservationIgnored var report: ((Int, CGRect) -> Void)?
+    /// The pointer in `clickFrames`' space (y down, the window's points), nil when it is not on this window. Unset
+    /// (tests), every move is reported.
+    @ObservationIgnored var pointer: (() -> CGPoint?)?
     /// The companion's mood while it runs, nil while it doesn't; read on each idle tick.
     @ObservationIgnored var moodSource: (() -> CompanionMood?)?
     @ObservationIgnored var reduceMotionSource: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
@@ -405,7 +415,7 @@ final class LauncherSprites {
     private func settle() {
         let moving = !paused && entries.contains { $0.role.isActive && $0.actor.isWalking }
         if moving, clickTimer == nil {
-            let t = Timer(timeInterval: Self.clickRefresh, repeats: true) { [weak self] _ in self?.refreshClickFrames() }
+            let t = Timer(timeInterval: Self.clickRefresh, repeats: true) { [weak self] _ in self?.refreshClickFrames(force: false) }
             t.tolerance = 0
             RunLoop.main.add(t, forMode: .common)
             clickTimer = t
@@ -415,8 +425,10 @@ final class LauncherSprites {
         refreshClickFrames()
     }
 
-    /// Each Active sprite's frame as the render server shows it now, reported when it moved.
-    func refreshClickFrames() {
+    /// Each Active sprite's frame as the render server shows it now, reported when it moved. The walking tick
+    /// (`force` false) reports a move only near the pointer; every other call (a sync, a walk starting or ending)
+    /// reports all of them, so a sprite at rest always has its exact area.
+    func refreshClickFrames(force: Bool = true) {
         var next: [Int: CGRect] = [:]
         if let s = surface {
             for e in entries where e.role.isActive {
@@ -428,8 +440,22 @@ final class LauncherSprites {
         }
         guard next != clickFrames else { return }
         let before = clickFrames
-        clickFrames = next
-        for (i, f) in next where before[i] != f { report?(i, f) }
+        let gated = !force && pointer != nil
+        let at = gated ? pointer?() : nil
+        var kept = next
+        for (i, f) in next where before[i] != f {
+            if gated, let old = before[i], !Self.near(at, old), !Self.near(at, f) {
+                kept[i] = old
+                continue
+            }
+            report?(i, f)
+        }
+        clickFrames = kept
+    }
+
+    private static func near(_ point: CGPoint?, _ rect: CGRect) -> Bool {
+        guard let point else { return false }
+        return rect.insetBy(dx: -pointerReach, dy: -pointerReach).contains(point)
     }
 
     // MARK: Drawing
