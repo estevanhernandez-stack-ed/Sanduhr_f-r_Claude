@@ -255,6 +255,21 @@ final class DeskModel {
     /// A window's frames; empty for a window that has reported none.
     func frames(in window: DeskDisplay) -> DeskFrames { windowFrames[window] ?? DeskFrames() }
 
+    /// Click areas that move, read when Desk hit-tests instead of reported, by window: a Launcher piece's Active
+    /// sprites where they stand now (LauncherSprites.clickFrames), by button index. Reporting each step re-ran the
+    /// mouse-through pass ten times a second per sprite.
+    @ObservationIgnored var liveLauncherFrames: [DeskDisplay: () -> [Int: CGRect]] = [:]
+
+    /// A window's frames with its moving click areas where they are now: what the hit test and the close pointer
+    /// watch read.
+    func hitFrames(in window: DeskDisplay) -> DeskFrames {
+        var f = frames(in: window)
+        if let live = liveLauncherFrames[window] {
+            for (i, r) in live() { f.launcherFrames[i] = r }
+        }
+        return f
+    }
+
     /// Changes one window's frames (a view reported, onDeskFrame); a change that moves anything tells
     /// DeskController (onHitAreasChange).
     func setFrames(in window: DeskDisplay, _ change: (inout DeskFrames) -> Void) {
@@ -878,7 +893,7 @@ final class DeskModel {
         // (its display unplugged) has no elements.
         let plan = DeskWindowElements.window(window, connected: screens)
         if plan == nil, window != .main { return [] }
-        return DeskWindowElements.elements(input, frames: frames(in: window), arrangement: arrangement,
+        return DeskWindowElements.elements(input, frames: hitFrames(in: window), arrangement: arrangement,
                                            window: plan, connected: screens)
     }
 

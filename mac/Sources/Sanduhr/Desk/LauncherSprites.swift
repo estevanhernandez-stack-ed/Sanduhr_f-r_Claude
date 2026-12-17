@@ -139,7 +139,7 @@ enum LauncherPackLoader {
 /// piece hosts. No brain runs here: the mood is the companion's, handed in while it runs, else content.
 ///
 /// Idle cost: frames and walks are the render server's (SpriteActor). The only timers are each Active
-/// sprite's walk/rest boundary (the actor's), one 100 ms click-area refresh that exists only while an Active sprite
+/// sprite's walk/rest boundary (the actor's), one 250 ms pointer check that exists only while an Active sprite
 /// walks, a short one-shot timer after a hover or a click, and the shared IdleClock subscription. With no sprite
 /// button there is no actor, timer, subscription or observer. Main thread only.
 @Observable
@@ -155,28 +155,36 @@ final class LauncherSprites {
         var slots: [Int: CGRect]
     }
 
-    static let clickRefresh: TimeInterval = 0.1
-    /// How near the pointer must be to a moving sprite (its last reported area or its new one) for the move to be
-    /// reported. Reporting re-runs the Desk's whole mouse-through pass, so ten a second for three sprites cost about
-    /// ten times the idle CPU; a sprite the pointer is nowhere near can't take a click, and its stale area can't
-    /// block one.
+    /// How often a walking sprite looks for the pointer (`checkPointer`).
+    static let pointerCheck: TimeInterval = 0.25
+    /// How near the pointer must be to a walking sprite for the check to poke the Desk's mouse-through pass, so a
+    /// sprite that walks under a still pointer takes the click. Poking re-runs that whole pass, so it happens only
+    /// while someone is about to catch one.
     static let pointerReach: CGFloat = 120
 
-    /// The Active sprites' click areas, y down in the window's points (the Desk's frames), by button index. Every
-    /// Active sprite has one, at home or walking.
-    /// The areas last reported: a moving sprite far from the pointer keeps its old one until the pointer comes near or
-    /// it comes to rest. Not observed: nothing draws from it, and observing it re-rendered at the refresh rate.
-    @ObservationIgnored private(set) var clickFrames: [Int: CGRect] = [:]
+    /// The Active sprites' click areas now, y down in the window's points (the Desk's frames), by button index: where
+    /// the render server shows each one, at home or mid-walk. The Desk reads them when it hit-tests
+    /// (DeskModel.liveLauncherFrames); nothing is pushed while they walk, which cost a mouse-through pass per move.
+    var clickFrames: [Int: CGRect] {
+        guard let s = surface else { return [:] }
+        var out: [Int: CGRect] = [:]
+        for e in entries where e.role.isActive {
+            guard let r = s.slots[e.index] else { continue }
+            let f = e.actor.presentationFrame
+            out[e.index] = CGRect(x: r.minX + f.minX, y: s.windowHeight - (r.minY + f.minY + f.height),
+                                  width: f.width, height: f.height)
+        }
+        return out
+    }
     /// What the last sync planned, by button index.
     private(set) var roles: [Int: SpriteRole] = [:]
 
     /// The layer the hosting view adds: the actors' layers are its sublayers.
     @ObservationIgnored let container = CALayer()
 
-    /// A click area changed (the piece reports it into the Desk's frames).
-    @ObservationIgnored var report: ((Int, CGRect) -> Void)?
-    /// The pointer in `clickFrames`' space (y down, the window's points), nil when it is not on this window. Unset
-    /// (tests), every move is reported.
+    /// Re-runs the Desk's mouse-through pass (DeskModel.onHitAreasChange): the pointer is near a walking sprite.
+    @ObservationIgnored var poke: (() -> Void)?
+    /// The pointer in `clickFrames`' space (y down, the window's points), nil when it is not on this window.
     @ObservationIgnored var pointer: (() -> CGPoint?)?
     /// The companion's mood while it runs, nil while it doesn't; read on each idle tick.
     @ObservationIgnored var moodSource: (() -> CompanionMood?)?
@@ -243,7 +251,7 @@ final class LauncherSprites {
     var roamingCount: Int { entries.filter { $0.role.isActive && $0.actor.isRoaming }.count }
     /// Active sprites walking or resting on a roam, across every Launcher piece (state.yaml).
     static var totalRoaming: Int { live.allObjects.reduce(0) { $0 + $1.roamingCount } }
-    var clickRefreshInterval: TimeInterval? { clickTimer?.timeInterval }
+    var pointerCheckInterval: TimeInterval? { clickTimer?.timeInterval }
     var observerCount: Int { observers.count }
     /// Nothing drawn and nothing running.
     var isDormant: Bool {
@@ -332,12 +340,10 @@ final class LauncherSprites {
         setObservers(on: false)
         clickTimer?.invalidate(); clickTimer = nil
         container.removeFromSuperlayer()
-        if !clickFrames.isEmpty { clickFrames = [:] }
     }
 
     private func surfaceChanged() {
         for e in entries { place(e); e.actor.forgetPath() }
-        refreshClickFrames()
     }
 
     // MARK: Actors
@@ -364,7 +370,6 @@ final class LauncherSprites {
     private func discard(_ e: Entry) {
         e.shotTimer?.invalidate(); e.shotTimer = nil
         e.actor.tearDown()
-        clickFrames[e.index] = nil
     }
 
     private func slot(_ index: Int) -> CGRect? { surface?.slots[index] }
@@ -411,51 +416,28 @@ final class LauncherSprites {
         e.key = nil
     }
 
-    /// The click timer, the frames and the debug count follow what moves.
+    /// The pointer check runs while something walks.
     private func settle() {
         let moving = !paused && entries.contains { $0.role.isActive && $0.actor.isWalking }
         if moving, clickTimer == nil {
-            let t = Timer(timeInterval: Self.clickRefresh, repeats: true) { [weak self] _ in self?.refreshClickFrames(force: false) }
-            t.tolerance = 0
+            let t = Timer(timeInterval: Self.pointerCheck, repeats: true) { [weak self] _ in self?.checkPointer() }
+            t.tolerance = Self.pointerCheck / 4
             RunLoop.main.add(t, forMode: .common)
             clickTimer = t
         } else if !moving {
             clickTimer?.invalidate(); clickTimer = nil
         }
-        refreshClickFrames()
     }
 
-    /// Each Active sprite's frame as the render server shows it now, reported when it moved. The walking tick
-    /// (`force` false) reports a move only near the pointer; every other call (a sync, a walk starting or ending)
-    /// reports all of them, so a sprite at rest always has its exact area.
-    func refreshClickFrames(force: Bool = true) {
-        var next: [Int: CGRect] = [:]
-        if let s = surface {
-            for e in entries where e.role.isActive {
-                guard let r = s.slots[e.index] else { continue }
-                let f = e.actor.presentationFrame
-                next[e.index] = CGRect(x: r.minX + f.minX, y: s.windowHeight - (r.minY + f.minY + f.height),
-                                       width: f.width, height: f.height)
-            }
-        }
-        guard next != clickFrames else { return }
-        let before = clickFrames
-        let gated = !force && pointer != nil
-        let at = gated ? pointer?() : nil
-        var kept = next
-        for (i, f) in next where before[i] != f {
-            if gated, let old = before[i], !Self.near(at, old), !Self.near(at, f) {
-                kept[i] = old
-                continue
-            }
-            report?(i, f)
-        }
-        clickFrames = kept
+    /// Pokes the Desk while the pointer is near a walking sprite, so one that walks under a still pointer takes the
+    /// click (a moving pointer runs the Desk's pass itself). Nowhere near, it does nothing: one pointer read.
+    func checkPointer() {
+        guard let at = pointer?(), clickFrames.values.contains(where: { Self.near(at, $0) }) else { return }
+        poke?()
     }
 
-    private static func near(_ point: CGPoint?, _ rect: CGRect) -> Bool {
-        guard let point else { return false }
-        return rect.insetBy(dx: -pointerReach, dy: -pointerReach).contains(point)
+    private static func near(_ point: CGPoint, _ rect: CGRect) -> Bool {
+        rect.insetBy(dx: -pointerReach, dy: -pointerReach).contains(point)
     }
 
     // MARK: Drawing

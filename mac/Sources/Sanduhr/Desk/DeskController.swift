@@ -23,6 +23,8 @@ final class DeskController: NSObject, NSMenuDelegate {
     private var approachTimer: Timer?
     /// Where the pointer was at the close watch's last tick (screen coordinates).
     private var lastWatchedPointer: NSPoint?
+    /// The walking Launcher sprites' click areas at the close watch's last tick (DeskModel.liveLauncherFrames).
+    private var lastWatchedLive: [Int: CGRect] = [:]
     private(set) var wingsWindow: NSWindow?
     /// Re-fronts the wings and the pill every few seconds (buildWingsWindow, buildPillWindow).
     private var wingsTimer: Timer?
@@ -1142,7 +1144,7 @@ final class DeskController: NSObject, NSMenuDelegate {
             for o in others where o !== taker && !o.ignoresMouseEvents { o.ignoresMouseEvents = true }
         }
         // The blocks of the window the pointer is on.
-        let blocks = model.frames(in: keyUnderPointer).watchedBlocks(piecesTakeClicks: DeskPieceClicks.isOn(in: UserDefaults.desk))
+        let blocks = model.hitFrames(in: keyUnderPointer).watchedBlocks(piecesTakeClicks: DeskPieceClicks.isOn(in: UserDefaults.desk))
         nearBlocks = DeskPointerWatch.near(point, frames: blocks)
         // The auto-hiding Dock's edge (item 56) runs the same watch, which reads the window list.
         watchApproach(nearBlocks || dock.wantsWatch(pointer: dockPointer()))
@@ -1154,9 +1156,12 @@ final class DeskController: NSObject, NSMenuDelegate {
     /// (DockFollower, DockWatch), and the watch stops once neither needs it.
     private func watchTick() {
         let p = NSEvent.mouseLocation
+        // A walking Launcher sprite moves its click area under a still pointer.
+        let live = model.liveLauncherFrames[keyUnderPointer]?() ?? [:]
         let moved = p != lastWatchedPointer
-        if moved {
+        if moved || live != lastWatchedLive {
             lastWatchedPointer = p
+            lastWatchedLive = live
             updateMouseThrough()
         }
         guard approachTimer != nil, window != nil else { return }
@@ -1172,6 +1177,7 @@ final class DeskController: NSObject, NSMenuDelegate {
             approachTimer?.invalidate()
             approachTimer = nil
             lastWatchedPointer = nil
+            lastWatchedLive = [:]
             return
         }
         guard approachTimer == nil else { return }

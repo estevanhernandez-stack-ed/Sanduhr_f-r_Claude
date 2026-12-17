@@ -172,7 +172,7 @@ struct LauncherSpritesTests {
         let m = model([button("a")])
         sprites.sync(model: m, packs: [pack("pixie")], mood: nil, reduceMotion: true)
         #expect(sprites.isRoaming(at: 0) == false)
-        #expect(sprites.clickRefreshInterval == nil)
+        #expect(sprites.pointerCheckInterval == nil)
         #expect(sprites.roamingCount == 0)
         #expect(sprites.fps(at: 0) == 1)
         #expect(sprites.animation(at: 0) == "sit")
@@ -188,73 +188,69 @@ struct LauncherSpritesTests {
         #expect(sprites.animation(at: 0) == "walk")
     }
 
-    /// The walking tick reports a move only near the pointer (its old area or its new one): each report re-runs the
-    /// Desk's mouse-through pass. Anything else reports every move, so a sprite at rest has its exact area.
-    @Test func walkingTickReportsOnlyNearThePointer() throws {
+    /// The click areas are read where the sprites stand now, so nothing is pushed while they walk. The pointer check
+    /// pokes the Desk's mouse-through pass only while the pointer is near a walking sprite (each poke re-runs it).
+    @Test func walkingSpritePokesOnlyNearThePointer() throws {
         let (sprites, clock) = bed(1)
         defer { sprites.stop() }
-        var reports = 0
-        sprites.report = { _, _ in reports += 1 }
+        var pokes = 0
+        sprites.poke = { pokes += 1 }
         sprites.sync(model: model([button("a")]), packs: [pack("pixie")], mood: nil, reduceMotion: false)
         let start = try #require(sprites.clickFrames[0])
-        reports = 0
-        // Pointer far away: the tick keeps the old area and reports nothing.
-        sprites.pointer = { CGPoint(x: start.midX + 2000, y: start.midY) }
+        #expect(pokes == 0)
         clock.advance(2)
-        sprites.refreshClickFrames(force: false)
-        #expect(sprites.clickFrames[0] == start)
-        #expect(reports == 0)
-        // Off this window: the same.
+        let now = try #require(sprites.clickFrames[0])
+        #expect(now != start)
+        // Pointer far away, or off this window: nothing.
+        sprites.pointer = { CGPoint(x: now.midX + 2000, y: now.midY) }
+        sprites.checkPointer()
         sprites.pointer = { nil }
-        sprites.refreshClickFrames(force: false)
-        #expect(reports == 0)
-        // Pointer on the old area: the move is reported.
-        sprites.pointer = { CGPoint(x: start.midX, y: start.midY) }
-        sprites.refreshClickFrames(force: false)
-        #expect(reports == 1)
-        let moved = try #require(sprites.clickFrames[0])
-        #expect(moved != start)
-        // Far again, then a forced refresh (a sync, a walk starting or ending) reports regardless.
-        sprites.pointer = { CGPoint(x: moved.midX + 2000, y: moved.midY) }
-        clock.advance(2)
-        sprites.refreshClickFrames()
-        #expect(reports == 2)
-        #expect(sprites.clickFrames[0] != moved)
+        sprites.checkPointer()
+        #expect(pokes == 0)
+        // Within reach of where it is now: a poke on every check.
+        sprites.pointer = { CGPoint(x: now.maxX + LauncherSprites.pointerReach - 1, y: now.midY) }
+        sprites.checkPointer()
+        sprites.checkPointer()
+        #expect(pokes == 2)
     }
 
-    @Test func clickFramesRefreshWhileMoving() throws {
+    @Test func clickFramesFollowTheWalk() throws {
         let (sprites, clock) = bed(2)
         defer { sprites.stop() }
-        var reported: [Int: CGRect] = [:]
-        sprites.report = { reported[$0] = $1 }
         // One still-standing Alive button and one Active.
         let m = model([button("a", .alive), button("b")])
         sprites.sync(model: m, packs: [pack("pixie")], mood: nil, reduceMotion: false)
-        let interval = try #require(sprites.clickRefreshInterval)
-        #expect(interval <= 0.1)
+        #expect(sprites.pointerCheckInterval == LauncherSprites.pointerCheck)
         #expect(sprites.clickFrames.keys.sorted() == [1])
         let before = try #require(sprites.clickFrames[1])
         clock.advance(2)
-        sprites.refreshClickFrames()
         let after = try #require(sprites.clickFrames[1])
         #expect(after != before)
-        #expect(reported[1] == after)
-        // The Desk's own hit test finds the moving sprite where it is now.
+        // The Desk reads them at hit-test time, over the frame the button reported, and finds the moving sprite
+        // where it is now.
+        let desk = DeskModel()
+        let home = CGRect(x: 0, y: 0, width: 40, height: 40)
+        desk.setFrames(in: .main) { $0.launcherFrames = [0: home, 1: before] }
+        desk.liveLauncherFrames[.main] = { sprites.clickFrames }
+        let frames = desk.hitFrames(in: .main)
+        #expect(frames.launcherFrames[0] == home)
+        #expect(frames.launcherFrames[1] == after)
+        #expect(desk.frames(in: .main).launcherFrames[1] == before)
         var input = DeskElements.Input()
         input.placed = DeskLayout.placed("launcher:bl")
         input.launcherCount = 2
-        input.launcherFrames = sprites.clickFrames
+        input.launcherFrames = frames.launcherFrames
         let hit = DeskHitTest.element(at: CGPoint(x: after.midX, y: after.midY), in: DeskElements.build(input))
         #expect(LauncherClick.index(of: hit) == 1)
-        // Nothing moving, no timer.
+        // Nothing moving, no pointer check.
         sprites.sync(model: model([button("a", .alive), button("b", .alive)]), packs: [pack("pixie")], mood: nil, reduceMotion: false)
-        #expect(sprites.clickRefreshInterval == nil)
+        #expect(sprites.pointerCheckInterval == nil)
         sprites.sync(model: m, packs: [pack("pixie")], mood: nil, reduceMotion: false)
-        #expect(sprites.clickRefreshInterval != nil)
+        #expect(sprites.pointerCheckInterval != nil)
         sprites.setPaused(true)
-        #expect(sprites.clickRefreshInterval == nil)
+        #expect(sprites.pointerCheckInterval == nil)
         sprites.setPaused(false)
-        #expect(sprites.clickRefreshInterval != nil)
+        #expect(sprites.pointerCheckInterval != nil)
     }
 
     /// A sprite that was re-seated stands where it was, give or take the walk's sampling.
@@ -271,7 +267,6 @@ struct LauncherSpritesTests {
         sprites.sync(model: model([a, b, c]), packs: [shared], mood: nil, reduceMotion: false)
         #expect(sprites.actorCount == 3)
         clock.advance(2)
-        sprites.refreshClickFrames()
         let first = try #require(sprites.clickFrames[0])
         let third = try #require(sprites.clickFrames[2])
         #expect(first != third)
@@ -316,13 +311,13 @@ struct LauncherSpritesTests {
         #expect(!sprites.isDormant)
         #expect(idle.subscriberCount == 1)
         #expect(sprites.observerCount > 0)
-        #expect(sprites.clickRefreshInterval != nil)
+        #expect(sprites.pointerCheckInterval != nil)
         sprites.sync(model: plain, packs: [pack("pixie")], mood: nil, reduceMotion: false)
         #expect(sprites.isDormant)
         #expect(idle.subscriberCount == 0)
         #expect(idle.isPolling == false)
         #expect(sprites.observerCount == 0)
-        #expect(sprites.clickRefreshInterval == nil)
+        #expect(sprites.pointerCheckInterval == nil)
         #expect(sprites.container.sublayers?.isEmpty ?? true)
         #expect(sprites.clickFrames.isEmpty)
         // A button that wants a sprite whose pack is missing holds no actor, but listens for the pack.

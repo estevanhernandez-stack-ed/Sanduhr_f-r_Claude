@@ -261,7 +261,10 @@ struct LauncherDeskPiece: View {
         .onChange(of: launcher) { _, _ in syncSprites() }
         .onChange(of: model.motionPaused) { _, paused in sprites.setPaused(paused) }
         .onChange(of: store.pressed) { _, index in if let index { sprites.clicked(index) } }
-        .onDisappear { sprites.stop() }
+        .onDisappear {
+            sprites.stop()
+            model.liveLauncherFrames[reporting] = nil
+        }
     }
 
     private func piece(_ launcher: LauncherModel) -> some View {
@@ -286,10 +289,12 @@ struct LauncherDeskPiece: View {
         CompanionRoom.area(room, mainSize: model.deskSize, mainTopInset: model.topInset, mainDock: model.dockInsets)
     }
 
-    /// Hands the sprites the buttons, where to report their click areas and the companion's mood while it runs.
+    /// Hands the sprites the buttons and the companion's mood while it runs, and the Desk their click areas to read
+    /// where they stand (DeskModel.liveLauncherFrames).
     private func syncSprites() {
-        let shifted = frameReporting, window = reporting, desk = model
-        sprites.report = { i, frame in desk.setFrames(in: window) { $0.launcherFrames[i] = shifted.shifted(frame) } }
+        let shifted = frameReporting, window = reporting, desk = model, live = sprites
+        desk.liveLauncherFrames[window] = { [weak live] in (live?.clickFrames ?? [:]).mapValues(shifted.shifted) }
+        sprites.poke = { [weak desk] in desk?.onHitAreasChange?() }
         sprites.pointer = {
             MainActor.assumeIsolated {
                 DeskController.shared.pointer(on: window).map { CGPoint(x: $0.x - shifted.offset.x, y: $0.y - shifted.offset.y) }
