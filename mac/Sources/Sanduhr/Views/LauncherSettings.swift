@@ -5,8 +5,8 @@ import UniformTypeIdentifiers
 
 /// The state behind Settings, Launcher (spec §8, part 1): the buttons the Desk draws, each change saved at once
 /// through `LauncherStore`. Adding the first button places the piece at its first free corner and says where. A
-/// refusal sets `status` and changes nothing. The Sprite, Behavior, Runs away and Catch controls come in parts 2
-/// and 3; this page has none of them.
+/// refusal sets `status` and changes nothing. Sprite and Behavior (part 2) are here; Runs away and Catch come in
+/// part 3.
 @Observable
 final class LauncherSettingsModel {
     /// The sentence under the buttons: a refusal, or where the piece was placed. Nil when there is nothing to say.
@@ -19,17 +19,21 @@ final class LauncherSettingsModel {
     @ObservationIgnored private let roots: [URL]
     /// The stored images the saved designs still name.
     @ObservationIgnored private let designImages: () -> Set<String>
+    /// The installed sprite packs and their sprite.json (the picker, and what Active needs).
+    @ObservationIgnored private let sprites: LauncherSpriteCatalog
 
     init(store: LauncherStore = .shared, defaults: DefaultsStore = UserDefaults.desk,
          images: LauncherImages = LauncherImages(dir: LauncherImages.defaultDir),
          resolver: AppResolving = LaunchServicesResolver(), roots: [URL] = LauncherApps.roots,
-         designImages: @escaping () -> Set<String> = LauncherSettingsModel.savedDesignImages) {
+         designImages: @escaping () -> Set<String> = LauncherSettingsModel.savedDesignImages,
+         sprites: LauncherSpriteCatalog = .installed()) {
         self.store = store
         self.defaults = defaults
         self.images = images
         self.resolver = resolver
         self.roots = roots
         self.designImages = designImages
+        self.sprites = sprites
     }
 
     /// The stored images the saved designs name (the library on disk).
@@ -160,6 +164,54 @@ final class LauncherSettingsModel {
         guard LauncherApps.resolve(app.bundleID, with: resolver, roots: roots) != nil else { status = Self.notInstalled; return }
         replace(index) { $0.macTarget = app.bundleID }
         status = nil
+    }
+
+    // MARK: sprites (part 2)
+
+    /// The sprite packs installed, for the picker.
+    var spriteChoices: [SpriteChoice] { sprites.list() }
+
+    /// Gives the button a sprite (None clears it, and its behavior with it). A first sprite makes the button Alive,
+    /// so picking one does something. Only an installed pack can be picked.
+    func setSprite(_ index: Int, _ id: String?) {
+        guard buttons.indices.contains(index) else { return }
+        if let id, sprites.sprite(id) == nil { return }
+        replace(index) {
+            $0.sprite = id
+            if id == nil {
+                $0.behavior = .still
+                $0.runsAway = false
+            } else if $0.behavior == .still {
+                $0.behavior = .alive
+            }
+        }
+    }
+
+    /// Still, Alive or Active. Off without a sprite; Active is refused for a pack that doesn't walk. A fourth Active
+    /// is saved (it stays home, and the page says so).
+    func setBehavior(_ index: Int, _ behavior: LauncherBehavior) {
+        guard canChooseBehavior(index) else { return }
+        if behavior == .active, !canBeActive(index) { return }
+        replace(index) { $0.behavior = behavior }
+    }
+
+    func canChooseBehavior(_ index: Int) -> Bool {
+        buttons.indices.contains(index) && buttons[index].sprite != nil
+    }
+
+    /// The button's pack names roam edges.
+    func canBeActive(_ index: Int) -> Bool {
+        guard canChooseBehavior(index), let id = buttons[index].sprite, let sprite = sprites.sprite(id) else { return false }
+        return sprite.declaresEdges
+    }
+
+    /// The line under Behavior, verbatim from the spec; nil when there is nothing to say.
+    func spriteNote(_ index: Int) -> String? {
+        guard canChooseBehavior(index), let id = buttons[index].sprite else { return nil }
+        guard let sprite = sprites.sprite(id) else { return LauncherSpritePlan.missingNote }
+        if !sprite.declaresEdges { return LauncherSpritePlan.noWalkNote }
+        let roles = LauncherSpritePlan.plan(store.model) { self.sprites.sprite($0) }
+        return roles[index].flatMap(LauncherSpritePlan.note(for:))
     }
 
     private func replace(_ index: Int, _ change: (inout LauncherButton) -> Void) {
@@ -355,6 +407,7 @@ private struct LauncherButtonRow: View {
             header
             if model.needsMacApp(index) { macAppPrompt }
             fields
+            LauncherSpriteControls(model: model, index: index, button: button)
             actions
         }
         .padding(.vertical, 2)

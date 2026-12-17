@@ -9,7 +9,8 @@ import Observation
 ///   - one roam boundary, every 12 s walking and 8 s resting, and only with roaming allowed;
 ///   - one hop at a trigger's end;
 ///   - one hourly growth read, whose file work runs off the main thread.
-/// Frames and the walk are keyframe animations the render server steps (CompanionNSView).
+/// Frames and the walk are keyframe animations the render server steps (SpriteActor, which also owns
+/// the walk's one boundary timer).
 @Observable
 final class CompanionDriver {
     /// The pack drawn, nil while nothing draws. Observed: the piece shows only with one.
@@ -27,7 +28,8 @@ final class CompanionDriver {
     @ObservationIgnored private var brain = CompanionBrain()
     @ObservationIgnored private var animator: CompanionAnimator?
     @ObservationIgnored private var stage: CompanionStage?
-    @ObservationIgnored private var sheet: (image: CGImage, width: Int, height: Int)?
+    /// The one sprite drawn: nil until its sheet is loaded and after everything stops.
+    @ObservationIgnored private var actor: SpriteActor?
     @ObservationIgnored private var growthState = CompanionGrowthState.empty
     @ObservationIgnored private var growthReader: CompanionGrowthReader?
     @ObservationIgnored private var growthTimer: Timer?
@@ -51,23 +53,15 @@ final class CompanionDriver {
 
     // MARK: Roam
 
-    private struct Segment {
-        let walking: Bool
-        var startedAt: Date
-        let length: TimeInterval
-    }
-
-    @ObservationIgnored private var roamer = CompanionRoamer()
-    @ObservationIgnored private var roamerBuilt = false
-    @ObservationIgnored private var path: CompanionPath?
-    @ObservationIgnored private var segment: Segment?
-    @ObservationIgnored private var segmentTimer: Timer?
-    @ObservationIgnored private var pausedAt: Date?
     /// The window the piece draws in (2.45): nil for the main one, whose geometry is the model's;
     /// another display's geometry when the companion is placed there.
     @ObservationIgnored private var room: DeskScreenGeometry?
     /// Re-seated and not yet started: the next segment waits for the piece view to be in its window.
     @ObservationIgnored private var awaitingSeat = false
+
+    /// The mood the companion shows, while it runs (a launcher sprite follows it); nil while it does not, and
+    /// launcher sprites are then content. Not observed: a launcher reads it on its own tick.
+    var runningMood: CompanionMood? { shown && pick != nil && actor != nil ? lastMood : nil }
 
     // MARK: Showing and hiding
 
@@ -113,7 +107,7 @@ final class CompanionDriver {
     func attach(_ view: CompanionNSView) {
         self.view = view
         lastKey = nil
-        if sheet != nil { applySheet(); refresh() }
+        if actor != nil { applySheet(); refresh() }
     }
 
     /// The window the piece draws in now (CompanionPiece, from its window's geometry). Another
@@ -129,8 +123,7 @@ final class CompanionDriver {
     /// stands in its window. Waits a turn of the run loop for a new view to be in its window.
     private func reseat() {
         stopSegment(commit: false)
-        path = nil
-        roamerBuilt = false
+        actor?.forgetPlace()
         awaitingSeat = true
         guard shown else { return }
         DispatchQueue.main.async { [weak self] in
@@ -199,12 +192,10 @@ final class CompanionDriver {
         growthReader = nil
         if let token = idleToken { MainActor.assumeIsolated { IdleClock.shared.unsubscribe(token) } }
         idleToken = nil
-        view?.clear()
+        actor?.tearDown()
+        actor = nil
         animator = nil
         stage = nil
-        sheet = nil
-        path = nil
-        roamerBuilt = false
     }
 
     // MARK: Growth and stage
@@ -242,27 +233,48 @@ final class CompanionDriver {
     private func applyGrowth() {
         guard let sprite = pick?.sprite else { return }
         let next = sprite.stage(at: growthState.growth)
-        guard next != stage || sheet == nil else { return }
+        guard next != stage || actor == nil else { return }
         stage = next
-        sheet = loadSheet(next)
+        let image = loadSheet(next)
         cell = CGSize(width: Double(next.frameWidth * sprite.scale), height: Double(next.frameHeight * sprite.scale))
-        path = nil
         lastKey = nil
+        if let image, let id = pick?.packId {
+            let pack = WidgetPack(packId: id, sprite: sprite, stage: next, sheet: image)
+            if let actor {
+                actor.setPack(pack)
+                actor.forgetPath()
+            } else {
+                makeActor(pack)
+            }
+        } else {
+            actor?.tearDown()
+            actor = nil
+        }
         applySheet()
         refresh()
     }
 
-    private func loadSheet(_ stage: CompanionStage) -> (image: CGImage, width: Int, height: Int)? {
-        guard let id = pick?.packId else { return nil }
-        if let previewed, previewed.packId == id { return previewed.sheet(for: stage) }
-        let url = CompanionSheet.drawnFile(store: .shared, packId: id, stage: stage)
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
-        return (image, image.width, image.height)
+    private func makeActor(_ pack: WidgetPack) {
+        let made = SpriteActor(pack: pack, fitTo: view?.cell ?? cell)
+        made.onBoundary = { [weak self] in
+            self?.lastKey = nil
+            self?.refresh()
+        }
+        actor = made
     }
 
+    private func loadSheet(_ stage: CompanionStage) -> CGImage? {
+        guard let id = pick?.packId else { return nil }
+        if let previewed, previewed.packId == id { return previewed.sheet(for: stage)?.image }
+        let url = CompanionSheet.drawnFile(store: .shared, packId: id, stage: stage)
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(src, 0, nil)
+    }
+
+    /// The actor's layers go into the piece's view, fresh.
     private func applySheet() {
-        view?.setImage(sheet?.image)
+        guard let actor, let view else { return }
+        view.install(actor)
     }
 
     // MARK: Feeding the brain
@@ -319,21 +331,20 @@ final class CompanionDriver {
 
     /// Asks what should play now and tells the render server only when that changed.
     func refresh() {
-        guard shown, let sprite = pick?.sprite, let animator, let view, let stage, let sheet else { return }
+        guard shown, let sprite = pick?.sprite, let animator, let actor, let stage else { return }
         let now = Date()
         let reduce = reduceMotion
         let mood = mood(at: now)
         lastMood = mood
         updateRoam(mood: mood, reduce: reduce, now: now)
-        let walking = segment?.walking == true
+        let walking = actor.isWalking
         let pose = animator.pose(mood: mood, walking: walking, at: now, reduceMotion: reduce)
         let fps = CompanionAnimator.fps(for: sprite, reduceMotion: reduce)
         let key = PlayKey(animation: pose.animation, oneShot: pose.oneShot, fps: fps, stage: stage.id)
         guard key != lastKey else { return }
         lastKey = key
-        let rects = CompanionFrames.rects(sprite.frames(pose.animation), sheetWidth: sheet.width, sheetHeight: sheet.height,
-                                          frameWidth: stage.frameWidth, frameHeight: stage.frameHeight)
-        view.play(rects, fps: fps, repeatForever: !pose.oneShot)
+        actor.fps = fps
+        actor.play(pose.animation, once: pose.oneShot)
         triggerTimer?.invalidate(); triggerTimer = nil
         if pose.oneShot { armTrigger(after: max(0.05, triggerEnd.timeIntervalSince(now) + 0.02)) }
     }
@@ -350,7 +361,6 @@ final class CompanionDriver {
     }
 
     @ObservationIgnored private var triggerLeft: TimeInterval?
-    @ObservationIgnored private var segmentLeft: TimeInterval?
 
     // MARK: Roaming
 
@@ -361,94 +371,36 @@ final class CompanionDriver {
                                               triggerPlaying: animator.playing(at: now, reduceMotion: reduce))
         guard allowed else {
             stopSegment(commit: true)
-            if reduce { view?.goHome() }
+            if reduce { actor?.goHome() }
             return
         }
-        if segment == nil, !paused { startSegment(now: now) }
+        if actor?.isRoaming == false, !paused { startSegment() }
     }
 
     /// The Desk's room: the window it draws in less the menu bar and the Dock (CompanionRoom).
     private func buildPath() -> CompanionPath? {
-        guard let model, let sprite = pick?.sprite, let view else { return nil }
-        let size = CGSize(width: view.cell.width, height: view.cell.height)
+        guard let model, let sprite = pick?.sprite, let actor else { return nil }
+        let size = actor.fittedSize
         let area = CompanionRoom.area(room, mainSize: model.deskSize, mainTopInset: model.topInset,
                                       mainDock: model.dockInsets)
         return CompanionPath.build(edges: sprite.edges, area: area, spriteWidth: size.width, spriteHeight: size.height)
     }
 
-    private func startSegment(now: Date) {
-        guard let sprite = pick?.sprite, let view else { return }
+    private func startSegment() {
+        guard let sprite = pick?.sprite, let actor, view != nil else { return }
         // Re-seated on another window: a view not yet in it has no place to start from.
-        if awaitingSeat, view.homePoint() == nil { return }
+        if awaitingSeat, actor.homePoint() == nil { return }
         awaitingSeat = false
         guard let built = buildPath() else { return }
-        path = built
-        if !roamerBuilt {
-            let home = view.homePoint() ?? .zero
-            roamer = CompanionRoamer(start: built.nearest(home.x, home.y))
-            roamerBuilt = true
-        }
-        let length = max(0.05, roamer.secondsLeftInPhase)
-        let walking = roamer.walking
-        if walking {
-            let d0 = roamer.distance(speed: sprite.speedPxPerSecond)
-            let d1 = d0 + length * sprite.speedPxPerSecond
-            let spots = CompanionRoamMath.samples(built, from: d0, to: d1,
-                                                  count: max(2, Int(length / CompanionRoamMath.sampleEvery)))
-            view.walk(spots, duration: length)
-        } else {
-            view.hold(at: built.at(roamer.distance(speed: sprite.speedPxPerSecond)))
-        }
-        segment = Segment(walking: walking, startedAt: now, length: length)
+        let home = actor.homePoint() ?? .zero
+        actor.roam(path: built, startAt: built.nearest(home.x, home.y), speed: sprite.speedPxPerSecond)
         lastKey = nil
-        armSegment(after: length)
-    }
-
-    private func armSegment(after seconds: TimeInterval) {
-        segmentTimer?.invalidate()
-        let t = Timer(timeInterval: seconds, repeats: false) { [weak self] _ in self?.segmentEnded() }
-        t.tolerance = 0.2
-        RunLoop.main.add(t, forMode: .common)
-        segmentTimer = t
-    }
-
-    /// One boundary: the part of the cycle ran out. Count it, stand where it ended, ask what is next.
-    private func segmentEnded() {
-        segmentTimer = nil
-        guard let seg = segment else { return }
-        commit(seg.length)
-        segment = nil
-        stand()
-        lastKey = nil
-        refresh()
     }
 
     /// Ends the segment now (a trigger, sleep, roaming switched off). `commit` counts the time it ran.
     private func stopSegment(commit counts: Bool) {
-        segmentTimer?.invalidate(); segmentTimer = nil
-        segmentLeft = nil
-        guard let seg = segment else { return }
-        segment = nil
-        if counts {
-            let ran = min(seg.length, max(0, (pausedAt ?? Date()).timeIntervalSince(seg.startedAt)))
-            commit(ran)
-            stand()
-        }
+        actor?.stopRoaming(commit: counts)
         lastKey = nil
-    }
-
-    private func commit(_ seconds: TimeInterval) {
-        var left = seconds
-        while left > 0 {
-            let chunk = min(1, left)
-            roamer.advance(chunk, allowed: true)
-            left -= chunk
-        }
-    }
-
-    private func stand() {
-        guard let path, let sprite = pick?.sprite else { return }
-        view?.hold(at: path.at(roamer.distance(speed: sprite.speedPxPerSecond)))
     }
 
     // MARK: Pausing
@@ -460,22 +412,12 @@ final class CompanionDriver {
         paused = value
         guard shown, pick != nil else { return }
         let now = Date()
-        view?.setPaused(value)
         if value {
-            pausedAt = now
-            if let t = segmentTimer { segmentLeft = max(0.05, t.fireDate.timeIntervalSince(now)) }
+            actor?.pause()
             if let t = triggerTimer { triggerLeft = max(0.05, t.fireDate.timeIntervalSince(now)) }
-            segmentTimer?.invalidate(); segmentTimer = nil
             triggerTimer?.invalidate(); triggerTimer = nil
         } else {
-            let gone = pausedAt.map { now.timeIntervalSince($0) } ?? 0
-            pausedAt = nil
-            if var seg = segment {
-                seg.startedAt = seg.startedAt.addingTimeInterval(gone)
-                segment = seg
-                if let left = segmentLeft { armSegment(after: left) }
-            }
-            segmentLeft = nil
+            actor?.resume()
             if let left = triggerLeft { triggerEnd = now.addingTimeInterval(left); armTrigger(after: left) }
             triggerLeft = nil
             refresh()
@@ -487,7 +429,7 @@ final class CompanionDriver {
     /// state.yaml's `companion:`, nil while the piece is not shown.
     var debug: CompanionDebug? {
         guard shown, let pick, let stage else { return nil }
-        return CompanionDebug(pack: pick.packId, stage: stage.id, mood: lastMood.key, roaming: segment != nil)
+        return CompanionDebug(pack: pick.packId, stage: stage.id, mood: lastMood.key, roaming: actor?.isRoaming == true)
     }
 }
 

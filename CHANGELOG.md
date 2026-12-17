@@ -61,6 +61,8 @@
 
 - **The Launcher.** Oversized Desk buttons that open an app or an `https://` link, placed like any other Desk piece. Add up to eight in Settings ▸ Launcher: pick an installed app or type a link, give it a label and a glow, and choose your own image for it. An app that is no longer installed draws dimmed and a click takes you to its button in Settings. Claude's designs can carry a Launcher, and the Dashboard look places one at the bottom center (its meetings move off the Desk, as on Windows). Nothing is sent: a link opens in your browser only when you click it.
 
+- **Launcher buttons can have a sprite.** In Settings ▸ Launcher pick any installed sprite pack for a button and set its Behavior. Alive sits in its slot, naps after twenty minutes idle, cheers when you hover and pops as the app opens. Active walks its pack's roam edges along the Desk (twelve seconds walking, eight resting, up to three at once) and a click on it launches wherever it is. Reduce Motion keeps an Active sprite at home. Sprites follow the companion's mood only while the companion runs; Sanduhr adds no timer or layer for a Launcher with no sprite buttons.
+
 ### Changed
 
 - **Settings is grouped as on Windows 5.0.** The sidebar has six groups: General and Privacy; Agents (Accounts, Claude Code, Mods & Config, Notifications); Pacing & usage (Usage, Alerts); Desktop; Widget; Help. The Claude Code group is gone, and search lists pages in the new order. Every page keeps its link and its name.

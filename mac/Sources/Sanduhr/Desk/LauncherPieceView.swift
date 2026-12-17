@@ -3,7 +3,8 @@ import SwiftUI
 
 /// What a button draws as its picture, in the order the spec gives (§4): a picked image, else the app's own icon,
 /// else a link's glyph. An app that is not installed here has nothing of its own to draw, so it gets the generic app
-/// glyph and draws dimmed. Part 1 never returns a sprite (sprite buttons come with part 2).
+/// glyph and draws dimmed. A button whose sprite draws (its role in `roles`) is `.sprite`; the sprite layer is the
+/// picture. A sprite whose pack is not installed draws the other art.
 enum LauncherArt: Equatable {
     case sprite(String)
     case image(URL)
@@ -12,7 +13,8 @@ enum LauncherArt: Equatable {
     case appGlyph
 
     static func art(for button: LauncherButton, images: LauncherImages, resolver: AppResolving,
-                    roots: [URL] = LauncherApps.roots) -> LauncherArt {
+                    roles: [Int: SpriteRole] = [:], index: Int = 0, roots: [URL] = LauncherApps.roots) -> LauncherArt {
+        if let id = button.sprite, roles[index]?.drawsSprite == true { return .sprite(id) }
         if let name = button.image, let url = images.url(for: name) { return .image(url) }
         switch button.kind {
         case .link: return .linkGlyph
@@ -78,21 +80,49 @@ struct LauncherPieceView: View {
     var names: [String] = []
     var pressed: Int?
     var report: ((Int, CGRect) -> Void)?
+    /// What each button's sprite does (LauncherSprites.roles). An Active button's slot is left empty and takes
+    /// no click: its sprite, wherever it walks, is the click area.
+    var roles: [Int: SpriteRole] = [:]
+    /// The sprites to draw over the buttons; nil for a preview or a piece with no sprite button.
+    var sprites: LauncherSprites?
+    /// Where the sprites may roam: the Desk window's area, y down.
+    var roamArea: CGRect = .zero
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             ForEach(Array(model.buttons.enumerated()), id: \.offset) { i, button in
                 if geometry.slots.indices.contains(i) {
-                    LauncherButtonView(button: button, slot: geometry.slots[i], labelSize: geometry.labelSize,
-                                       art: arts.indices.contains(i) ? arts[i] : .appGlyph, ink: ink, font: font,
-                                       dimmed: missing.contains(i), pressed: pressed == i,
-                                       name: names.indices.contains(i) ? names[i] : "")
-                        .modifier(LauncherFrameReport(index: i, report: report))
-                        .offset(x: geometry.slots[i].frame.minX, y: geometry.slots[i].frame.minY)
+                    buttonView(i, button)
                 }
             }
         }
         .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+        .overlay(alignment: .topLeading) {
+            if let sprites {
+                LauncherSpriteHost(sprites: sprites, slots: imageSlots, area: roamArea)
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// Each button's picture rectangle in the piece (y down).
+    private var imageSlots: [Int: CGRect] {
+        var out: [Int: CGRect] = [:]
+        for (i, slot) in geometry.slots.enumerated() { out[i] = slot.image }
+        return out
+    }
+
+    private func buttonView(_ i: Int, _ button: LauncherButton) -> some View {
+        let active = roles[i]?.isActive == true
+        return LauncherButtonView(button: button, slot: geometry.slots[i], labelSize: geometry.labelSize,
+                                  art: arts.indices.contains(i) ? arts[i] : .appGlyph, ink: ink, font: font,
+                                  dimmed: missing.contains(i), pressed: pressed == i,
+                                  name: names.indices.contains(i) ? names[i] : "", vacant: active,
+                                  onHover: { sprites?.hover(i) })
+            .modifier(LauncherFrameReport(index: i, report: active ? nil : report))
+            .offset(x: geometry.slots[i].frame.minX, y: geometry.slots[i].frame.minY)
     }
 }
 
@@ -128,6 +158,9 @@ private struct LauncherButtonView: View {
     let dimmed: Bool
     let pressed: Bool
     let name: String
+    /// An Active button's slot while its sprite is out walking: reserved, nothing drawn.
+    var vacant = false
+    var onHover: (() -> Void)?
     @State private var hovering = false
 
     private var glow: Color {
@@ -154,8 +187,8 @@ private struct LauncherButtonView: View {
         .contentShape(Rectangle())
         .scaleEffect(pressed ? 0.94 : 1)
         .animation(.easeOut(duration: 0.1), value: pressed)
-        .opacity(dimmed ? 0.4 : 1)
-        .onHover { hovering = $0 }
+        .opacity(vacant ? 0 : (dimmed ? 0.4 : 1))
+        .onHover { hovering = $0; if $0 { onHover?() } }
         .accessibilityElement()
         .accessibilityLabel(name)
         .accessibilityAddTraits(.isButton)
@@ -175,7 +208,8 @@ private struct LauncherArtView: View {
             case .image, .appIcon:
                 if let loaded { Image(nsImage: loaded).resizable().interpolation(.high).aspectRatio(contentMode: .fit) } else { Color.clear }
             case .linkGlyph: glyph("link.circle")
-            case .appGlyph, .sprite: glyph("app.dashed")
+            case .appGlyph: glyph("app.dashed")
+            case .sprite: Color.clear
             }
         }
         .task(id: art) { loaded = Self.load(art, side: side) }
@@ -196,13 +230,15 @@ private struct LauncherArtView: View {
 }
 
 /// The piece as DeskPiece draws it: the saved buttons laid out for this window's Desk area, art resolved through
-/// Launch Services, frames reported into the window it is drawn on.
+/// Launch Services, frames reported into the window it is drawn on. Sprite buttons (part 2) are drawn by this
+/// piece's own `LauncherSprites`, which exists only while a button wants a sprite.
 struct LauncherDeskPiece: View {
     var model: DeskModel
     var scale: Double
     let ink: String
     let font: String
     var store: LauncherStore = .shared
+    @State private var sprites = LauncherSprites()
     @Environment(\.deskScreenGeometry) private var room
     @AppStorage("left", store: .desk) private var left = 52.0
     @AppStorage("right", store: .desk) private var right = 52.0
@@ -215,20 +251,59 @@ struct LauncherDeskPiece: View {
         return CGSize(width: max(0, desk.width - CGFloat(left + right)), height: max(0, desk.height - CGFloat(top + bottom)))
     }
 
+    private var launcher: LauncherModel { DeskDesignPreview.shared.launcher ?? store.model }
+
     var body: some View {
-        let launcher = DeskDesignPreview.shared.launcher ?? store.model
-        if !launcher.isEmpty {
-            let resolver = LaunchServicesResolver()
-            let images = LauncherImages(dir: LauncherImages.defaultDir)
-            let geometry = LauncherLayout.layout(launcher, scale: scale, labelled: launcher.buttons.map { $0.label?.isEmpty == false },
-                                                 available: available)
-            LauncherPieceView(model: launcher, geometry: geometry, ink: ink, font: font,
-                              missing: LauncherClick.missing(launcher, resolver: resolver),
-                              arts: launcher.buttons.map { LauncherArt.art(for: $0, images: images, resolver: resolver) },
-                              names: launcher.buttons.map { $0.displayName(appName: nil) },
-                              pressed: store.pressed,
-                              report: { i, frame in model.setFrames(in: reporting) { $0.launcherFrames[i] = frame } })
+        Group {
+            if !launcher.isEmpty { piece(launcher) }
         }
+        .onAppear { syncSprites() }
+        .onChange(of: launcher) { _, _ in syncSprites() }
+        .onChange(of: model.motionPaused) { _, paused in sprites.setPaused(paused) }
+        .onChange(of: store.pressed) { _, index in if let index { sprites.clicked(index) } }
+        .onDisappear {
+            sprites.stop()
+            model.liveLauncherFrames[reporting] = nil
+        }
+    }
+
+    private func piece(_ launcher: LauncherModel) -> some View {
+        let resolver = LaunchServicesResolver()
+        let images = LauncherImages(dir: LauncherImages.defaultDir)
+        let geometry = LauncherLayout.layout(launcher, scale: scale, labelled: launcher.buttons.map { $0.label?.isEmpty == false },
+                                             available: available)
+        let wants = !LauncherSprites.wantedPacks(launcher).isEmpty
+        return LauncherPieceView(model: launcher, geometry: geometry, ink: ink, font: font,
+                                 missing: LauncherClick.missing(launcher, resolver: resolver),
+                                 arts: launcher.buttons.enumerated().map { i, b in
+                                     LauncherArt.art(for: b, images: images, resolver: resolver, roles: sprites.roles, index: i)
+                                 },
+                                 names: launcher.buttons.map { $0.displayName(appName: nil) },
+                                 pressed: store.pressed,
+                                 report: { i, frame in model.setFrames(in: reporting) { $0.launcherFrames[i] = frame } },
+                                 roles: sprites.roles, sprites: wants ? sprites : nil, roamArea: roamArea)
+    }
+
+    /// The window's roam area (the companion's: the Desk less the menu bar and the Dock).
+    private var roamArea: CGRect {
+        CompanionRoom.area(room, mainSize: model.deskSize, mainTopInset: model.topInset, mainDock: model.dockInsets)
+    }
+
+    /// Hands the sprites the buttons and the companion's mood while it runs, and the Desk their click areas to read
+    /// where they stand (DeskModel.liveLauncherFrames).
+    private func syncSprites() {
+        let shifted = frameReporting, window = reporting, desk = model, live = sprites
+        desk.liveLauncherFrames[window] = { [weak live] in (live?.clickFrames ?? [:]).mapValues(shifted.shifted) }
+        sprites.poke = { [weak desk] in desk?.onHitAreasChange?() }
+        sprites.pointer = {
+            MainActor.assumeIsolated {
+                DeskController.shared.pointer(on: window).map { CGPoint(x: $0.x - shifted.offset.x, y: $0.y - shifted.offset.y) }
+            }
+        }
+        sprites.moodSource = { desk.companion.runningMood }
+        sprites.update(model: launcher, mood: desk.companion.runningMood,
+                       reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        sprites.setPaused(desk.motionPaused)
     }
 
     @Environment(\.deskFrameReporting) private var frameReporting
