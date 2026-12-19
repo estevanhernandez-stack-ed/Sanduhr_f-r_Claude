@@ -1076,6 +1076,9 @@ final class DeskController: NSObject, NSMenuDelegate {
     /// resolved again now; a button with no Mac app here opens Settings, Launcher at it instead).
     private func clickLauncher(_ hit: DeskElement) {
         guard let index = LauncherClick.index(of: hit) else { return }
+        // A runs-away button: a fleeing sprite takes the click and opens nothing (it dodges), a tired one opens, and
+        // with Reduce Motion the first click only asks (LauncherSprites.chaseClick).
+        guard LauncherSprites.clickAllowed(index: index) else { return }
         let store = LauncherStore.shared
         store.pressed = index
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { if store.pressed == index { store.pressed = nil } }

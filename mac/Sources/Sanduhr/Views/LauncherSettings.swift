@@ -5,12 +5,15 @@ import UniformTypeIdentifiers
 
 /// The state behind Settings, Launcher (spec §8, part 1): the buttons the Desk draws, each change saved at once
 /// through `LauncherStore`. Adding the first button places the piece at its first free corner and says where. A
-/// refusal sets `status` and changes nothing. Sprite and Behavior (part 2) are here; Runs away and Catch come in
-/// part 3.
+/// refusal sets `status` and changes nothing. Sprite and Behavior (part 2) and Runs away and Catch difficulty
+/// (part 3) are here.
 @Observable
 final class LauncherSettingsModel {
     /// The sentence under the buttons: a refusal, or where the piece was placed. Nil when there is nothing to say.
     var status: String?
+    /// Claude Code's hooks are installed (Settings ▸ Claude Code). Read once when the page appears (`refreshHooks`),
+    /// never per frame: the check reads a few small files.
+    private(set) var hooksInstalled = true
 
     @ObservationIgnored private let store: LauncherStore
     @ObservationIgnored private let defaults: DefaultsStore
@@ -21,12 +24,14 @@ final class LauncherSettingsModel {
     @ObservationIgnored private let designImages: () -> Set<String>
     /// The installed sprite packs and their sprite.json (the picker, and what Active needs).
     @ObservationIgnored private let sprites: LauncherSpriteCatalog
+    @ObservationIgnored private let hooksCheck: () -> Bool
 
     init(store: LauncherStore = .shared, defaults: DefaultsStore = UserDefaults.desk,
          images: LauncherImages = LauncherImages(dir: LauncherImages.defaultDir),
          resolver: AppResolving = LaunchServicesResolver(), roots: [URL] = LauncherApps.roots,
          designImages: @escaping () -> Set<String> = LauncherSettingsModel.savedDesignImages,
-         sprites: LauncherSpriteCatalog = .installed()) {
+         sprites: LauncherSpriteCatalog = .installed(),
+         hooks: @escaping () -> Bool = { LauncherGuardMonitor.hooksInstalled() }) {
         self.store = store
         self.defaults = defaults
         self.images = images
@@ -34,6 +39,7 @@ final class LauncherSettingsModel {
         self.roots = roots
         self.designImages = designImages
         self.sprites = sprites
+        self.hooksCheck = hooks
     }
 
     /// The stored images the saved designs name (the library on disk).
@@ -214,6 +220,43 @@ final class LauncherSettingsModel {
         return roles[index].flatMap(LauncherSpritePlan.note(for:))
     }
 
+    // MARK: runs away (part 3)
+
+    /// The switch needs a sprite to run on.
+    func canRunAway(_ index: Int) -> Bool { canChooseBehavior(index) }
+
+    func setRunsAway(_ index: Int, _ on: Bool) {
+        guard buttons.indices.contains(index), !on || canRunAway(index) else { return }
+        replace(index) { $0.runsAway = on }
+    }
+
+    /// The Catch difficulty slider shows only while Runs away is on.
+    func showsCatchDifficulty(_ index: Int) -> Bool {
+        buttons.indices.contains(index) && buttons[index].runsAway && buttons[index].sprite != nil
+    }
+
+    /// One step of the slider, 1 to 5.
+    func setCatchLevel(_ index: Int, _ level: Int) {
+        guard buttons.indices.contains(index) else { return }
+        let step = CatchDifficulty.level(level).level
+        guard buttons[index].catchLevel != step else { return }
+        replace(index) { $0.catchLevel = step }
+    }
+
+    /// The name under the slider: Pushover to Greased.
+    func catchName(_ index: Int) -> String {
+        guard buttons.indices.contains(index) else { return CatchDifficulty.level(CatchDifficulty.defaultLevel).name }
+        return CatchDifficulty.level(buttons[index].catchLevel).name
+    }
+
+    /// The caption under Runs away: the hooks line while they are missing, else nothing more.
+    var hooksCaption: String? { LauncherGuard.hooksCaption(hooksInstalled: hooksInstalled) }
+
+    /// Look at the hooks again (the page just appeared).
+    func refreshHooks() { hooksInstalled = hooksCheck() }
+
+    static let runsAwayCaption = "While Claude Code works, it runs. Catch it to open it."
+
     private func replace(_ index: Int, _ change: (inout LauncherButton) -> Void) {
         guard buttons.indices.contains(index) else { return }
         var button = buttons[index]
@@ -295,6 +338,7 @@ struct LauncherSettings: View {
             LauncherListSection(model: model, sheet: $sheet, selected: button, streamer: streamer.isOn)
         }
         .formStyle(.grouped)
+        .onAppear { model.refreshHooks() }
         .sheet(item: $sheet) { LauncherSheetView(model: model, sheet: $0) }
     }
 }
