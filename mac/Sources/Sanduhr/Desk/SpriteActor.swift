@@ -52,6 +52,8 @@ final class SpriteActor {
         /// The walk's keyframe points in layer space, evenly spaced over `length`; empty for a rest
         /// or once the render server's animation was dropped.
         var points: [CGPoint]
+        /// Where a one-way trip (`travel`) ends; nil for a roam's part.
+        var end: CompanionSpot?
     }
 
     private var roamer: CompanionRoamer?
@@ -251,6 +253,17 @@ final class SpriteActor {
         segmentTimer?.invalidate(); segmentTimer = nil
         segmentLeft = nil
         guard let seg = segment else { return }
+        if seg.end != nil {
+            // A trip: stand where the render server has it, with no roam clock to count.
+            let at = presentationPosition
+            segment = nil
+            noActions {
+                sprite.removeAnimation(forKey: "walk")
+                sprite.removeAnimation(forKey: "flip")
+                sprite.position = at
+            }
+            return
+        }
         segment = nil
         if counts {
             let ran = min(seg.length, max(0, (pausedAt ?? clock()).timeIntervalSince(seg.startedAt)))
@@ -258,6 +271,20 @@ final class SpriteActor {
             stand()
         }
     }
+
+    /// A one-way trip over `spots` (evenly spaced in time across `duration`, in window points y-down): the chase's run,
+    /// hop and walk home. It leaves the roam's clock alone and ends standing at the last spot, then tells the owner
+    /// through `onBoundary`. Does nothing while a part runs, or paused.
+    func travel(spots: [CompanionSpot], duration: TimeInterval) {
+        guard !tornDown, !paused, segment == nil, spots.count > 1, let last = spots.last else { return }
+        let length = max(0.05, duration)
+        let points = walk(spots, duration: length)
+        segment = Segment(walking: true, startedAt: clock(), length: length, points: points, end: last)
+        armSegment(after: length)
+    }
+
+    /// Stands at `spot` (window points, y-down), wherever the actor was.
+    func stand(at spot: CompanionSpot) { hold(at: spot) }
 
     /// Forgets the route but keeps the clock (a new stage changes the size, so the next part builds a new route).
     func forgetPath() { path = nil }
@@ -280,9 +307,13 @@ final class SpriteActor {
     private func segmentEnded() {
         segmentTimer = nil
         guard let seg = segment else { return }
-        commit(seg.length)
         segment = nil
-        stand()
+        if let end = seg.end {
+            hold(at: end)
+        } else {
+            commit(seg.length)
+            stand()
+        }
         onBoundary?()
     }
 
