@@ -186,7 +186,7 @@ struct FileBackendTests {
 
     @Test func writesOwnerOnlyAndRemovesTheFileWhenEmpty() throws {
         let file = temp()
-        defer { try? FileManager.default.removeItem(at: file.url.deletingLastPathComponent()) }
+        defer { TestTemp.remove(file.url.deletingLastPathComponent()) }
         try file.set("sk-1", account: "sessionKey")
         try file.set("cf-1", account: "cf_clearance")
         #expect(file.get(account: "sessionKey") == "sk-1")
@@ -202,7 +202,7 @@ struct FileBackendTests {
 
     @Test func migratesIntoAFakeKeychainAndLeavesNoFile() throws {
         let file = temp()
-        defer { try? FileManager.default.removeItem(at: file.url.deletingLastPathComponent()) }
+        defer { TestTemp.remove(file.url.deletingLastPathComponent()) }
         try file.set("sk-1", account: "sessionKey")
         let keychain = FakeBackend()
         #expect(CredentialMigration.run(from: file, to: keychain, accounts: KeychainAccount.all) == .migrated)

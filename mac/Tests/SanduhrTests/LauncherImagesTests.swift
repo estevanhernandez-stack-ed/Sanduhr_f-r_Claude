@@ -112,7 +112,7 @@ import UniformTypeIdentifiers
     }
 
     @Test func folderIsCreatedPrivate() throws {
-        let dir = Self.tempDir().appendingPathComponent("launcher"); defer { try? FileManager.default.removeItem(at: dir.deletingLastPathComponent()) }
+        let dir = Self.tempDir().appendingPathComponent("launcher"); defer { TestTemp.remove(dir.deletingLastPathComponent()) }
         let images = LauncherImages(dir: dir)
         guard case .success = images.importPNG(Self.makePNG(width: 8, height: 8)) else { Issue.record("import failed"); return }
         let attrs = try FileManager.default.attributesOfItem(atPath: dir.path)
