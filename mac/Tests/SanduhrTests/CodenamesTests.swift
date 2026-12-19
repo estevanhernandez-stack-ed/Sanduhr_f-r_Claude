@@ -24,7 +24,7 @@ struct CodenamesTests {
             .appendingPathComponent(Codenames.fileName)
     }
 
-    func cleanup(_ url: URL) { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    func cleanup(_ url: URL) { TestTemp.remove(url.deletingLastPathComponent()) }
 
     func squash(_ s: String) -> String { String(s.filter(\.isLetter)).lowercased() }
 

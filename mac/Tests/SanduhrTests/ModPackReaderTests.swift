@@ -183,7 +183,7 @@ struct ModPackReaderTests {
         // Try and Keep use the folder they're given, as no session sent it.
         let personal = h.at(".claude-personal")
         let tried = try store.trySession(r.id, claude: "/c", fallback: personal, open: false)
-        defer { try? FileManager.default.removeItem(at: tried.script.deletingLastPathComponent()) }
+        defer { TestTemp.remove(tried.script.deletingLastPathComponent()) }
         #expect(try String(contentsOf: tried.script, encoding: .utf8).contains("CLAUDE_CONFIG_DIR="))
         let kept = try store.approve(r.id, fallback: personal)
         #expect(kept.folder == personal && kept.session == "pack" && kept.proposed == true)
