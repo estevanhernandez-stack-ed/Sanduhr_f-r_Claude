@@ -153,7 +153,7 @@ struct ModProposalTests {
         #expect(store.isStaged(r))
         let before = FileManager.default.contents(atPath: h.at("Support/mod-proposals.json"))
         let tried = try store.trySession(r.id, claude: "/opt/homebrew/bin/claude", open: false)
-        defer { try? FileManager.default.removeItem(at: tried.script.deletingLastPathComponent()) }
+        defer { TestTemp.remove(tried.script.deletingLastPathComponent()) }
         let script = try String(contentsOf: tried.script, encoding: .utf8)
         #expect(script.contains("--plugin-dir " + IntegrationInstaller.shellQuoted(store.stagedPath(r))))
         #expect(!script.contains("CLAUDE_CONFIG_DIR"))
@@ -179,7 +179,7 @@ struct ModProposalTests {
         #expect(r.folder == ".claude-personal")
         #expect(store.folderPath(r) == personal)
         let tried = try store.trySession(r.id, claude: "/c", open: false)
-        defer { try? FileManager.default.removeItem(at: tried.script.deletingLastPathComponent()) }
+        defer { TestTemp.remove(tried.script.deletingLastPathComponent()) }
         #expect(try String(contentsOf: tried.script, encoding: .utf8).contains("CLAUDE_CONFIG_DIR=" + IntegrationInstaller.shellQuoted(AccountData.normalized(personal))))
         let kept = try store.approve(r.id)
         #expect(kept.folder == personal)
