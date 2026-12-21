@@ -367,6 +367,13 @@ enum DeskPointerWatch {
     static func near(_ point: CGPoint, frames: [CGRect]) -> Bool {
         frames.contains { !$0.isEmpty && $0.insetBy(dx: -reach, dy: -reach).contains(point) }
     }
+
+    /// The moving click areas (walking Launcher sprites) within `reach` of `point`: the close watch re-runs the
+    /// mouse-through pass when these change, not when a sprite moves anywhere on the Desk. None without a pointer.
+    static func liveNear(_ live: [Int: CGRect], pointer point: CGPoint?) -> [Int: CGRect] {
+        guard let point else { return [:] }
+        return live.filter { !$0.value.isEmpty && $0.value.insetBy(dx: -reach, dy: -reach).contains(point) }
+    }
 }
 
 /// "Clock and message take clicks" (Settings, Desk, Look). On, the clock, the message and the

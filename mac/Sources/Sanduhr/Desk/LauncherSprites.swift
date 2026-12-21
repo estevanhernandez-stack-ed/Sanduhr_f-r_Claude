@@ -164,10 +164,6 @@ final class LauncherSprites {
     /// The same look while a runs-away sprite is fleeing: a flick of the pointer crosses its reach in less than a
     /// quarter second, so the dodge would never fire.
     static let chasePointerCheck: TimeInterval = 0.1
-    /// How near the pointer must be to a walking sprite for the check to poke the Desk's mouse-through pass, so a
-    /// sprite that walks under a still pointer takes the click. Poking re-runs that whole pass, so it happens only
-    /// while someone is about to catch one.
-    static let pointerReach: CGFloat = 120
 
     /// The Active sprites' click areas now, y down in the window's points (the Desk's frames), by button index: where
     /// the render server shows each one, at home or mid-walk. The Desk reads them when it hit-tests
@@ -199,6 +195,9 @@ final class LauncherSprites {
 
     /// Re-runs the Desk's mouse-through pass (DeskModel.onHitAreasChange): the pointer is near a walking sprite.
     @ObservationIgnored var poke: (() -> Void)?
+    /// The sprites within the close watch's reach of the pointer at the last check (DeskPointerWatch.reach): a poke
+    /// goes out only when this changes, so a sprite that walks under a still pointer takes the click.
+    @ObservationIgnored private var nearPointer: Set<Int> = []
     /// The pointer in `clickFrames`' space (y down, the window's points), nil when it is not on this window.
     @ObservationIgnored var pointer: (() -> CGPoint?)?
     /// The companion's mood while it runs, nil while it doesn't; read on each idle tick.
@@ -487,13 +486,23 @@ final class LauncherSprites {
     /// Pokes the Desk while the pointer is near a walking sprite, so one that walks under a still pointer takes the
     /// click (a moving pointer runs the Desk's pass itself). Nowhere near, it does nothing: one pointer read.
     func checkPointer() {
-        guard let at = pointer?() else { return }
-        if clickFrames.values.contains(where: { Self.near(at, $0) }) { poke?() }
+        guard let at = pointer?() else {
+            if !nearPointer.isEmpty { nearPointer = []; poke?() }
+            return
+        }
+        // Poke only when a sprite comes within the close watch's reach of the pointer or leaves it: the poke starts
+        // (or lets go of) DeskController's close watch, which follows the sprite from there. Poking on every check
+        // re-ran the whole mouse-through pass four to ten times a second while a sprite passed a resting pointer.
+        let near = Set(clickFrames.filter { Self.near(at, $0.value) }.keys)
+        if near != nearPointer {
+            nearPointer = near
+            poke?()
+        }
         dodgeCheck(at)
     }
 
     private static func near(_ point: CGPoint, _ rect: CGRect) -> Bool {
-        rect.insetBy(dx: -pointerReach, dy: -pointerReach).contains(point)
+        rect.insetBy(dx: -DeskPointerWatch.reach, dy: -DeskPointerWatch.reach).contains(point)
     }
 
     // MARK: Drawing

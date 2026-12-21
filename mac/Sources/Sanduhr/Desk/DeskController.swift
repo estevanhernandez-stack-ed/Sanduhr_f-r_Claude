@@ -991,7 +991,7 @@ final class DeskController: NSObject, NSMenuDelegate {
 
     /// Pointer position in the window's SwiftUI coordinates (top-left origin).
     /// The pointer on one Desk window, y down in its points (the Desk's frames), nil when it is on another window
-    /// or Desk is off: a moving launcher sprite reports its click area only near it (LauncherSprites.pointerReach).
+    /// or Desk is off: the close watch and a walking launcher sprite's pointer check compare it with the sprites' live areas.
     func pointer(on display: DeskDisplay) -> CGPoint? {
         let m = NSEvent.mouseLocation
         guard let w = display == .main ? window : extras.first(where: { $0.key == display })?.window,
@@ -1160,7 +1160,8 @@ final class DeskController: NSObject, NSMenuDelegate {
     private func watchTick() {
         let p = NSEvent.mouseLocation
         // A walking Launcher sprite moves its click area under a still pointer.
-        let live = model.liveLauncherFrames[keyUnderPointer]?() ?? [:]
+        let key = keyUnderPointer
+        let live = DeskPointerWatch.liveNear(model.liveLauncherFrames[key]?() ?? [:], pointer: pointer(on: key))
         let moved = p != lastWatchedPointer
         if moved || live != lastWatchedLive {
             lastWatchedPointer = p
