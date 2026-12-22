@@ -49,6 +49,8 @@
 
 ## Unreleased (mac)
 
+## v2.53.0-mac — 2026-12-22
+
 ### New
 
 - **Every design Claude applies is kept.** Before a design from Claude is applied, the Desk it replaces is saved as "Before <name>", and the design itself is kept after. Ten are kept, oldest first, and a pinned one is never dropped. One JSON file each under `~/Library/Application Support/Sanduhr/designs/`, local only, removed by Reset. Put my Desk back and Keep it work as before. The Settings list comes next.
