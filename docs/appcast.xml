@@ -6,6 +6,14 @@
         <description>Updates for Sanduhr für Claude</description>
         <language>en</language>
         <item>
+            <title>2.53.0</title>
+            <pubDate>Tue, 22 Dec 2026 14:25:26 -0000</pubDate>
+            <sparkle:version>76</sparkle:version>
+            <sparkle:shortVersionString>2.53.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/estevanhernandez-stack-ed/Sanduhr_f-r_Claude/releases/download/v2.53.0-mac/Sanduhr-2.53.0.dmg" length="21149353" type="application/octet-stream" sparkle:edSignature="U1zCxHi81A96sLb9dKyrIpdyLK2zzEKTSCZz6nOabNI82iTeCBNL7A6S8sCuN4Asvm7axvnkqMA5jPTU9wGQDg=="/>
+        </item>
+        <item>
             <title>2.52.0</title>
             <pubDate>Mon, 14 Dec 2026 15:46:36 -0000</pubDate>
             <sparkle:version>75</sparkle:version>
