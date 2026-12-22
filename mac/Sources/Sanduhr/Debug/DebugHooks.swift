@@ -516,7 +516,8 @@ enum DebugHooks {
         s.deskLook = DeskLookDebug(glow: deskLook.glow, glowStrength: deskLook.glowStrength,
                                    look: DeskLookApplier.shared.currentLookID(), lookLine: lookLine,
                                    designsCount: DeskDesignProposalHandoff.shared.designs.list().count)
-        s.launcher = LauncherDebug(model: LauncherStore.shared.model, roaming: LauncherSprites.totalRoaming)
+        s.launcher = LauncherDebug(model: LauncherStore.shared.model, roaming: LauncherSprites.totalRoaming,
+                                     guard: MainActor.assumeIsolated { LauncherGuardMonitor.shared.isOn })
         s.oledCare = OledCare.isOn(in: UserDefaults.desk)
         if desk.running, let size = desk.windowSize {
             s.deskFrames = desk.model.elements()

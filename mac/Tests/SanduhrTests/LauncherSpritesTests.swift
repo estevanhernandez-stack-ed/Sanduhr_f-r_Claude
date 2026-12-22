@@ -189,7 +189,8 @@ struct LauncherSpritesTests {
     }
 
     /// The click areas are read where the sprites stand now, so nothing is pushed while they walk. The pointer check
-    /// pokes the Desk's mouse-through pass only while the pointer is near a walking sprite (each poke re-runs it).
+    /// pokes the Desk's mouse-through pass only when a sprite comes within the close watch's reach or leaves it (each
+    /// poke re-runs that pass; the close watch follows the sprite in between).
     @Test func walkingSpritePokesOnlyNearThePointer() throws {
         let (sprites, clock) = bed(1)
         defer { sprites.stop() }
@@ -207,11 +208,35 @@ struct LauncherSpritesTests {
         sprites.pointer = { nil }
         sprites.checkPointer()
         #expect(pokes == 0)
-        // Within reach of where it is now: a poke on every check.
-        sprites.pointer = { CGPoint(x: now.maxX + LauncherSprites.pointerReach - 1, y: now.midY) }
+        // Within reach of where it is now: one poke, then none while it stays near.
+        sprites.pointer = { CGPoint(x: now.maxX + DeskPointerWatch.reach - 1, y: now.midY) }
+        sprites.checkPointer()
+        sprites.checkPointer()
+        #expect(pokes == 1)
+        // Outside the close watch's reach (the old 120 pt reach no longer counts): the leave pokes once.
+        sprites.pointer = { CGPoint(x: now.maxX + 100, y: now.midY) }
         sprites.checkPointer()
         sprites.checkPointer()
         #expect(pokes == 2)
+        // Off this window while it was far: nothing more.
+        sprites.pointer = { nil }
+        sprites.checkPointer()
+        #expect(pokes == 2)
+    }
+
+    /// The close watch re-runs the mouse-through pass when the walking sprites near the pointer move, not when one
+    /// moves anywhere on the Desk.
+    @Test func closeWatchFollowsOnlySpritesNearThePointer() {
+        let near = CGRect(x: 100, y: 100, width: 96, height: 96)
+        let far = CGRect(x: 900, y: 100, width: 96, height: 96)
+        let live = [0: near, 1: far, 2: .zero]
+        let pointer = CGPoint(x: near.maxX + DeskPointerWatch.reach - 1, y: near.midY)
+        #expect(DeskPointerWatch.liveNear(live, pointer: pointer) == [0: near])
+        // The far sprite moving changes nothing the watch compares.
+        #expect(DeskPointerWatch.liveNear([0: near, 1: far.offsetBy(dx: 40, dy: 0)], pointer: pointer) == [0: near])
+        // The near one moving does.
+        #expect(DeskPointerWatch.liveNear([0: near.offsetBy(dx: 10, dy: 0), 1: far], pointer: pointer) != [0: near])
+        #expect(DeskPointerWatch.liveNear(live, pointer: nil).isEmpty)
     }
 
     @Test func clickFramesFollowTheWalk() throws {

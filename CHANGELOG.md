@@ -63,6 +63,8 @@
 
 - **Launcher buttons can have a sprite.** In Settings ▸ Launcher pick any installed sprite pack for a button and set its Behavior. Alive sits in its slot, naps after twenty minutes idle, cheers when you hover and pops as the app opens. Active walks its pack's roam edges along the Desk (twelve seconds walking, eight resting, up to three at once) and a click on it launches wherever it is. Reduce Motion keeps an Active sprite at home. Sprites follow the companion's mood only while the companion runs; Sanduhr adds no timer or layer for a Launcher with no sprite buttons.
 
+- **Launcher sprites run away while you code.** Switch on **Runs away while you code** for a button with a sprite and, while Claude Code works or something waits on you (and for ten minutes after), that sprite leaves its slot and runs the Desk edges. Come near and it dodges along the route; after a few dodges it gets tired and naps where it stands, and a click then opens the app or link (a click on a running one opens nothing). It walks home and stays calm for a while after a catch, and walks home when the guard lifts. **Catch difficulty** is a five-step slider (Pushover to Greased) under the switch. With Reduce Motion nothing runs: the button sits at half opacity with a small running-shoe badge, and clicks ask first ("Ship first? Click again to open."). `state.yaml` gains `launcher.guard`, on or off.
+
 ### Changed
 
 - **Settings is grouped as on Windows 5.0.** The sidebar has six groups: General and Privacy; Agents (Accounts, Claude Code, Mods & Config, Notifications); Pacing & usage (Usage, Alerts); Desktop; Widget; Help. The Claude Code group is gone, and search lists pages in the new order. Every page keeps its link and its name.

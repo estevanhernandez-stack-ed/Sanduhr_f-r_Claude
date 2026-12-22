@@ -42,6 +42,8 @@ final class WatcherStore {
     @ObservationIgnored var onChange: (() -> Void)?
     /// A watcher started waiting on you (the notch glows once, when it shows).
     @ObservationIgnored var onWaiting: ((Watcher) -> Void)?
+    /// The watchers after each change (the launcher's guard reads which are waiting). Subscribe only.
+    @ObservationIgnored var onWatchers: (([Watcher]) -> Void)? = { LauncherGuardMonitor.shared.watchersChanged($0) }
     @ObservationIgnored private var watching = false
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastSwitches: (agents: Bool, background: Bool)?
@@ -170,12 +172,13 @@ final class WatcherStore {
 
     /// The clock moved: lost touch and fades (WatcherBoard.tick).
     func tick() {
-        if board.tick(now: now()) { onChange?() }
+        if board.tick(now: now()) { onChange?(); onWatchers?(board.watchers) }
         schedule()
     }
 
     private func changed() {
         onChange?()
+        onWatchers?(board.watchers)
         schedule()
     }
 

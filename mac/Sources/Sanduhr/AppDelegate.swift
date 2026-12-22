@@ -261,6 +261,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Watchers (item 66): the MCP server's watch_* requests and the Stop hook's background
         // work, on the same folder watch; watchers.json follows the two switches.
         WatcherStore.shared.startForApp()
+        // The launcher's coding guard re-reads its clock on wake (it subscribes to turn events and watchers, nothing else).
+        LauncherGuardMonitor.shared.observeWake()
         // CI watchers (2.38.0): cards for local runner jobs from Docker's socket, while their switch
         // is on and the Desk shows. Off by default.
         RunnerWatchController.shared.startForApp()
@@ -340,6 +342,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func routeAgentEvent(_ raised: AgentTurnEvent) {
         let e = raised.masked(StreamerMode.shared.mask) // streamer: masked — the one place a turn's project becomes a banner and a card
         let decision = agentNotifier.handle(e)
+        LauncherGuardMonitor.shared.agentEvent(raised) // subscribe only: the launcher's coding guard
         agentEventCount += 1
         lastAgentDecision = .of(e, decision)
     }

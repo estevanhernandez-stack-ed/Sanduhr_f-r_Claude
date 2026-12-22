@@ -142,6 +142,10 @@ enum LauncherPackLoader {
 /// sprite's walk/rest boundary (the actor's), one 250 ms pointer check that exists only while an Active sprite
 /// walks, a short one-shot timer after a hover or a click, and the shared IdleClock subscription. With no sprite
 /// button there is no actor, timer, subscription or observer. Main thread only.
+///
+/// Part 3 (spec §7): a button that runs away has its own `LauncherChase`, run by the extension in
+/// LauncherChaseDriver.swift. A chased sprite leaves its slot and is then read like an Active one: its click area is
+/// where it stands now. Runners do not count toward the three that roam (they only run while the guard is on).
 @Observable
 final class LauncherSprites {
     /// Where the piece's sprites live, in the window they draw in.
@@ -157,10 +161,9 @@ final class LauncherSprites {
 
     /// How often a walking sprite looks for the pointer (`checkPointer`).
     static let pointerCheck: TimeInterval = 0.25
-    /// How near the pointer must be to a walking sprite for the check to poke the Desk's mouse-through pass, so a
-    /// sprite that walks under a still pointer takes the click. Poking re-runs that whole pass, so it happens only
-    /// while someone is about to catch one.
-    static let pointerReach: CGFloat = 120
+    /// The same look while a runs-away sprite is fleeing: a flick of the pointer crosses its reach in less than a
+    /// quarter second, so the dodge would never fire.
+    static let chasePointerCheck: TimeInterval = 0.1
 
     /// The Active sprites' click areas now, y down in the window's points (the Desk's frames), by button index: where
     /// the render server shows each one, at home or mid-walk. The Desk reads them when it hit-tests
@@ -168,7 +171,7 @@ final class LauncherSprites {
     var clickFrames: [Int: CGRect] {
         guard let s = surface else { return [:] }
         var out: [Int: CGRect] = [:]
-        for e in entries where e.role.isActive {
+        for e in entries where e.role.isActive || e.out {
             guard let r = s.slots[e.index] else { continue }
             let f = e.actor.presentationFrame
             out[e.index] = CGRect(x: r.minX + f.minX, y: s.windowHeight - (r.minY + f.minY + f.height),
@@ -178,12 +181,23 @@ final class LauncherSprites {
     }
     /// What the last sync planned, by button index.
     private(set) var roles: [Int: SpriteRole] = [:]
+    /// The buttons whose runs-away sprite is out of its slot (the slot draws nothing and takes no click).
+    var away: Set<Int> = []
+    /// Reduce Motion with the guard on: the runs-away buttons that wear the shoe badge and sit at half opacity.
+    var shoes: Set<Int> = []
+    /// The line under a button for a few seconds (Reduce Motion's "Ship first?" asks), by button index.
+    var lines: [Int: String] = [:]
+    /// The shared guard, handed in by the piece (`guardChanged`).
+    var guardOn = false
 
     /// The layer the hosting view adds: the actors' layers are its sublayers.
     @ObservationIgnored let container = CALayer()
 
     /// Re-runs the Desk's mouse-through pass (DeskModel.onHitAreasChange): the pointer is near a walking sprite.
     @ObservationIgnored var poke: (() -> Void)?
+    /// The sprites within the close watch's reach of the pointer at the last check (DeskPointerWatch.reach): a poke
+    /// goes out only when this changes, so a sprite that walks under a still pointer takes the click.
+    @ObservationIgnored private var nearPointer: Set<Int> = []
     /// The pointer in `clickFrames`' space (y down, the window's points), nil when it is not on this window.
     @ObservationIgnored var pointer: (() -> CGPoint?)?
     /// The companion's mood while it runs, nil while it doesn't; read on each idle tick.
@@ -195,22 +209,27 @@ final class LauncherSprites {
         didSet { if surface != oldValue { surfaceChanged() } }
     }
 
-    @ObservationIgnored private let clock: () -> Date
-    @ObservationIgnored private var entries: [Entry] = []
-    @ObservationIgnored private var model = LauncherModel.empty
+    /// The chase's monotonic clock (LauncherGuardMonitor's); tests inject one.
+    @ObservationIgnored var chaseClock: () -> TimeInterval = { LauncherGuardMonitor.monotonicNow() }
+    @ObservationIgnored var reduceChases: [String: ReduceMotionChase] = [:]
+    @ObservationIgnored var lineTimers: [Int: Timer] = [:]
+
+    @ObservationIgnored let clock: () -> Date
+    @ObservationIgnored var entries: [Entry] = []
+    @ObservationIgnored var model = LauncherModel.empty
     @ObservationIgnored private var packs: [WidgetPack] = []
     @ObservationIgnored private var cache: [String: WidgetPack] = [:]
     @ObservationIgnored private var mood: CompanionMood?
-    @ObservationIgnored private var reduceMotion = false
+    @ObservationIgnored var reduceMotion = false
     @ObservationIgnored private var idleSeconds: TimeInterval = 0
-    @ObservationIgnored private var paused = false
+    @ObservationIgnored var paused = false
     @ObservationIgnored private var clickTimer: Timer?
     @ObservationIgnored private var idleToken: IdleClock.Token?
     @ObservationIgnored private var observers: [(NotificationCenter, NSObjectProtocol)] = []
 
-    @ObservationIgnored private static let live = NSHashTable<LauncherSprites>.weakObjects()
+    @ObservationIgnored static let live = NSHashTable<LauncherSprites>.weakObjects()
 
-    private struct PlayKey: Equatable {
+    struct PlayKey: Equatable {
         let animation: String
         let once: Bool
         let fps: Int
@@ -218,7 +237,7 @@ final class LauncherSprites {
 
     /// One button's sprite. The identity is what the button opens and shows, not where it sits, so removing or
     /// moving a neighbour leaves it walking.
-    private final class Entry {
+    final class Entry {
         var index: Int
         let identity: String
         var role: SpriteRole
@@ -231,6 +250,12 @@ final class LauncherSprites {
         var shotLeft: TimeInterval?
         /// The art rectangle it was last laid out in.
         var slot: CGRect?
+        /// Runs-away buttons only: this button's own chase, what the actor is doing for it, and whether the sprite is
+        /// out of its slot.
+        var chase: LauncherChase?
+        var leg: ChaseLeg = .none
+        var out = false
+        var chaseTimer: Timer?
 
         init(index: Int, identity: String, role: SpriteRole, pack: WidgetPack, actor: SpriteActor) {
             self.index = index; self.identity = identity; self.role = role; self.pack = pack; self.actor = actor
@@ -248,7 +273,9 @@ final class LauncherSprites {
     // MARK: Questions
 
     var actorCount: Int { entries.count }
-    var roamingCount: Int { entries.filter { $0.role.isActive && $0.actor.isRoaming }.count }
+    var roamingCount: Int { entries.filter { ($0.role.isActive || $0.out) && $0.actor.isRoaming }.count }
+    /// Chase timers pending (nap ends, calm ends): none unless a chase is tired or calm.
+    var chaseTimerCount: Int { entries.filter { $0.chaseTimer != nil }.count + lineTimers.count }
     /// Active sprites walking or resting on a roam, across every Launcher piece (state.yaml).
     static var totalRoaming: Int { live.allObjects.reduce(0) { $0 + $1.roamingCount } }
     var pointerCheckInterval: TimeInterval? { clickTimer?.timeInterval }
@@ -256,14 +283,14 @@ final class LauncherSprites {
     /// Nothing drawn and nothing running.
     var isDormant: Bool {
         entries.isEmpty && clickTimer == nil && idleToken == nil && observers.isEmpty
-            && (container.sublayers?.isEmpty ?? true) && clickFrames.isEmpty
+            && (container.sublayers?.isEmpty ?? true) && clickFrames.isEmpty && chaseTimerCount == 0
     }
 
     func animation(at index: Int) -> String? { entry(at: index)?.animation }
     func fps(at index: Int) -> Int? { entry(at: index)?.actor.fps }
     func isRoaming(at index: Int) -> Bool { entry(at: index)?.actor.isRoaming == true }
     func isPlayingOnce(at index: Int) -> Bool { entry(at: index)?.key?.once == true }
-    private func entry(at index: Int) -> Entry? { entries.first { $0.index == index } }
+    func entry(at index: Int) -> Entry? { entries.first { $0.index == index } }
 
     // MARK: Sync
 
@@ -276,22 +303,27 @@ final class LauncherSprites {
         sync(model: model, packs: wanted.compactMap { cache[$0] }, mood: mood, reduceMotion: reduceMotion)
     }
 
-    /// The pack ids the buttons that want a sprite name.
+    /// The pack ids the buttons that want a sprite name: those that draw one, and those that run away (a Still one
+    /// draws its sprite only while it runs).
     static func wantedPacks(_ model: LauncherModel) -> [String] {
         var out: [String] = []
         for b in model.buttons {
-            if let id = b.sprite, b.behavior != .still, !out.contains(id) { out.append(id) }
+            if let id = b.sprite, b.behavior != .still || b.runsAway, !out.contains(id) { out.append(id) }
         }
         return out
     }
 
+    /// A button that runs away while the guard is on: it asks for a sprite, whatever its behavior.
+    static func isRunner(_ b: LauncherButton) -> Bool { b.runsAway && b.sprite != nil }
+
     /// Brings the actors in line with the buttons: new ones made, gone ones torn down at once, the rest kept as
     /// they are, wherever they have walked to.
     func sync(model: LauncherModel, packs: [WidgetPack], mood: CompanionMood?, reduceMotion: Bool) {
-        self.model = model
         self.packs = packs
         self.mood = mood
         self.reduceMotion = reduceMotion
+        if model != self.model { clearLines() }
+        self.model = model
         let plan = LauncherSpritePlan.plan(model, packs: packs)
         if plan != roles { roles = plan }
         setObservers(on: !Self.wantedPacks(model).isEmpty)
@@ -300,7 +332,8 @@ final class LauncherSprites {
         var next: [Entry] = []
         for (i, button) in model.buttons.enumerated() {
             let role = plan[i] ?? .still
-            guard role.drawsSprite, let pack = packs.first(where: { $0.packId == button.sprite }) else { continue }
+            guard role.drawsSprite || Self.isRunner(button),
+                  let pack = packs.first(where: { $0.packId == button.sprite }) else { continue }
             let id = Self.identity(button)
             if let k = free.firstIndex(where: { $0.identity == id }) {
                 let kept = free.remove(at: k)
@@ -318,13 +351,18 @@ final class LauncherSprites {
         }
         for gone in free { discard(gone) }
         entries = next
-        setIdle(on: !entries.isEmpty)
-        for e in entries { place(e); applyRoam(e); refreshPose(e) }
+        setIdle(on: entries.contains { $0.role.drawsSprite })
+        for e in entries { applyVisibility(e); place(e); applyRoam(e); refreshPose(e) }
+        for e in entries { configureChase(e) }
+        publishChase()
         settle()
     }
 
-    private static func identity(_ b: LauncherButton) -> String {
-        [b.kind.rawValue, b.target ?? "", b.macTarget ?? "", b.sprite ?? "", b.behavior.rawValue].joined(separator: "|")
+    /// A runs-away button's catch step is part of who it is: a new step is a new chase, started fresh.
+    static func identity(_ b: LauncherButton) -> String {
+        var parts = [b.kind.rawValue, b.target ?? "", b.macTarget ?? "", b.sprite ?? "", b.behavior.rawValue]
+        if b.runsAway { parts.append("ra\(CatchDifficulty.level(b.catchLevel).level)") }
+        return parts.joined(separator: "|")
     }
 
     /// Everything away: no actor, timer, subscription or observer.
@@ -336,6 +374,9 @@ final class LauncherSprites {
     private func shutDown() {
         for e in entries { discard(e) }
         entries = []
+        clearLines()
+        if !away.isEmpty { away = [] }
+        if !shoes.isEmpty { shoes = [] }
         setIdle(on: false)
         setObservers(on: false)
         clickTimer?.invalidate(); clickTimer = nil
@@ -359,6 +400,7 @@ final class LauncherSprites {
         }
         actor.onBoundary = { [weak self, weak entry] in
             guard let self, let entry else { return }
+            if entry.leg != .none { self.legEnded(entry); return }
             self.applyRoam(entry)
             self.refreshPose(entry)
             self.settle()
@@ -368,6 +410,8 @@ final class LauncherSprites {
     }
 
     private func discard(_ e: Entry) {
+        e.chaseTimer?.invalidate(); e.chaseTimer = nil
+        e.chase = nil
         e.shotTimer?.invalidate(); e.shotTimer = nil
         e.actor.tearDown()
     }
@@ -379,7 +423,10 @@ final class LauncherSprites {
     /// and walks on from there: its walk is drawn relative to the slot it was started in.
     private func place(_ e: Entry) {
         guard let s = surface, let r = s.slots[e.index] else { return }
-        if let was = e.slot, was != r, e.actor.isRoaming {
+        var standing: CompanionSpot?
+        if let was = e.slot, was != r, e.actor.isRoaming || e.out {
+            // A chased sprite is read in the slot it was drawn in, and stands again in the new one.
+            if e.out { standing = spot(of: e, in: was) }
             e.actor.stopRoaming(commit: true)
             e.key = nil
         }
@@ -390,13 +437,18 @@ final class LauncherSprites {
         CATransaction.setDisableActions(true)
         e.actor.layer.frame = r.offsetBy(dx: -s.viewOrigin.x, dy: -s.viewOrigin.y)
         CATransaction.commit()
+        if let standing {
+            e.actor.stand(at: standing)
+            e.leg = e.leg == .nap ? .nap : .none
+        }
     }
 
     // MARK: Roaming
 
     /// Starts or stops the walk to match what is allowed now: an Active sprite, motion allowed, a mood that
     /// isn't asleep (the companion's own rule), and a place to walk.
-    private func applyRoam(_ e: Entry) {
+    func applyRoam(_ e: Entry) {
+        guard !e.out else { return }
         guard e.role.isActive else {
             e.actor.stopRoaming(commit: true)
             e.actor.goHome()
@@ -417,11 +469,13 @@ final class LauncherSprites {
     }
 
     /// The pointer check runs while something walks.
-    private func settle() {
-        let moving = !paused && entries.contains { $0.role.isActive && $0.actor.isWalking }
-        if moving, clickTimer == nil {
-            let t = Timer(timeInterval: Self.pointerCheck, repeats: true) { [weak self] _ in self?.checkPointer() }
-            t.tolerance = Self.pointerCheck / 4
+    func settle() {
+        let moving = !paused && entries.contains { ($0.role.isActive || $0.out) && $0.actor.isWalking }
+        let interval = entries.contains { $0.isRunningAway } ? Self.chasePointerCheck : Self.pointerCheck
+        if moving, clickTimer?.timeInterval != interval {
+            clickTimer?.invalidate()
+            let t = Timer(timeInterval: interval, repeats: true) { [weak self] _ in self?.checkPointer() }
+            t.tolerance = interval / 4
             RunLoop.main.add(t, forMode: .common)
             clickTimer = t
         } else if !moving {
@@ -432,17 +486,30 @@ final class LauncherSprites {
     /// Pokes the Desk while the pointer is near a walking sprite, so one that walks under a still pointer takes the
     /// click (a moving pointer runs the Desk's pass itself). Nowhere near, it does nothing: one pointer read.
     func checkPointer() {
-        guard let at = pointer?(), clickFrames.values.contains(where: { Self.near(at, $0) }) else { return }
-        poke?()
+        guard let at = pointer?() else {
+            if !nearPointer.isEmpty { nearPointer = []; poke?() }
+            return
+        }
+        // Poke only when a sprite comes within the close watch's reach of the pointer or leaves it: the poke starts
+        // (or lets go of) DeskController's close watch, which follows the sprite from there. Poking on every check
+        // re-ran the whole mouse-through pass four to ten times a second while a sprite passed a resting pointer.
+        let near = Set(clickFrames.filter { Self.near(at, $0.value) }.keys)
+        if near != nearPointer {
+            nearPointer = near
+            poke?()
+        }
+        dodgeCheck(at)
     }
 
     private static func near(_ point: CGPoint, _ rect: CGRect) -> Bool {
-        rect.insetBy(dx: -pointerReach, dy: -pointerReach).contains(point)
+        rect.insetBy(dx: -DeskPointerWatch.reach, dy: -DeskPointerWatch.reach).contains(point)
     }
 
     // MARK: Drawing
 
-    private func refreshPose(_ e: Entry) {
+    func refreshPose(_ e: Entry) {
+        // A runs-away sprite that is home and not drawn plays nothing.
+        if e.actor.layer.isHidden { e.key = nil; return }
         let now = clock()
         if let shot = e.shot, shot.until <= now { e.shot = nil }
         let sprite = e.pack.sprite
@@ -452,7 +519,9 @@ final class LauncherSprites {
         if let shot = e.shot {
             name = shot.animation
             once = true
-        } else if e.actor.isWalking, mood != .exhausted, !sprite.frames(CompanionSprite.walk).isEmpty {
+        } else if e.leg == .nap, !sprite.frames("nap").isEmpty {
+            name = "nap"
+        } else if e.actor.isWalking, mood != .exhausted || e.out, !sprite.frames(CompanionSprite.walk).isEmpty {
             name = CompanionSprite.walk
         } else {
             name = LauncherSpritePose.resting(sprite, mood: mood, idleSeconds: idleSeconds)
@@ -467,7 +536,7 @@ final class LauncherSprites {
 
     /// A hover or a click: the animation plays once, then the sprite goes back to what it was doing.
     private func playOnce(_ e: Entry, _ animation: String) {
-        guard !paused, !e.role.isActive, !e.actor.isRoaming else { return }
+        guard !paused, !e.role.isActive, !e.actor.isRoaming, !e.out else { return }
         let frames = e.pack.sprite.frames(animation).count
         guard frames > 0 else { return }
         let fps = CompanionAnimator.fps(for: e.pack.sprite, reduceMotion: reduceMotion)
@@ -521,6 +590,7 @@ final class LauncherSprites {
                 e.shotLeft = nil
                 applyRoam(e)
                 refreshPose(e)
+                reconcile(e)
             }
         }
         settle()

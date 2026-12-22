@@ -21,6 +21,7 @@ struct LauncherSpriteControls: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(note)
             }
+            LauncherRunsAwayControls(model: model, index: index, button: button)
         }
         .id(packsVersion)
         .onReceive(NotificationCenter.default.publisher(for: .widgetPacksDidChange)) { _ in packsVersion += 1 }
@@ -47,5 +48,42 @@ struct LauncherSpriteControls: View {
         .pickerStyle(.segmented)
         .disabled(!model.canChooseBehavior(index))
         .accessibilityLabel("Behavior for button \(index + 1)")
+    }
+}
+
+/// Runs away while you code (spec §7, §8): a switch that needs a sprite, its caption and the hooks line, and, while it
+/// is on, the Catch difficulty slider (five steps, the step's name under it).
+struct LauncherRunsAwayControls: View {
+    let model: LauncherSettingsModel
+    let index: Int
+    let button: LauncherButton
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle("Runs away while you code", isOn: Binding(get: { button.runsAway },
+                                                             set: { model.setRunsAway(index, $0) }))
+                .disabled(!model.canRunAway(index))
+                .accessibilityLabel("Runs away while you code, button \(index + 1)")
+            caption(LauncherSettingsModel.runsAwayCaption)
+            if let hooks = model.hooksCaption { caption(hooks) }
+            if model.showsCatchDifficulty(index) { slider }
+        }
+    }
+
+    private var slider: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Slider(value: Binding(get: { Double(button.catchLevel) }, set: { model.setCatchLevel(index, Int($0.rounded())) }),
+                   in: 1...Double(CatchDifficulty.all.count), step: 1) { Text("Catch difficulty") }
+                .accessibilityLabel("Catch difficulty for button \(index + 1)")
+                .accessibilityValue(model.catchName(index))
+            Text(model.catchName(index)).font(.caption).foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func caption(_ text: String) -> some View {
+        Text(text).font(.caption).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(text)
     }
 }

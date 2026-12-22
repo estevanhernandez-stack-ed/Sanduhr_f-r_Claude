@@ -83,6 +83,12 @@ struct LauncherPieceView: View {
     /// What each button's sprite does (LauncherSprites.roles). An Active button's slot is left empty and takes
     /// no click: its sprite, wherever it walks, is the click area.
     var roles: [Int: SpriteRole] = [:]
+    /// The runs-away buttons whose sprite is out of its slot (LauncherSprites.away): the slot is vacant.
+    var away: Set<Int> = []
+    /// Reduce Motion with the guard on: the buttons at half opacity wearing the running-shoe badge.
+    var shoes: Set<Int> = []
+    /// The line under a button for a few seconds (Reduce Motion's ask).
+    var lines: [Int: String] = [:]
     /// The sprites to draw over the buttons; nil for a preview or a piece with no sprite button.
     var sprites: LauncherSprites?
     /// Where the sprites may roam: the Desk window's area, y down.
@@ -115,12 +121,12 @@ struct LauncherPieceView: View {
     }
 
     private func buttonView(_ i: Int, _ button: LauncherButton) -> some View {
-        let active = roles[i]?.isActive == true
+        let active = roles[i]?.isActive == true || away.contains(i)
         return LauncherButtonView(button: button, slot: geometry.slots[i], labelSize: geometry.labelSize,
                                   art: arts.indices.contains(i) ? arts[i] : .appGlyph, ink: ink, font: font,
                                   dimmed: missing.contains(i), pressed: pressed == i,
                                   name: names.indices.contains(i) ? names[i] : "", vacant: active,
-                                  onHover: { sprites?.hover(i) })
+                                  shoe: shoes.contains(i), line: lines[i], onHover: { sprites?.hover(i) })
             .modifier(LauncherFrameReport(index: i, report: active ? nil : report))
             .offset(x: geometry.slots[i].frame.minX, y: geometry.slots[i].frame.minY)
     }
@@ -160,6 +166,9 @@ private struct LauncherButtonView: View {
     let name: String
     /// An Active button's slot while its sprite is out walking: reserved, nothing drawn.
     var vacant = false
+    /// Reduce Motion with the guard on: half opacity and the running-shoe badge (a missing target is dimmed, no badge).
+    var shoe = false
+    var line: String?
     var onHover: (() -> Void)?
     @State private var hovering = false
 
@@ -187,11 +196,50 @@ private struct LauncherButtonView: View {
         .contentShape(Rectangle())
         .scaleEffect(pressed ? 0.94 : 1)
         .animation(.easeOut(duration: 0.1), value: pressed)
-        .opacity(vacant ? 0 : (dimmed ? 0.4 : 1))
+        .opacity(vacant ? 0 : (dimmed ? 0.4 : (shoe ? 0.5 : 1)))
+        .overlay(alignment: .topTrailing) {
+            if shoe { LauncherShoeBadge(side: slot.image.width).offset(x: slot.image.maxX - slot.frame.maxX) }
+        }
+        .overlay(alignment: .top) {
+            if let line { LauncherChaseLine(text: line).offset(y: slot.frame.height + 2) }
+        }
         .onHover { hovering = $0; if $0 { onHover?() } }
         .accessibilityElement()
         .accessibilityLabel(name)
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Reduce Motion's mark of a button that would be running: a small running shoe, drawn at full strength over the
+/// half-opacity button.
+struct LauncherShoeBadge: View {
+    /// "shoe" where this system has it, else the running figure.
+    static let symbol: String = NSImage(systemSymbolName: "shoe", accessibilityDescription: nil) != nil ? "shoe" : "figure.run"
+    let side: CGFloat
+
+    var body: some View {
+        Image(systemName: Self.symbol)
+            .font(.system(size: max(10, side * 0.2), weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(4)
+            .background(Circle().fill(Color.black.opacity(0.7)))
+            .accessibilityHidden(true)
+    }
+}
+
+/// The line Reduce Motion says under a button ("Ship first? Click again to open.").
+struct LauncherChaseLine: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.white)
+            .fixedSize()
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Color.black.opacity(0.7)))
+            .accessibilityLabel(text)
     }
 }
 
@@ -260,6 +308,7 @@ struct LauncherDeskPiece: View {
         .onAppear { syncSprites() }
         .onChange(of: launcher) { _, _ in syncSprites() }
         .onChange(of: model.motionPaused) { _, paused in sprites.setPaused(paused) }
+        .onChange(of: LauncherGuardMonitor.shared.isOn) { _, on in sprites.guardChanged(on) }
         .onChange(of: store.pressed) { _, index in if let index { sprites.clicked(index) } }
         .onDisappear {
             sprites.stop()
@@ -281,7 +330,8 @@ struct LauncherDeskPiece: View {
                                  names: launcher.buttons.map { $0.displayName(appName: nil) },
                                  pressed: store.pressed,
                                  report: { i, frame in model.setFrames(in: reporting) { $0.launcherFrames[i] = frame } },
-                                 roles: sprites.roles, sprites: wants ? sprites : nil, roamArea: roamArea)
+                                 roles: sprites.roles, away: sprites.away, shoes: sprites.shoes, lines: sprites.lines,
+                                 sprites: wants ? sprites : nil, roamArea: roamArea)
     }
 
     /// The window's roam area (the companion's: the Desk less the menu bar and the Dock).
@@ -301,6 +351,7 @@ struct LauncherDeskPiece: View {
             }
         }
         sprites.moodSource = { desk.companion.runningMood }
+        sprites.guardChanged(LauncherGuardMonitor.shared.isOn)
         sprites.update(model: launcher, mood: desk.companion.runningMood,
                        reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         sprites.setPaused(desk.motionPaused)
